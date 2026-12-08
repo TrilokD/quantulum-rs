@@ -135,3 +135,12 @@ Entry point: `parser.parse(text, lang="en_US", verbose=False, classifier_path=No
 | `pyo3` *(optional, `python`)* | `quantulum_rs` Python extension | `MIT OR Apache-2.0` | Later stage |
 
 **Recommended MSRV**: **Rust `1.80.0`** for the core crate (gives `std::sync::LazyLock` stabilized in 1.80, eliminating `once_cell`, while staying well below the current `rustc 1.100.0` toolchain and compatible with `regex`, `serde`, `aho-corasick`, `fancy-regex`). If the optional `potion` feature (`tokenizers`) requires a newer toolchain (e.g. `1.82+`), document that as a feature-specific MSRV.
+
+---
+
+## 4. Stage 10 Independent Audit & Benchmark Verification
+
+- **Source & FFI Audit**: Audited `src/`, `crates/quantulum-potion/src/lib.rs`, and `python/src/lib.rs`. All three crates enforce `#![forbid(unsafe_code)]`, Edition `2024`, and MSRV `1.85.0`. Core `quantulum-rs` retains 5 direct runtime dependencies (`50` locked).
+- **`parse_many` Batch Optimization**: Replaced per-item `String` heap allocations in `python/src/lib.rs` with a single contiguous `String` arena + `(start, end)` offset vector before `py.detach(...)`, improving `10,000`-text `parse_many` from `132.22 ms` to `74.31 ms` (**1.78x**) and `100,000`-text `parse_many` from `1,227.54 ms` to `789.70 ms` (**1.55x**).
+- **Warm Benchmark Correction**: Corrected Stage 9's `568.47x` `simple` Python speedup (which had accidentally amortized `quantulum3`'s ~1.1 s cold initialization across the first 500 calls) to the verified warm steady-state **`87.02x`** (`4.72 µs` vs `410.97 µs`).
+- **Package Name Availability**: Verified `quantulum-rs` and `quantulum-potion` remain unencumbered on `crates.io` (`cargo search` returned empty).

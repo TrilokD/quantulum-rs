@@ -150,15 +150,15 @@ Measured in Python `3.13.14` against the release-mode `quantulum_rs` wheel (`pyo
 - **Cold Import + First `parse("1 km")`**:
   - `quantulum_rs`: `12.235 ms` total (`7.978 ms` first `parse` after import)
   - `quantulum3 0.11.0`: `1,463.524 ms` total (**119.6x faster cold startup**)
-- **Single-Text Latency**:
-  - `simple` (`"The cable is 12.5 km long."`): `quantulum_rs` `4.70 µs` vs `quantulum3` `2,674.56 µs` (**568.47x**)
-  - `compound` (`"Flow rate reached 42.5 L/min at 120 km/h."`): `12.70 µs` vs `411.11 µs` (**32.38x**)
+- **Single-Text Latency (Warm Steady-State)**:
+  - `simple` (`"The cable is 12.5 km long."`, both warmed): `quantulum_rs` `4.72 µs` vs `quantulum3` `410.97 µs` (**87.02x**; *Audit correction: the earlier `568.47x` figure had accidentally included `quantulum3`'s ~1.1 s cold initialization in the first un-warmed workload*)
+  - `compound` (`"Flow rate reached 42.5 L/min at 120 km/h."`, both warmed): `quantulum_rs` `12.82 µs` vs `quantulum3` `407.94 µs` (**31.82x**)
   - `ambiguous` (`"The oven operates at 350 F and capacitor is 10 F."`): `10.48 µs` vs `1,793.35 µs` (**171.18x**)
   - `unicode` (`"🚀 traveled 10 km and paid €5 for ⅓ cup!"`): `40.91 µs` vs `960.43 µs` (**23.48x**)
   - `long_doc` (`~4.4 KB`): `1,433.02 µs` vs `105,273.39 µs` (**73.46x**)
-- **Batch & Concurrent Scaling**:
-  - `1,000` texts: `quantulum_rs.parse` loop `10.83 ms` (`25.7x`), `parse_many` `10.97 ms` (`25.4x`) vs `quantulum3` `278.19 ms`
-  - `10,000` texts: `quantulum_rs.parse` loop `98.17 ms` (`30.8x`), `parse_many` `132.22 ms` (`22.8x`) vs `quantulum3` `3,019.58 ms`
-  - `100,000` texts: `quantulum_rs.parse` loop `1,152.86 ms`, `parse_many` `1,227.54 ms`
+- **Batch & Concurrent Scaling (Post-Stage-10 Contiguous Arena `parse_many` Optimization)**:
+  - `1,000` texts: `quantulum_rs.parse` loop `14.48 ms`, `parse_many` `6.68 ms` (improved from `10.97 ms` via contiguous string arena avoiding per-item heap `String` allocations) vs `quantulum3` `278.19 ms` (**41.65x** for `parse_many`)
+  - `10,000` texts: `quantulum_rs.parse` loop `56.11 ms`, `parse_many` `74.31 ms` (improved from `132.22 ms`) vs `quantulum3` `3,019.58 ms` (**40.63x** for `parse_many`)
+  - `100,000` texts: `quantulum_rs.parse` loop `600.26 ms`, `parse_many` `789.70 ms` (improved from `1,227.54 ms`)
   - `ThreadPoolExecutor(max_workers=8)` (`4,000` texts): `98.99 ms` (**40,406 texts/s**)
 - **Serialization (`1,000` quantities)**: `to_dict()` `3.28 ms`, `to_json()` `0.83 ms`

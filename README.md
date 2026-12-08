@@ -1,10 +1,15 @@
 # quantulum-rs
 
-Unofficial, compatibility-first native Rust port of Python [`quantulum3`](https://github.com/nielstron/quantulum3) (`0.11.0`).
+[![Core CI](https://github.com/TrilokD/quantulum-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/TrilokD/quantulum-rs/actions/workflows/ci.yml)
+[![Neural CI](https://github.com/TrilokD/quantulum-rs/actions/workflows/neural.yml/badge.svg)](https://github.com/TrilokD/quantulum-rs/actions/workflows/neural.yml)
+[![Python CI](https://github.com/TrilokD/quantulum-rs/actions/workflows/python.yml/badge.svg)](https://github.com/TrilokD/quantulum-rs/actions/workflows/python.yml)
+[![Security Audit](https://github.com/TrilokD/quantulum-rs/actions/workflows/security.yml/badge.svg)](https://github.com/TrilokD/quantulum-rs/actions/workflows/security.yml)
 
-> **Status: Stage 9 (Python Bindings, Interoperability & Distribution — Complete)**
-> Currently implemented: end-to-end `quantulum_rs::parse()`, configurable `QuantulumParser`, `Quantity::to_spoken()`, `inline_parse*`, immutable thread-safe `en_US` registries, JSON serialization, O(n) Unicode `OffsetMap` normalization, isolated ONNX neural crate [`crates/quantulum-potion`](crates/quantulum-potion/Cargo.toml) (`PotionDisambiguator`), and isolated PyO3/Maturin Python bindings [`python/`](python/Cargo.toml) (`abi3-py310`, `parse`, `parse_many`, `QuantulumParser`, `Quantity`, `Unit`, `Entity`, `Dimension`, type stubs, `py.typed`).
-> Not yet implemented: Cross-platform CI & PyPI/crates.io release automation (Stage 10).
+Unofficial, compatibility-first native Rust port of Python [`quantulum3`](https://github.com/nielstron/quantulum3) (`0.11.0`, commit `b43222f`).
+
+> **Status: Stage 10 (Independent Audit, CI/CD & Release Engineering — Ready for Manual Tag/Release)**
+> Currently implemented: end-to-end `quantulum_rs::parse()`, configurable `QuantulumParser`, `Quantity::to_spoken()`, `inline_parse*`, immutable thread-safe `en_US` registries, JSON serialization, O(n) Unicode `OffsetMap` normalization, isolated ONNX neural crate [`crates/quantulum-potion`](crates/quantulum-potion/Cargo.toml) (`PotionDisambiguator`), isolated PyO3/Maturin Python bindings [`python/`](python/Cargo.toml) (`abi3-py310`), and full GitHub Actions CI/CD, security, fuzzing, mutation, and OIDC Trusted Publishing workflows.
+> Note: Not yet published to crates.io or PyPI. See [RELEASE.md](RELEASE.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Quick Examples
 

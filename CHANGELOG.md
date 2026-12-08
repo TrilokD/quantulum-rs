@@ -4,6 +4,11 @@ All notable changes to `quantulum-rs` will be documented in this file.
 
 ## [0.1.0] - Unreleased (Stage 1: Native Rust Foundations)
 
+### Audited & Hardened (Stage 10)
+- Completed independent source, FFI, packaging, and benchmark audit across core `quantulum-rs`, `crates/quantulum-potion`, and `python/`.
+- Optimized `parse_many` / `QuantulumParser.parse_many` in `python/src/lib.rs` with a contiguous `String` arena (`132.22 ms -> 74.31 ms` on `10,000` texts), and corrected `BENCHMARKS.md` warm `simple` Python speedup (`87.02x`).
+- Added `.gitattributes`, `fuzz/corpus/` ignore rule + curated `fuzz/seeds/` (12 targets), `CONTRIBUTING.md`, `RELEASE.md`, GitHub issue/PR templates, `.github/dependabot.yml`, and SHA-pinned GitHub Actions workflows (`ci.yml`, `neural.yml`, `python.yml`, `security.yml`, `fuzz.yml`, `mutants.yml`, `coverage-bench.yml`, `release.yml`).
+
 ### Added & Verified (Stage 9)
 - Added isolated PyO3 (`0.30.1`, `abi3-py310`, `#![forbid(unsafe_code)]`) + Maturin Python binding crate under `python/` (`quantulum-rs-py`, Python import `quantulum_rs`) exposing `parse`, `parse_many`, `inline_parse*`, `QuantulumParser`, `Dimension`, `Entity`, `Unit`, `Quantity`, `RegistryLimits`, `CommonWordsLimits`, `ContextDatasetLimits`, `quantulum_rs.parser`, PEP 484 stubs (`__init__.pyi`), and `py.typed`.
 - Verified GIL-free parsing (`py.detach`), `ThreadPoolExecutor(8)` concurrency (`40,406 texts/s`), Python `3.10.0` & `3.13.14` wheel compatibility, `twine check --strict` on wheel + sdist, `7/7` pytest differential & regression tests, and `cargo audit` / `cargo deny check` (`0` vulnerabilities).

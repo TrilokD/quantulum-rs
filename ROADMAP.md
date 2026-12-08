@@ -48,10 +48,9 @@ Proceeding with `quantulum-rs` is **technically feasible and strategically clear
 - Implement `PotionDisambiguator` behind `potion` feature flag (`ort` + `tokenizers`), loading `model.onnx`, `tokenizer.json`, `labels.json`, `config.json` from a local directory.
 - **Acceptance Criteria**: Differential test against Python `PotionBackend` using the `0.11.0` wheel's `model.onnx` produces identical `choose()` outputs on `quantities.ambiguity.json` and `disambiguation_challenge.json`.
 
-### Stage 5: Spoken Output, Fuzzing & Python Bindings (`quantulum-py`)
-- Implement `to_spoken()`, `inline_parse*` helpers, `cargo-fuzz` / property tests for ReDoS and panic-freedom on arbitrary UTF-8.
-- Implement `quantulum_rs` PyO3 bindings and cross-platform CI (Windows, Linux, macOS).
-- **Acceptance Criteria**: Zero panics under fuzzing; Python wheel builds and passes differential test suite.
+### Stage 5–10 Status Summary
+- **Stages 1–9**: Complete (`quantulum-rs` core, `crates/quantulum-potion` ONNX backend, `python/` PyO3 `abi3-py310` bindings, fuzzing, mutation testing, and benchmarks).
+- **Stage 10 (Independent Audit, CI/CD & Release Engineering)**: Complete locally (audit fixes, `.gitattributes`, curated `fuzz/seeds/`, 8 SHA-pinned GitHub Actions workflows, Dependabot, `CONTRIBUTING.md`, `RELEASE.md`, issue/PR templates). Pending manual owner commit/push, GitHub environment/Trusted Publishing configuration, and release execution.
 
 ---
 
