@@ -1,0 +1,76 @@
+name: Security & License Audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/Cargo.toml"
+      - "**/Cargo.lock"
+      - "**/deny.toml"
+      - ".github/workflows/security.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "**/Cargo.toml"
+      - "**/Cargo.lock"
+      - "**/deny.toml"
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cargo-audit:
+    name: Cargo Audit (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: core
+            dir: .
+            args: ""
+          - name: neural
+            dir: crates/quantulum-potion
+            args: "--ignore RUSTSEC-2024-0436"
+          - name: python
+            dir: python
+            args: ""
+          - name: fuzz
+            dir: fuzz
+            args: ""
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998 # v2.0.0
+        with:
+          working-directory: ${{ matrix.dir }}
+          args: ${{ matrix.args }}
+
+  cargo-deny:
+    name: Cargo Deny (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: core
+            dir: .
+          - name: neural
+            dir: crates/quantulum-potion
+          - name: python
+            dir: python
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: EmbarkStudios/cargo-deny-action@bf6969bd3a28ab1842040f7b8c52369e73543eba # v2.1.5
+        with:
+          working-directory: ${{ matrix.dir }}
+          command: check
+          arguments: --locked

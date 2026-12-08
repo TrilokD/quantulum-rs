@@ -1,0 +1,29 @@
+name: Bug Report
+description: Report a crash, panic, incorrect span, or build/FFI issue in quantulum-rs
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - quantulum-rs (core Rust crate)
+        - quantulum-potion (ONNX neural backend)
+        - quantulum_rs (Python bindings)
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction
+      description: Input text, code snippet, and expected vs actual output.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Rust version (`rustc --version`), and Python version if applicable.
+    validations:
+      required: true

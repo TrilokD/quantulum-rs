@@ -1,0 +1,113 @@
+name: Neural Backend CI (quantulum-potion)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "crates/quantulum-potion/**"
+      - "src/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/neural.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "crates/quantulum-potion/**"
+      - "src/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/neural.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neural-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  core-isolation:
+    name: Verify Core Dependency Isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@fcc072e6807018299da8c9b13457ca81fca30f6c # 1.0
+        with:
+          toolchain: stable
+      - name: Assert core Cargo.lock has zero ML/Python deps
+        run: |
+          if grep -Eq 'name = "(ort|ort-sys|tokenizers|pyo3)"' Cargo.lock; then
+            echo "ERROR: ML or Python dependency leaked into core Cargo.lock"
+            exit 1
+          fi
+
+  potion-checks:
+    name: Potion (${{ matrix.os }}, ${{ matrix.toolchain }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            toolchain: stable
+          - os: windows-latest
+            toolchain: stable
+          - os: macos-14
+            toolchain: stable
+          - os: ubuntu-latest
+            toolchain: "1.85.0"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: crates/quantulum-potion
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@fcc072e6807018299da8c9b13457ca81fca30f6c # 1.0
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
+        with:
+          workspaces: crates/quantulum-potion
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+  potion-live-inference:
+    name: Live ONNX Inference Verification (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@fcc072e6807018299da8c9b13457ca81fca30f6c # 1.0
+        with:
+          toolchain: stable
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
+        with:
+          workspaces: crates/quantulum-potion
+      - name: Acquire quantulum3==0.11.0 wheel Potion assets & onnxruntime CPU dylib
+        run: |
+          python -m pip install --no-cache-dir onnxruntime==1.22.0 quantulum3==0.11.0
+          python - << 'EOF'
+          import os, pathlib, zipfile, onnxruntime
+          import quantulum3
+          q_dir = pathlib.Path(quantulum3.__file__).resolve().parent / "_lang" / "en_US" / "potion"
+          assert (q_dir / "model.onnx").is_file(), f"Missing model.onnx in {q_dir}"
+          ort_capi = pathlib.Path(onnxruntime.__file__).resolve().parent / "capi"
+          libs = list(ort_capi.glob("libonnxruntime.so*"))
+          assert libs, f"Missing libonnxruntime.so in {ort_capi}"
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"QUANTULUM_POTION_DIR={q_dir}\n")
+              f.write(f"ORT_DYLIB_PATH={libs[0]}\n")
+          EOF
+      - name: Run live ONNX inference tests
+        working-directory: crates/quantulum-potion
+        run: cargo test --locked -- --nocapture
