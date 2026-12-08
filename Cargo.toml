@@ -4,8 +4,10 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.85.0"
 license = "MIT"
-description = "Unofficial, compatibility-first native Rust port of Python quantulum3 (work in progress)"
-repository = "https://github.com/nielstron/quantulum3"
+readme = "README.md"
+description = "Unofficial, compatibility-first native Rust port of Python quantulum3 (0.11.0)"
+repository = "https://github.com/TrilokD/quantulum-rs"
+documentation = "https://docs.rs/quantulum-rs"
 keywords = ["nlp", "units", "quantities", "measurements", "information-extraction"]
 categories = ["text-processing", "science"]
 

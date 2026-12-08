@@ -10,6 +10,7 @@ __pycache__/
 .pytest_cache/
 fuzz/target/
 fuzz/artifacts/
+fuzz/corpus/
 python/target/
 crates/quantulum-potion/target/
 

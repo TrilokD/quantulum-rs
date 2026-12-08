@@ -4,7 +4,12 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.85.0"
 license = "MIT"
+readme = "../../README.md"
 description = "Optional ONNX + HuggingFace tokenizer neural disambiguation backend (PotionBackend) for quantulum-rs"
+repository = "https://github.com/TrilokD/quantulum-rs"
+documentation = "https://docs.rs/quantulum-potion"
+keywords = ["nlp", "onnx", "quantities", "disambiguation", "quantulum"]
+categories = ["text-processing", "science"]
 
 [lib]
 name = "quantulum_potion"

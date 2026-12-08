@@ -4,7 +4,9 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.85.0"
 license = "MIT"
-description = "Python bindings for quantulum-rs (native Rust port of quantulum3)"
+readme = "README.md"
+description = "Python bindings for quantulum-rs (unofficial native Rust port of quantulum3)"
+repository = "https://github.com/TrilokD/quantulum-rs"
 
 [lib]
 name = "_native"
