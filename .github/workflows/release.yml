@@ -7,9 +7,6 @@ on:
         description: "Dry run only (verify packaging & checksums without publishing)"
         type: boolean
         default: true
-  push:
-    tags:
-      - "v[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
   contents: read
@@ -25,6 +22,19 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
+      - name: Validate release version
+        shell: bash
+        run: |
+          python3 - <<'PYCODE'
+          import os, tomllib
+          from pathlib import Path
+          versions = [tomllib.loads(Path(p).read_text(encoding="utf-8"))["package"]["version"] for p in ("Cargo.toml", "crates/quantulum-potion/Cargo.toml", "python/Cargo.toml")]
+          versions.append(tomllib.loads(Path("python/pyproject.toml").read_text(encoding="utf-8"))["project"]["version"])
+          assert len(set(versions)) == 1, versions
+          ref = os.environ["GITHUB_REF"]
+          if ref.startswith("refs/tags/"):
+              assert ref == "refs/tags/v" + versions[0], (ref, versions)
+          PYCODE
       - run: cargo test --locked
       - run: cargo package --locked --list
       - run: cargo publish --locked --dry-run
@@ -38,7 +48,7 @@ jobs:
           - label: windows-x64
             os: windows-latest
             target: x86_64-pc-windows-msvc
-            manylinux: ""
+            manylinux: "off"
           - label: linux-x64
             os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
@@ -50,11 +60,11 @@ jobs:
           - label: macos-arm64
             os: macos-15
             target: aarch64-apple-darwin
-            manylinux: ""
+            manylinux: "off"
           - label: macos-x64
-            os: macos-15
+            os: macos-15-intel
             target: x86_64-apple-darwin
-            manylinux: ""
+            manylinux: "off"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -66,11 +76,19 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - uses: PyO3/maturin-action@fdd104694b233054d6e985e29b3af9f126af7ac6 # v1.9.0
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           command: build
-          args: --release --out dist --manifest-path python/Cargo.toml --target ${{ matrix.target }}
+          maturin-version: v1.15.0
+          rust-toolchain: stable
+          target: ${{ matrix.target }}
+          args: --release --locked --out dist --manifest-path python/Cargo.toml
           manylinux: ${{ matrix.manylinux }}
+      - name: Validate and smoke-test native wheel
+        run: |
+          python -m pip install --no-cache-dir twine
+          python -c "import glob, subprocess, sys; files = glob.glob('dist/*.whl'); assert len(files) == 1, files; subprocess.check_call([sys.executable, '-m', 'twine', 'check', '--strict', *files]); subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--no-cache-dir', *files])"
+          python -c "import quantulum_rs; assert quantulum_rs.parse('65 Wh')[0].unit.entity.name == 'energy'"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-dist-${{ matrix.label }}
@@ -88,13 +106,16 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - uses: PyO3/maturin-action@fdd104694b233054d6e985e29b3af9f126af7ac6 # v1.9.0
-        with:
-          command: sdist
-          args: --out dist --manifest-path python/Cargo.toml
+      - name: Build source distribution
+        run: |
+          python -m pip install --no-cache-dir maturin==1.15.0
+          maturin sdist --out dist --manifest-path python/Cargo.toml
       - run: |
           python -m pip install --no-cache-dir twine
           twine check --strict dist/*.tar.gz
+          python -m pip install --no-cache-dir dist/*.tar.gz
+          cd /tmp
+          python -c "import quantulum_rs; assert quantulum_rs.parse('65 Wh')[0].unit.entity.name == 'energy'"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-sdist
@@ -124,7 +145,7 @@ jobs:
   publish-crates-core:
     name: Publish quantulum-rs to crates.io (OIDC)
     needs: checksums-and-dry-run
-    if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.dry_run == false)
+    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') && inputs.dry_run == false
     runs-on: ubuntu-latest
     environment: crates-io
     permissions:
@@ -143,7 +164,7 @@ jobs:
   publish-crates-potion:
     name: Publish quantulum-potion to crates.io (OIDC)
     needs: publish-crates-core
-    if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.dry_run == false)
+    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') && inputs.dry_run == false
     runs-on: ubuntu-latest
     environment: crates-io
     permissions:
@@ -163,7 +184,7 @@ jobs:
   publish-pypi:
     name: Publish quantulum-rs to PyPI (OIDC)
     needs: checksums-and-dry-run
-    if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.dry_run == false)
+    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') && inputs.dry_run == false
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -174,7 +195,10 @@ jobs:
         with:
           name: release-bundle
           path: dist
-      - run: rm -f dist/SHA256SUMS.txt
+      - run: |
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          rm -f SHA256SUMS.txt
       - uses: pypa/gh-action-pypi-publish@4bb033805d9e19112d8c697528791ff53f6c2f74 # v1.9.0
         with:
           packages-dir: dist/
@@ -182,7 +206,7 @@ jobs:
   github-release:
     name: Create GitHub Release
     needs: [checksums-and-dry-run, publish-crates-core, publish-crates-potion, publish-pypi]
-    if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.dry_run == false)
+    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') && inputs.dry_run == false
     runs-on: ubuntu-latest
     environment: github-release
     permissions:

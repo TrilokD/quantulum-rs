@@ -45,13 +45,16 @@ jobs:
             dir: fuzz
             args: ""
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998 # v2.0.0
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
-          working-directory: ${{ matrix.dir }}
-          args: ${{ matrix.args }}
+          toolchain: stable
+      - run: cargo install cargo-audit --version 0.22.2 --locked
+      - name: Audit selected crate
+        working-directory: ${{ matrix.dir }}
+        run: cargo audit ${{ matrix.args }}
 
   cargo-deny:
     name: Cargo Deny (${{ matrix.name }})
@@ -66,11 +69,13 @@ jobs:
           - name: python
             dir: python
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: EmbarkStudios/cargo-deny-action@bf6969bd3a28ab1842040f7b8c52369e73543eba # v2.1.5
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
-          working-directory: ${{ matrix.dir }}
-          command: check
-          arguments: --locked
+          toolchain: stable
+      - run: cargo install cargo-deny --version 0.22.1 --locked
+      - name: Check selected crate
+        working-directory: ${{ matrix.dir }}
+        run: cargo deny --locked check
