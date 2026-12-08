@@ -1,0 +1,312 @@
+//! End-to-end native Rust parser (`QuantulumParser` and `parse()`).
+
+use std::sync::{Arc, LazyLock};
+
+use crate::disambiguate::{ContextDataset, DocumentTokens, HeuristicDisambiguator};
+use crate::error::QuantulumError;
+use crate::measurement::{Disambiguator, reconcile_unit_from_dimensions};
+use crate::normalize::OffsetMap;
+use crate::postprocess::{CommonWords, parse_candidates};
+use crate::quantity::Quantity;
+use crate::registry::Registry;
+use crate::unit::Unit;
+use crate::unit_scanner::UnitScanner;
+
+static DEFAULT_PARSER: LazyLock<Result<QuantulumParser, String>> =
+    LazyLock::new(|| QuantulumParser::new().map_err(|e| e.to_string()));
+
+/// Extracts [`Quantity`] objects from English (`en_US`) text using the shared
+/// default registry and deterministic [`HeuristicDisambiguator`].
+///
+/// # Example
+/// ```
+/// let quantities = quantulum_rs::parse("The cable is 12.5 km long.").unwrap();
+/// assert_eq!(quantities.len(), 1);
+/// assert_eq!(quantities[0].value, 12.5);
+/// assert_eq!(quantities[0].unit.name, "kilometre");
+/// assert_eq!(quantities[0].span, Some((13, 20)));
+/// ```
+pub fn parse(text: &str) -> Result<Vec<Quantity>, QuantulumError> {
+    let parser = DEFAULT_PARSER
+        .as_ref()
+        .map_err(|msg| QuantulumError::RegistryInit(msg.clone()))?;
+    parser.parse(text)
+}
+
+/// Parses `text` and inserts `{<spoken>}` annotations after each quantity span,
+/// matching `quantulum3.parser.inline_parse`.
+pub fn inline_parse(text: &str) -> Result<String, QuantulumError> {
+    let parser = DEFAULT_PARSER
+        .as_ref()
+        .map_err(|msg| QuantulumError::RegistryInit(msg.clone()))?;
+    parser.inline_parse(text)
+}
+
+/// Parses `text` and replaces each quantity span with its spoken representation,
+/// matching `quantulum3.parser.inline_parse_and_replace`.
+pub fn inline_parse_and_replace(text: &str) -> Result<String, QuantulumError> {
+    let parser = DEFAULT_PARSER
+        .as_ref()
+        .map_err(|msg| QuantulumError::RegistryInit(msg.clone()))?;
+    parser.inline_parse_and_replace(text)
+}
+
+/// Parses `text` and replaces each quantity span with its spoken representation,
+/// matching `quantulum3.parser.inline_parse_and_expand`.
+pub fn inline_parse_and_expand(text: &str) -> Result<String, QuantulumError> {
+    let parser = DEFAULT_PARSER
+        .as_ref()
+        .map_err(|msg| QuantulumError::RegistryInit(msg.clone()))?;
+    parser.inline_parse_and_expand(text)
+}
+
+/// Configurable, immutable, thread-safe (`Send + Sync`) end-to-end quantity parser.
+pub struct QuantulumParser {
+    registry: Arc<Registry>,
+    scanner: UnitScanner,
+    common_words: CommonWords,
+    disambiguator: Arc<dyn Disambiguator>,
+}
+
+impl std::fmt::Debug for QuantulumParser {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("QuantulumParser")
+            .field("lang", &self.registry.lang)
+            .field("units", &self.registry.units.names.len())
+            .finish()
+    }
+}
+
+impl QuantulumParser {
+    /// Creates a [`QuantulumParser`] using the shared default `en_US` registry
+    /// and default [`HeuristicDisambiguator`].
+    pub fn new() -> Result<Self, QuantulumError> {
+        let registry = Registry::shared_en_us()?;
+        Ok(Self::from_registry(registry))
+    }
+
+    /// Creates a [`QuantulumParser`] from an isolated custom [`Registry`].
+    #[must_use]
+    pub fn from_registry(registry: Arc<Registry>) -> Self {
+        let scanner = UnitScanner::from_registry(&registry.units);
+        Self {
+            registry,
+            scanner,
+            common_words: CommonWords::empty(),
+            disambiguator: Arc::new(HeuristicDisambiguator::new()),
+        }
+    }
+
+    /// Returns a [`QuantulumParserBuilder`] for configuring registry, word list,
+    /// context dataset, or custom disambiguator.
+    #[must_use]
+    pub fn builder() -> QuantulumParserBuilder {
+        QuantulumParserBuilder::default()
+    }
+
+    /// Returns a reference to the parser's [`Registry`].
+    #[must_use]
+    pub fn registry(&self) -> &Arc<Registry> {
+        &self.registry
+    }
+
+    /// Parses `text` into resolved [`Quantity`] values using the deterministic pipeline:
+    /// normalization -> numeric extraction -> unit scanning -> dimensional reconciliation ->
+    /// post-processing -> consecutive range/coordination -> contextual disambiguation.
+    pub fn parse(&self, text: &str) -> Result<Vec<Quantity>, QuantulumError> {
+        let candidates = parse_candidates(
+            text,
+            &self.registry,
+            &self.scanner,
+            Some(&self.common_words),
+        )?;
+        if candidates.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        // Tokenize document once only if any candidate actually requires disambiguation
+        let needs_disambig = candidates
+            .iter()
+            .any(|c| c.unit_candidates.len() > 1 || c.entity_candidates.len() > 1);
+        let doc_tokens = needs_disambig.then(|| DocumentTokens::new(text));
+
+        let mut out = Vec::with_capacity(candidates.len());
+        for cand in candidates {
+            let window: Vec<&str> = doc_tokens
+                .as_ref()
+                .map(|dt| dt.window_words(Some(cand.span)))
+                .unwrap_or_default();
+
+            let mut unit: Unit = if cand.unit_candidates.len() == 1 {
+                (*cand.unit_candidates[0]).clone()
+            } else {
+                let unit_surf = cand
+                    .original_dimensions
+                    .as_ref()
+                    .and_then(|d| d.first())
+                    .and_then(|d| d.surface.as_deref())
+                    .unwrap_or("");
+                let idx = self.disambiguator.choose_unit_windowed(
+                    unit_surf,
+                    text,
+                    &cand.unit_candidates,
+                    Some(cand.span),
+                    &window,
+                );
+                let chosen = &cand.unit_candidates[idx.min(cand.unit_candidates.len() - 1)];
+                // Preserve power / original_dimensions if a single unit had non-1 power
+                if let Some(orig_dims) = &cand.original_dimensions {
+                    if orig_dims.len() == 1 && orig_dims[0].power != 1 {
+                        let single_dim = vec![crate::dimension::Dimension::with_surface(
+                            chosen.name.clone(),
+                            orig_dims[0].power,
+                            orig_dims[0].surface.clone().unwrap_or_default(),
+                        )];
+                        (*reconcile_unit_from_dimensions(&single_dim, &self.registry)?.units[0])
+                            .clone()
+                    } else {
+                        let mut u = (**chosen).clone();
+                        u.original_dimensions = cand.original_dimensions.clone();
+                        u
+                    }
+                } else {
+                    (**chosen).clone()
+                }
+            };
+
+            if cand.entity_candidates.len() > 1 && cand.unit_candidates.len() == 1 {
+                let idx = self.disambiguator.choose_entity_windowed(
+                    text,
+                    &cand.entity_candidates,
+                    Some(cand.span),
+                    &window,
+                );
+                let chosen_ent = &cand.entity_candidates[idx.min(cand.entity_candidates.len() - 1)];
+                unit.entity = (**chosen_ent).clone();
+            }
+
+            out.push(Quantity {
+                value: cand.value,
+                unit,
+                surface: Some(cand.surface),
+                span: Some(cand.span),
+                uncertainty: cand.uncertainty,
+                lang: self.registry.lang.clone(),
+            });
+        }
+
+        Ok(out)
+    }
+
+    /// Parses `text` and inserts `{<spoken>}` annotations after each quantity span.
+    pub fn inline_parse(&self, text: &str) -> Result<String, QuantulumError> {
+        let parsed = self.parse(text)?;
+        if parsed.is_empty() {
+            return Ok(text.to_string());
+        }
+        let map = OffsetMap::identity(text);
+        let total_chars = map.orig_char_len();
+        let mut out = String::with_capacity(text.len() + parsed.len() * 16);
+        let mut cursor = 0usize;
+
+        for q in parsed {
+            let Some((start, end)) = q.span else { continue };
+            if end < cursor || end > total_chars || start > end {
+                continue;
+            }
+            out.push_str(map.slice_orig(text, (cursor, end))?);
+            out.push_str(" {");
+            out.push_str(&q.to_spoken());
+            out.push('}');
+            cursor = end;
+        }
+        out.push_str(map.slice_orig(text, (cursor, total_chars))?);
+        Ok(out)
+    }
+
+    /// Parses `text` and replaces each quantity span with its spoken representation.
+    pub fn inline_parse_and_replace(&self, text: &str) -> Result<String, QuantulumError> {
+        self.inline_parse_and_expand(text)
+    }
+
+    /// Parses `text` and replaces each quantity span with its spoken representation.
+    pub fn inline_parse_and_expand(&self, text: &str) -> Result<String, QuantulumError> {
+        let parsed = self.parse(text)?;
+        if parsed.is_empty() {
+            return Ok(text.to_string());
+        }
+        let map = OffsetMap::identity(text);
+        let total_chars = map.orig_char_len();
+        let mut out = String::with_capacity(text.len() + parsed.len() * 16);
+        let mut cursor = 0usize;
+
+        for q in parsed {
+            let Some((start, end)) = q.span else { continue };
+            if start < cursor || end > total_chars || start > end {
+                continue;
+            }
+            out.push_str(map.slice_orig(text, (cursor, start))?);
+            out.push_str(&q.to_spoken());
+            cursor = end;
+        }
+        out.push_str(map.slice_orig(text, (cursor, total_chars))?);
+        Ok(out)
+    }
+}
+
+/// Builder for [`QuantulumParser`].
+#[derive(Default)]
+pub struct QuantulumParserBuilder {
+    registry: Option<Arc<Registry>>,
+    common_words: Option<CommonWords>,
+    disambiguator: Option<Arc<dyn Disambiguator>>,
+}
+
+impl QuantulumParserBuilder {
+    /// Uses a custom [`Registry`] (defaults to [`Registry::shared_en_us`]).
+    #[must_use]
+    pub fn registry(mut self, registry: Arc<Registry>) -> Self {
+        self.registry = Some(registry);
+        self
+    }
+
+    /// Attaches an external [`CommonWords`] list for multi-unit word pruning.
+    #[must_use]
+    pub fn common_words(mut self, common_words: CommonWords) -> Self {
+        self.common_words = Some(common_words);
+        self
+    }
+
+    /// Configures a [`HeuristicDisambiguator`] backed by an external [`ContextDataset`].
+    #[must_use]
+    pub fn context_dataset(mut self, dataset: Arc<ContextDataset>) -> Self {
+        self.disambiguator = Some(Arc::new(HeuristicDisambiguator::with_context_dataset(
+            dataset,
+        )));
+        self
+    }
+
+    /// Configures a custom [`Disambiguator`] backend.
+    #[must_use]
+    pub fn disambiguator(mut self, disambiguator: Arc<dyn Disambiguator>) -> Self {
+        self.disambiguator = Some(disambiguator);
+        self
+    }
+
+    /// Builds an immutable, thread-safe [`QuantulumParser`].
+    pub fn build(self) -> Result<QuantulumParser, QuantulumError> {
+        let registry = match self.registry {
+            Some(r) => r,
+            None => Registry::shared_en_us()?,
+        };
+        let scanner = UnitScanner::from_registry(&registry.units);
+        Ok(QuantulumParser {
+            registry,
+            scanner,
+            common_words: self.common_words.unwrap_or_default(),
+            disambiguator: self
+                .disambiguator
+                .unwrap_or_else(|| Arc::new(HeuristicDisambiguator::new())),
+        })
+    }
+}

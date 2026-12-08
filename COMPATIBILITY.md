@@ -1,0 +1,121 @@
+# COMPATIBILITY.md — Upstream Compatibility Baseline
+
+## 1. Python Reference Environment
+
+- **Python**: `3.13.14` (isolated venv in `%TEMP%\quantulum3-venv`, outside repository)
+- **Upstream Source**: `quantulum3` `0.11.0` at commit `b43222fe450512346d443696a4dcdfec7817c292`
+- **Wheel Inspected**: `quantulum3-0.11.0-py3-none-any.whl` (for `potion/model.onnx` baseline)
+
+## 2. Upstream Test Suite Execution
+
+Command run after `scripts/build.py` (which built `common-words.json` and skipped `potion` training since `torch` was not installed):
+
+```powershell
+pytest quantulum3/tests/test_setup.py quantulum3/tests/test_hypothesis.py `
+  quantulum3/tests/test_no_classifier.py quantulum3/tests/test_parse_ranges.py `
+  quantulum3/_lang/en_US/tests/extract_spellout_values.py quantulum3/tests/test_classes.py `
+  quantulum3/tests/test_scripts.py quantulum3/tests/test_load.py `
+  quantulum3/tests/test_model_disambiguation.py quantulum3/tests/test_classifier.py `
+  -k "not test_wikipedia_pages"
+```
+
+**Observed Result**:
+- **55 passed**
+- **8 skipped** (`test_model_disambiguation.py::PotionTest::test_disambiguates` + 7 tests in `test_classifier.py`, all skipped because `potion/model.onnx` is not in the git checkout)
+- **1 deselected** (`test_wikipedia_pages`, requires live network Wikipedia access)
+- **2 xfailed** (`test_setup.py::SetupTest::test_quantity_comparison_fail_unit` and `test_quantity_comparison_fail_value`, marked `@unittest.expectedFailure` by upstream to test assertion helpers)
+- Duration: `4.81s`
+
+## 3. Recorded Behavioral Baseline (Heuristic vs. Potion)
+
+Measured directly against `quantulum3` `0.11.0` in the isolated environment:
+
+| Case | Input | Heuristic (`backend=None`) | Potion (`model.onnx` from wheel) | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| `range_hyphen` | `"1-2 kg"` | `1.5 ± 0.5 kilogram`, span `[0, 6]` | Same | Mean + half-width uncertainty |
+| `range_neg` | `"-1 - 2 °C"` | `0.5 ± 1.5 degree Celsius`, span `[0, 9]` | Same | Negative lower bound |
+| `range_neg_second` | `"1 - -2 °C"` | `1.5 ± 0.5 degree Celsius`, span `[0, 9]` | Same | Negative upper bound |
+| `range_between` | `"Between 5 and 6 kilograms"` | `5.5 ± 0.5 kilogram`, span `[0, 25]` | Same | Preserves full span |
+| `range_to` | `"5 to 6 kg"` | `5.5 ± 0.5 kilogram`, span `[0, 9]` | Same | Consecutive merge |
+| `uncert_pm` | `"5 +/- 0.5 kg"` | `5.0 ± 0.5 kilogram`, span `[0, 12]` | Same | Explicit uncertainty |
+| `uncert_sym` | `"5 ± 0.5 kg"` | `5.0 ± 0.5 kilogram`, span `[0, 10]` | Same | Unicode `±` |
+| `uncert_words` | `"5 plus or minus 0.5 kg"` | `[5.0 dimensionless [0,1], 0.5 kilogram [16,22]]` | Same | **Upstream bug**: unescaped spaces in `re.VERBOSE` |
+| `unicode_accent` | `"café costs €5.50"` | `5.5 euro`, span `[11, 16]`, `"€5.50"` | Same | Char offset (é = 1 char, 2 UTF-8 bytes) |
+| `unicode_emoji` | `"🚀 traveled 10 km"` | `10.0 kilometre`, span `[11, 16]`, `"10 km"` | Same | Char offset (🚀 = 1 char, 4 UTF-8 bytes) |
+| `unicode_super` | `"5.5 kg/cm³"` | `5.5 kilogram per cubic centimetre`, entity `concentration`, span `[0, 10]` | entity `density` | Entity disambiguation differs |
+| `unicode_frac` | `"2½'"` | `2.5 minute` (`time`), span `[0, 3]` | `2.5 foot` (`length`) | `'` is ambiguous |
+| `ambig_min_time` | `"Boil the eggs for 7 minutes."` | `7.0 minute` (`time`), span `[18, 27]` | Same | |
+| `ambig_min_arc` | `"The Moon is 31 minutes across."` | `31.0 minute` (`time`), span `[12, 22]` | `31.0 minute of arc` (`angle`) | Heuristic misses context |
+| `ambig_kt` | `"The ship cruised at 20 kt across the bay."` | `20.0 knot` (`speed`), span `[20, 25]` | Same | |
+| `ambig_pound` | `"I spent 20 million pounds on this!"` | `20000000.0 pound-mass` (`mass`), span `[8, 25]` | `20000000.0 pound sterling` (`currency`) | |
+| `malformed_empty` | `""` | `[]` | Same | |
+| `malformed_area51` | `"Area51"` | `[]` | Same | Lookbehind blocks `"51"` |
+| `malformed_decade` | `"1990s"` | `1990.0 dimensionless`, surface `"1990"`, span `[0, 4]` | Same | Strips `"s"` |
+| `malformed_time` | `"1am and 5.12 pm"` | `[]` | Same | Discards `am`/`pm` length match |
+| `malformed_div0` | `"1/0 kg"` | `[]` | Same | `ValueError` caught in `parse()` |
+| `malformed_rev_range` | `"5-2 kg"` | `[]` | Same | `ValueError` caught in `parse()` |
+| `compound_whm2` | `"20 Wh/m²"` | `20.0 watt hour per square metre`, entity `unknown` | Same | 3-unit compound |
+| `compound_ms2` | `"9.8 m/s²"` | `9.8 metre per square second`, entity `acceleration` | Same | Known derived entity |
+| `spellout` | `"twenty-one thousand five hundred and three meters"` | `21503.0 metre`, span `[0, 49]` | Same | |
+| `currency_paren` | `"($99.99)"` | `-99.99 dollar`, span `[0, 8]` | Same | Accounting negative |
+| `suffix_k` | `"5k miles"` | `5000.0 mile`, span `[0, 8]` | Same | Colloquial `k` suffix |
+| `in_prep` | `"5 in"` | `5.0 inch`, span `[0, 4]` | Same | End of string keeps `in` |
+| `in_prep_text` | `"5 in the box"` | `5.0 dimensionless`, span `[0, 1]` | Same | Prunes `"in"` preposition |
+| `custom_unit` | `"The bridge is 364.4 smoots long."` | `364.4 smoot`, `"364.4 smoots"` | Same | With `add_custom_unit("smoot", ...)` |
+
+## 4. Reproducible Differential Testing Strategy
+
+1. Use `quantulum3` `0.11.0` in an isolated Python venv as the **oracle** (`md.set_backend(None)` for deterministic heuristic mode, and `md.set_backend("potion")` with the wheel's `model.onnx` for neural mode).
+2. Feed identical UTF-8 test corpora (`quantities.json`, `quantities.ambiguity.json`, `natural_sentences.json`, `disambiguation_challenge.json`, plus Unicode/malformed edge cases) to both Python and `quantulum-rs`.
+3. Compare serialized JSON (`value`, `unit.name`, `unit.entity.name`, `surface`, `span`, `uncertainty`, `unit.dimensions`).
+4. Note: Exact 100% parity with `no_classifier.py` requires the same training-set word-overlap table; clean-room heuristic parity vs. exact `0.11.0` table parity must be tracked explicitly.
+
+## 5. Verified Upstream Defects & Intentional Deviations
+
+- **GH #212 (`PYTHONHASHSEED` Nondeterminism)**: Verified on `0.11.0`: `parser.parse("-34 cm / kg")` returns `'-34 cm / kg'` under `PYTHONHASHSEED=1,4,5` and `'-34 cm'` under `PYTHONHASHSEED=2,3`. `quantulum-rs` intentionally eliminates this via deterministic sorting (`ADR-003`).
+- **GH #87 (`"10^6"`)**: Verified on `0.11.0`: returns `[(10.0, ...), (6.0, ...)]`. Targeted for fix in Stage 2.
+- **GH #40 (`"one and one-half meters"`)**: Verified on `0.11.0`: returns `[(0.5, 'metre', 'one-half meters', (8, 23))]`. Targeted for fix in Stage 2.
+- **`UNCERTAINTIES` `re.VERBOSE` bug**: Verified on `0.11.0`: `"5 plus or minus 0.5 kg"` splits into two quantities. Targeted for fix in Stage 2.
+- **Stage 1 Intentional Deviations**:
+  - `Unit::eq` checks `dimensions.len()` equality for `PartialEq` transitivity (`ADR-004`).
+  - `Quantity::to_json` rejects `NaN`/`±Infinity` with `QuantulumError::NonFiniteFloat` (`ADR-005`).
+- **Stage 2 Differential Results & Intentional Deviations**:
+  - Verified against [numeric_baseline.json](tests/fixtures/numeric_baseline.json) (`quantulum3 0.11.0`, Python `3.13.14`): **6/6** `clean_text` cases, **45/45** `extract_spellout_values` cases, and **22/23** `numeric_cases` match identically.
+  - The 1 intentional deviation in `numeric_cases` is `"2^4"`, where upstream `0.11.0` returns `[2.0, 4.0]` (`GH #87`) and `quantulum-rs` returns `[16.0]`.
+  - Fixed `Audit-01` (`"5 plus or minus 0.5 kg"` -> `5.0 ± 0.5`), `Audit-02` (`"2⁴"` -> `16.0`, `"5.5x10⁻³"` -> `0.0055`), `GH #87` (`"10^6"` -> `1e6`), and `GH #40` (`"one and one-half meters"` -> `1.5`).
+- **Stage 3 Differential Results & Intentional Deviations**:
+  - Verified against [unit_baseline.json](tests/fixtures/unit_baseline.json) (`quantulum3 0.11.0`, Python `3.13.14`): **40/42** baseline cases + **1/1** custom unit (`smoot`/`smt`) match identically (with `ambiguous` cases preserving all upstream candidate units/entities).
+  - The 2 intentional deviations in `unit_baseline.json` are:
+    1. `"-34 cm / kg"`: `GH #212` nondeterminism fix (Rust deterministically returns `centimetre per kilogram` / `"-34 cm / kg"`, whereas Python `0.11.0` varies with `PYTHONHASHSEED`).
+    2. `"9.8 m/s/s"`: Dimensional combination improvement (`second^-1 * second^-1 -> second^-2`, reconciling to `metre per square second` / `acceleration` vs. upstream `metre per second per second` / `unknown`).
+  - `GH #230` (`"CAVO TRECCIA MARRONE MM 3 x"`) was tested across `PYTHONHASHSEED=1..15` on `0.11.0` and returned `((24, 25), '3', 'dimensionless')` in all 15 runs (not reproducible).
+- **Stage 4 Differential Results & Intentional Deviations**:
+  - Verified against [postprocess_baseline.json](tests/fixtures/postprocess_baseline.json) (`quantulum3 0.11.0`, Python `3.13.14`): **33/33** baseline cases + **4/4** `test_parse_ranges.py` multi-range/punctuation cases match identically.
+  - Intentional improvements over `0.11.0`: `"-5 to -2 °C"` (`-3.5 ± 1.5 degree Celsius` vs. upstream `[]`), `"5 plus or minus 0.5 kg"` (`5.0 ± 0.5 kilogram`, `Audit-01`), `"5.5 × 10⁻³ kg/cm³"` (`0.0055 kg/cm³`, `Audit-02`), and `"Between one and one-half and two metres"` (`1.75 ± 0.25 metre`, `GH #40`).
+  - **Licensing limitation**: `common-words.txt` is not embedded by default; multi-unit common-word pruning requires supplying `CommonWords` explicitly.
+- **Stage 5 Differential Results & Disambiguation Categories**:
+  - Verified against [disambiguation_baseline.json](tests/fixtures/disambiguation_baseline.json) (`quantulum3 0.11.0` `backend=None`, Python `3.13.14`):
+    - **Unambiguous end-to-end `parse()` cases**: **5 / 5** match upstream `0.11.0` identically (`$5M`, `5 m`, `30 seconds`, `20 Ah`, `120 km/h` + `9.81 m/s²`).
+    - **Default Rust heuristic**: Resolves `"The ticket costs 20 pounds."` -> `pound sterling` (upstream `no_classifier.py` returns `pound-mass`), `"The temperature increased by 25 C."` -> `degree Celsius`, `"The battery electric charge is 25 C."` -> `coulomb`, and rock `density` vs brine `concentration` on `5.5 kg/cm³`.
+    - **External `ContextDataset` & fallback**: Verified synthetic `ContextDataset` disambiguation, zero-score alphabetical tie-breaking, and `ContextDatasetLimits` validation.
+    - **Deferred**: `potion` ONNX neural disambiguation (`model.onnx`), `to_spoken()`, and PyO3 bindings.
+- **Stage 6.1 Intentional Defect Corrections** (all confirmed in pinned `quantulum3 0.11.0`):
+  - **A1**: Trailing lowercase `" at"` (`ampere-turn`) is pruned from multi-dimension compounds when not followed by punctuation/EOF (`"450 km/h at altitude..."` -> `"450 km/h"`), while `"The coil has 5 at."` and `"5 At magnetomotive force"` remain `ampere-turn`.
+  - **A2**: `am`/`pm` time-expression filtering is re-checked after Rule 9 re-reconciliation (`"5 pm in Chennai"` -> `[]`, matching `"5 pm"`).
+  - **A3**: One-step derived-entity expansion (`power * time -> energy`) resolves `"65 Wh"`, `"20 MWh"`, and `"100 watt hours"` to entity `"energy"` while keeping `"5 Wh/m²"` distinct from `"energy"` and `"irradiance"`.
+- **Stage 7 / 7.2 Intentional Defect Corrections**:
+  - **A1 Generalized (`" a "` operator)**: Division operator `" a "` is matched lowercase-only in `unit_scanner.rs` so uppercase `" A "` (`ampere`) in `"Motor draws 17.0 A at startup."` is not misparsed as `"per ampere-turn"`.
+  - **A2 Farad vs. Fahrenheit**: Expanded MIT-safe domain cues in `HeuristicDisambiguator` (`capacitance`, `temperature`, electrical entities) so `"Capacitor rated at 12.5 F."` resolves to `"farad"` while `"The oven operates at 350 F."` resolves to `"degree fahrenheit"`.
+  - **Accounting Currency & 12h Time & Identifier Prefix**: Rule 5 (`($42.5M)`) runs after Rule 9 entity reconciliation; `TIME_NUM_RE` filters `10..12 am/pm` (while preserving `>12 pm` as `picometre`); `is_disallowed_prefix_char` includes `'_'` so `x86_64` does not extract `64`.
+- **Stage 8 Parser Parity Closure & Optional Neural Disambiguation**:
+  - **Closed 6/10 remaining `quantities.json` parser gaps**:
+    1. `"six weeks'"` (`src/measurement.rs`): Extends trailing normalized spaces before mapping back to original spans and trimming `' '`/`'-'`, preserving trailing genitive spans `(0, 10)`.
+    2. `"four times per week"` (`src/unit_scanner.rs`): Restricts `idx == 0` leading operators to division operators (`per`, `a`, `/`) or pure whitespace so `"times"` is parsed as unit `count` -> `count per week`.
+    3. `"8x2^10 bits"` (`src/numbers.rs`): Supports arbitrary integer bases with `^` / superscript exponents in `DIGIT_NUM_CORE` and `parse_exponent_or_float`.
+    4. `"10 000 dollars"` (`src/numbers.rs`): Supports space-separated thousands `\d{1,3}(?: \d{3})+\b` in `DIGIT_NUM_CORE` and `strip_space_thousands`.
+    5. `"a ⅓ cup"` (`src/numbers.rs`): Extends the trailing number guard in `extract_spellout_values` to check Unicode vulgar fractions so `"a"` is not substituted as `"1"`.
+    6. `"three million, two hundred & forty"` (`src/numbers.rs`): Looks up `stripped_num` (stripping `,`, ` `, trailing `-`) in `lookup_numberword_exact` and flushes `curr` on `"&"` alongside `"and"`.
+  - **Classified 4/10 remaining `quantities.json` items**:
+    - `"30 by"`, `"13 units"`, `"a unit"`: Depend on external `common-words.txt` (MIT-attributed external dictionary not embedded in default `quantulum-rs` core; handled when loaded via `CommonWords`).
+    - `"245 23 yen"`: Upstream `0.11.0` regex matches `'245 23'` and then drops the entire candidate on `ValueError: could not convert string to float: '245 23'`.
+  - **Optional Neural Disambiguation (`crates/quantulum-potion`)**: Isolated `PotionDisambiguator` (`ort` + `tokenizers`) matches `PotionBackend` (`model.onnx`, `tokenizer.json`, `labels.json`, `config.json`) without adding ML dependencies to core `quantulum-rs`.

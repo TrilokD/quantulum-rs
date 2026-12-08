@@ -1,0 +1,35 @@
+/target/
+**/*.rs.bk
+*.pdb
+.DS_Store
+Thumbs.db
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+fuzz/target/
+fuzz/artifacts/
+python/target/
+crates/quantulum-potion/target/
+
+# Generated testing artifacts
+/fuzz/corpus/
+/fuzz/artifacts/
+/fuzz/coverage/
+mutants.out/
+mutants.out.old/
+
+# External neural assets
+*.onnx
+*.onnx.data
+*.dll
+*.so
+*.dylib
+
+# Python build artifacts
+__pycache__/
+.pytest_cache/
+*.whl
+.venv/
+dist/

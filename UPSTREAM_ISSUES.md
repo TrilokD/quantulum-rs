@@ -1,0 +1,112 @@
+# UPSTREAM_ISSUES.md — Traceable Upstream Issue & PR Register
+
+Baseline audited: `nielstron/quantulum3` `0.11.0`, commit `b43222fe450512346d443696a4dcdfec7817c292`.
+Reviewed: 41 open issues, 2 open PRs (`#257`, `#213`), 25+ recent closed issues, and `git log` history.
+
+## 1. Confirmed Defects & Security/Reliability Issues Affecting `0.11.0`
+
+| ID | Classification | Affects `0.11.0` | Severity | Target Stage |
+| :--- | :--- | :--- | :--- | :--- |
+| [GH #212](https://github.com/nielstron/quantulum3/issues/212) | Confirmed upstream defect (nondeterminism) | **Yes** (verified) | **Critical** | **Fixed in Stage 3** (`unit_parity_tests`) |
+| [GH #230](https://github.com/nielstron/quantulum3/issues/230) | Unverified / resolved upstream in `0.11.0` | **Not reproducible** (15/15 seeds return `(24, 25)`) | **Low** | **Retained as unverified** |
+| Audit-01 (`UNCERTAINTIES` `re.VERBOSE`) | Confirmed upstream defect | **Yes** (verified) | **High** | **Fixed in Stage 2** (`defect_correction_tests`) |
+| Audit-02 (`resolve_exponents` superscript) | Confirmed upstream defect | **Yes** (code inspection) | **Medium** | **Fixed in Stage 2** (`defect_correction_tests`) |
+| [GH #87](https://github.com/nielstron/quantulum3/issues/87) | Confirmed upstream defect / limitation | **Yes** (verified) | **Medium** | **Fixed in Stage 2** (`defect_correction_tests`) |
+| [GH #40](https://github.com/nielstron/quantulum3/issues/40) | Confirmed upstream defect | **Yes** (verified) | **Medium** | **Fixed in Stage 2** (`defect_correction_tests`) |
+| Audit-03 (`units_regex` ReDoS / size) | Security / resource-exhaustion concern | **Yes** | **High** | **Fixed in Stage 3** (`stage3_reliability_tests`) |
+| Stage 8-A (`245 23 yen` float parse quirk) | Upstream regex / `float('245 23')` drop | **Yes** (verified) | **Low** | **Classified (upstream quirk)** (`defect_correction_tests`) |
+
+### Detailed Records
+
+#### GH #212 — Inconsistent parsing behavior (`-34 cm / kg`)
+- **URL**: https://github.com/nielstron/quantulum3/issues/212 (open; related WIP [PR #213](https://github.com/nielstron/quantulum3/pull/213))
+- **Description**: Parsing `"-34 cm / kg"` returns `"-34 cm"` on some runs and `"-34 cm / kg"` on others.
+- **Verified Reproduction on `0.11.0`**:
+  - `PYTHONHASHSEED=1` -> `'-34 cm / kg'`
+  - `PYTHONHASHSEED=2` -> `'-34 cm'`
+  - `PYTHONHASHSEED=3` -> `'-34 cm'`
+  - `PYTHONHASHSEED=4` -> `'-34 cm / kg'`
+- **Root Cause**: `quantulum3/regex.py:159-203, 333-338` builds `operators(lang)` and `unit_keys` from Python `set`s and sorts only by `len` (`reverse=True`). Equal-length keys (`" "` vs `"/"`) appear in random `PYTHONHASHSEED` order in `all_ops`.
+- **Proposed Rust Solution**: Never iterate unsorted hash sets when building matchers. Sort deterministically by `(Reverse(len), key)`.
+- **Compatibility Implication**: Eliminates upstream nondeterminism; matches `'-34 cm / kg'` deterministically.
+- **Stage**: Stage 3.
+
+#### GH #230 — Returned span is nondeterministic (`CAVO TRECCIA MARRONE MM 3 x`)
+- **URL**: https://github.com/nielstron/quantulum3/issues/230 (open)
+- **Description**: `parser.parse("CAVO TRECCIA MARRONE MM 3 x")` reportedly alternates between span `[24, 25]` and `[24, 27]` across invocations.
+- **Verification on `0.11.0`**: Returned `(24, 25)` on `PYTHONHASHSEED=1..5`, though it shares the exact same `set` ordering root cause (`"x"` vs `" "` in `all_ops` / `all_units`).
+- **Proposed Rust Solution**: Deterministic longest-first + lexicographic ordering in the two-stage unit scanner.
+- **Stage**: Stage 3.
+
+#### Audit-01 — `UNCERTAINTIES` unescaped spaces in `re.VERBOSE`
+- **Source**: `quantulum3/_lang/en_US/regex.py:93`, `quantulum3/regex.py:282, 360`
+- **Verified Reproduction on `0.11.0`**: `parser.parse("5 plus or minus 0.5 kg")` returns `[5.0 dimensionless [0,1], 0.5 kilogram [16,22]]` instead of `5.0 ± 0.5 kilogram`.
+- **Root Cause**: `UNCERTAINTIES = {"plus minus", "plus or minus"}` is interpolated into `range_pattern` inside `units_regex` compiled with `re.VERBOSE`, which strips unescaped spaces (`plusorminus`).
+- **Proposed Rust Solution**: Escape spaces (`\ `) or match multi-word uncertainty phrases explicitly in Stage 2/3, and document as an intentional bug fix over `0.11.0`.
+- **Stage**: Stage 2.
+
+#### Audit-02 — `resolve_exponents` discards superscript replacement
+- **Source**: `quantulum3/parser.py:200-201`
+- **Description**: `exp.replace(superscript, substitute)` discards its return value because Python `str` is immutable, causing `float(exp)` to fail on Unicode superscripts in `resolve_exponents`.
+- **Proposed Rust Solution**: Properly fold/map superscripts to ASCII digits before `f64::from_str`.
+- **Stage**: Stage 2.
+
+#### GH #87 — Pure exponential values not parsed (`10^6`)
+- **URL**: https://github.com/nielstron/quantulum3/issues/87 (open)
+- **Verified Reproduction on `0.11.0`**: `parser.parse("10^6")` returns `[(10.0, 'dimensionless', '10', (0, 2)), (6.0, 'dimensionless', '6', (3, 4))]`.
+- **Proposed Rust Solution**: Address in Stage 2 numeric/exponent parsing (with regression test); document any deviation from `0.11.0`.
+- **Stage**: Stage 2.
+
+#### GH #40 — `"one and one-half meters"` drops `"one and"`
+- **URL**: https://github.com/nielstron/quantulum3/issues/40 (open)
+- **Verified Reproduction on `0.11.0`**: `parser.parse("one and one-half meters")` returns `[(0.5, 'metre', 'one-half meters', (8, 23))]` instead of `1.5 metre`.
+- **Root Cause**: `split_spellout_sequence` splits `unit -> unit` (`one` -> `one`) and `"one"` is later discarded by the meaningless-quantity filter (`_lang/en_US/parser.py:436`).
+- **Proposed Rust Solution**: Handle `<integer> and <fraction>` spellout composition in Stage 2.
+- **Stage**: Stage 2.
+
+#### Audit-03 — `units_regex` ReDoS / backtracking risk
+- **Source**: `quantulum3/regex.py:347-360`
+- **Description**: 4 optional `(operator, unit)` groups over ~1,000+ unit keys with lookarounds.
+- **Proposed Rust Solution**: Replace monolithic backtracking regex with two-stage `regex` + `aho-corasick` / deterministic scanner (see `DESIGN_DECISIONS.md`).
+- **Stage**: Stage 3.
+
+---
+
+## 2. Already Resolved Upstream (Verified Fixed in `0.11.0`)
+
+- **GH #194** (`"1 inch"` parsed as `inch centavo hour`): Verified `0.11.0` returns `[(1.0, 'inch', '1 inch', (0, 6))]`.
+- **GH #189** (`"two and a half months"` -> `1.5`): Verified `0.11.0` returns `[(2.5, 'month', 'two and a half months', (0, 21))]`.
+- **GH #198** (`"50 per cent"`): Verified `0.11.0` returns `[(50.0, 'per cent', '50 per cent', (0, 11))]`.
+- **GH #161** (`"10 KM"` capitalized prefix): Verified `0.11.0` returns `[(10.0, 'kilometre', '10 KM', (0, 5))]`.
+- **GH #234** (`add_custom_unit` with `"gr"`): Verified `0.11.0` returns `[(10.0, 'gram', '10 gr')]`.
+- **GH #233, #236, #239, #241, #253, #254, #255**: Closed and merged prior to `0.11.0`.
+
+---
+
+## 3. Architectural Limitations & Feature Requests (Deferred / Out of Scope for Core)
+
+- **GH #226** (`intake (g/day)` — units without numbers): Architectural limitation (`0.11.0` returns `[]`).
+- **GH #231** (`2 M/L` raw unit & separate value/unit spans): Architectural limitation (`0.11.0` returns `metre per litre`).
+- **GH #207** (nested Wikipedia coordination ranges), **GH #205** (`several`/`couple` as ranges), **GH #134** (`4 years and 6 months` compound magnitudes), **GH #133 / #3** (`pint` unit conversion): Feature requests; out of scope for `0.11.0` parity.
+- **PR #257** (open PR for currency prefixes, scales, European formats): Post-`0.11.0` feature work; monitor but do not target in Stage 1–3 `0.11.0` baseline.
+
+### Stage 6.1 Confirmed Upstream `0.11.0` Defects & Limitations
+
+- **Audit-04 (Stage 6.1 A1 — Trailing `"at"` absorbed as `ampere-turn`)**:
+  - **Affected**: `quantulum3 0.11.0` (verified with `md.set_backend(None)`).
+  - **Reproduction**: `parser.parse("450 km/h at altitude 10 km for 2 hours.")` -> `[(450.0, 'kilometre per hour per ampere-turn', 'unknown', '450 km/h at', (0, 11))]`.
+  - **Root cause**: Without `common-words.txt` / ML filtering, `"at"` is greedily reconciled into the compound unit before post-processing.
+  - **Rust solution (Stage 6.1)**: Prune trailing lowercase `" at"` (`ampere-turn`) when `dims.len() > 1` and not followed by sentence punctuation/EOF, preserving `"The coil has 5 at."` and `"5 At magnetomotive force"`.
+- **Audit-05 (Stage 6.1 A2 — `"5 pm in Chennai"` leaks `"5 pm"` as `picometre`)**:
+  - **Affected**: `quantulum3 0.11.0`.
+  - **Reproduction**: `parser.parse("5 pm in Chennai")` -> `[(5.0, 'picometre', 'length', '5 pm', (0, 4))]`, whereas `parser.parse("5 pm")` -> `[]`.
+  - **Root cause**: Time-expression filtering (`am`/`pm`) runs before `"in"` common-word pruning and is not re-evaluated after re-reconciliation.
+  - **Rust solution (Stage 6.1)**: Re-run the `am`/`pm` time-expression filter after Rule 9 re-reconciliation.
+- **Audit-06 (Stage 6.1 A3 — `Wh` / `MWh` / `watt hours` resolve to `entity = "unknown"`)**:
+  - **Affected**: `quantulum3 0.11.0`.
+  - **Reproduction**: `parser.parse("65 Wh")` -> `('watt hour', 'unknown')`; `parser.parse("20 MWh")` -> `('megawatt hour', 'unknown')`; `parser.parse("100 watt hours")` -> `('watt hour', 'unknown')`, while `"500 kWh"` -> `('kilowatt hour', 'energy')`.
+  - **Root cause**: `entities.json` defines `energy = force^1 * length^1` and `power = energy^1 * time^-1`, so `power^1 * time^1` is not matched without expanding derived entities.
+  - **Rust solution (Stage 6.1)**: Perform one-step derived-entity dimension expansion and cancellation in `get_entity_candidates_from_dimensions`, resolving `Wh`/`MWh`/`watt hours` to `"energy"` while leaving `5 Wh/m²` distinct from both `"energy"` and `"irradiance"`.
+- **Audit-07 (Stage 7.2 — `10..12 am/pm` time filter)**:
+  - **Affected**: `quantulum3 0.11.0` (`TIME_NUM_RE` uses `^\d(\.\d\d)?$`, so `"11 pm"` -> `11.0 picometre`).
+  - **Rust solution (Stage 7.2)**: Updated `TIME_NUM_RE` to `^(?:\d|1[0-2])(\.\d\d)?$` so `10..12 am/pm` clock times are filtered while `>12 pm` (`25 pm`) remains `picometre`.

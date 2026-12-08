@@ -1,0 +1,6 @@
+quantulum-rs is an unofficial native Rust port of quantulum3.
+
+Upstream Authors (quantulum / quantulum3):
+- Marco Lagi <marco dot neri dot lagi at gmail dot com> (Original author of Quantulum)
+- sohrabtowfighi, grhawk, and Rodrigo Castro (Contributors)
+- Niels Mündler <n dot muendler at web dot de> (Maintainer of quantulum3)

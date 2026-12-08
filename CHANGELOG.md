@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes to `quantulum-rs` will be documented in this file.
+
+## [0.1.0] - Unreleased (Stage 1: Native Rust Foundations)
+
+### Added & Verified (Stage 9)
+- Added isolated PyO3 (`0.30.1`, `abi3-py310`, `#![forbid(unsafe_code)]`) + Maturin Python binding crate under `python/` (`quantulum-rs-py`, Python import `quantulum_rs`) exposing `parse`, `parse_many`, `inline_parse*`, `QuantulumParser`, `Dimension`, `Entity`, `Unit`, `Quantity`, `RegistryLimits`, `CommonWordsLimits`, `ContextDatasetLimits`, `quantulum_rs.parser`, PEP 484 stubs (`__init__.pyi`), and `py.typed`.
+- Verified GIL-free parsing (`py.detach`), `ThreadPoolExecutor(8)` concurrency (`40,406 texts/s`), Python `3.10.0` & `3.13.14` wheel compatibility, `twine check --strict` on wheel + sdist, `7/7` pytest differential & regression tests, and `cargo audit` / `cargo deny check` (`0` vulnerabilities).
+
+### Added & Fixed (Stage 8)
+- Closed 6/10 remaining `quantities.json` parser gaps (`six weeks'` trailing genitive span in `src/measurement.rs`, `four times per week` leading operator restriction in `src/unit_scanner.rs`, `8x2^10 bits`, `10 000 dollars`, `a ⅓ cup`, and `three million, two hundred & forty` in `src/numbers.rs`), with regression tests in `tests/defect_correction_tests.rs`.
+- Added isolated optional neural disambiguation crate `crates/quantulum-potion` (`PotionDisambiguator`, `ort 2.0.0-rc.10` `load-dynamic` + `tokenizers 0.21.4`) implementing `quantulum_rs::Disambiguator` with Unicode char-to-byte span alignment, bounded artifact loading, finite-logit validation, and configurable fallback policy (`10.02x` faster than Python `PotionBackend`, `100%` entity accuracy on `eval_corpus.json` and `98.99%` unit accuracy on `holdout_eval_corpus.json`).
+
+### Added & Optimized (Stage 7)
+- Closed Stage 6.1 A1 (`" a "` division operator kept lowercase-only in `src/unit_scanner.rs` so `"17.0 A at startup."` parses as `17.0 A`), A2 (`capacitance`/`temperature`/electrical domain cues in `src/disambiguate.rs`), `($42.5M)` post-Rule-9 accounting currency sign, `10..12 am/pm` time filter, and `'_'` identifier boundary (`x86_64`).
+- Replaced linear unit-key scanning and tail lowercasing in `src/unit_scanner.rs` with a zero-allocation lowercase-char Trie (`21.6x` speedup on 31 KB documents), added `CharIndex` + `160`-char bounded `BETWEEN_TAIL_RE` lookback in `src/postprocess.rs`, and incremental char counting in `src/numbers.rs`.
+- Added Criterion benchmark suite (`benches/parser_bench.rs`), release scaling/eval harnesses (`examples/bench_scale.rs`, `examples/batch_eval.rs`), Python comparison scripts (`scripts/bench_python.py`, `scripts/benchmark_compare.py`, `scripts/eval_compare.py`), Stage 7 regression & final unseen holdout corpora (`holdout_eval_corpus.json`, `final_holdout_corpus.json`), and Stage 7 coverage/mutation tests (`tests/stage7_coverage_tests.rs`).
+- Added isolated `fuzz/` workspace with 12 `cargo-fuzz` targets (`1,518,358` cumulative runs, `0` crashes/timeouts), `deny.toml`, [BENCHMARKS.md](BENCHMARKS.md), and [SECURITY.md](SECURITY.md); completed `cargo-mutants` across all 7 priority modules (`1,186` unique mutants, `75.30%` viable caught) and `cargo-llvm-cov` (`93.11%` lines, `94.10%` functions).
+
+### Fixed & Added (Stage 6.1)
+- Fixed confirmed upstream `0.11.0` post-processing defect A1 (`"450 km/h at altitude..."` no longer absorbs `"at"` as `ampere-turn`, while preserving `"The coil has 5 at."` and `"5 At magnetomotive force"`).
+- Fixed confirmed upstream `0.11.0` defect A2 (`"5 pm in Chennai"` is filtered as a time expression after `"in"` pruning, matching `"5 pm"`).
+- Fixed confirmed upstream `0.11.0` limitation A3 (`Wh`, `MWh`, `watt hours` resolve to entity `"energy"` via one-step derived-entity dimension cancellation, while keeping `5 Wh/m²` distinct from `energy` and `irradiance`).
+- Added Stage 6.1 regression tests in `tests/defect_correction_tests.rs`, updated `tests/eval_corpus_tests.rs` metrics on frozen `eval_corpus.json`, and added a 390-case / 500-quantity expanded evaluation suite (`tests/fixtures/expanded_eval_corpus.json`, `tests/expanded_eval_tests.rs`).
+
+### Added (Stage 6)
+- Added `src/speak.rs` (`number_to_words_en`, `Unit::to_spoken`, `Quantity::to_spoken`) with clean-room English numeric, currency, and derived-unit spoken expansion.
+- Added `inline_parse`, `inline_parse_and_replace`, and `inline_parse_and_expand` on `QuantulumParser` and top-level `quantulum_rs`.
+- Added [COMPATIBILITY_REPORT.md](COMPATIBILITY_REPORT.md), frozen 10-domain `eval_corpus.json`, `stage6_baseline.json`, and Stage 6 spoken/inline/eval/reliability test suites.
+
+### Added (Stage 5)
+- Hardened `midpoint_and_halfwidth` against `f64` overflow on extreme finite ranges (`1e308 to 1.5e308`) and added `CommonWordsLimits`.
+- Added `src/disambiguate.rs` (`HeuristicDisambiguator`, `ContextDataset`, `ContextDatasetLimits`, `DocumentTokens` `±48`-token window) with deterministic alphabetical tie-breaking.
+- Added `src/parser.rs` (`QuantulumParser`, `QuantulumParserBuilder`, `quantulum_rs::parse`) completing the end-to-end native Rust parsing pipeline.
+
+### Added (Stage 4)
+- Added `src/postprocess.rs` (`CommonWords`, `postprocess_measurements`, `reconcile_consecutive_quantities`, `parse_candidates`) implementing deterministic `en_US` `build_quantity` filters and `handle_consecutive_quantities` range/coordination reconciliation.
+- Added Stage 4 differential fixtures (`tests/fixtures/postprocess_baseline.json`), `postprocess_parity_tests.rs`, and `stage4_reliability_tests.rs`.
+
+### Added (Stage 3)
+- Hardened Stage 2 `numbers.rs` regex loops (`captures_iter`), aggregate prefix-unit `RegistryLimits` checks, and multi-stage `OffsetMap::compose` tests.
+- Added `src/unit_scanner.rs` (`UnitScanner`, `ScannedUnitExpr`, `ScannedUnitPart`) with deterministic `(Reverse(char_len), key)` ordering, checkpointed `(?!\w)` rollback, and compound operator consistency (fixing `GH #212` and `Audit-03`).
+- Added `src/measurement.rs` (`MeasurementCandidate`, `Disambiguator` trait, `canonicalize_dimensions`, `reconcile_unit_from_dimensions`, `get_entity_candidates_from_dimensions`, `extract_measurements`).
+- Added Stage 3 differential fixtures (`tests/fixtures/unit_baseline.json`) and reliability/cross-process determinism tests.
+
+### Added (Stage 2)
+- Added `Registry::shared_en_us()` (`LazyLock<Arc<Registry>>`), iterative dimension cycle detection (`QuantulumError::CyclicDimension`, `DimensionDepthExceeded`), and `RegistryLimits` for external layers.
+- Added `src/normalize.rs` (`clean_text`, O(n) `OffsetMap`, `OffsetMapBuilder`) supporting 1-to-many, many-to-1, and deletion span mappings.
+- Added `src/numbers.rs` (`extract_spellout_values`, `substitute_values`, `extract_numeric_candidates`) using `regex` (linear-time DFA) and `ExactOrFloat` rational spellout accumulation.
+- Fixed confirmed upstream defects `Audit-01`, `Audit-02`, `GH #87`, and `GH #40` with regression tests.
+
+### Added (Stage 1)
+- Initialized `quantulum-rs` (`quantulum_rs`) crate on Rust Edition 2024 with MSRV `1.85.0` and `#![forbid(unsafe_code)]`.
+- Implemented core data model: `Quantity`, `Unit`, `Entity`, `Dimension`.
+- Implemented immutable, thread-safe `Registry` and `RegistryBuilder` for `en_US` with SI/IEC prefix expansion, exact/case-insensitive symbol and surface lookups, currency prefix indexing, dimension indexing, and malformed-definition validation.
+- Implemented JSON serialization matching upstream simplified and nested formats, plus Unicode code-point <-> UTF-8 byte half-open span conversion utilities.
+- Added reproducible Python `quantulum3 0.11.0` compatibility fixtures and verification tests.

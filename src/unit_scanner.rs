@@ -1,0 +1,555 @@
+//! Deterministic, ReDoS-free unit and compound-operator scanner (`en_US`).
+//!
+//! Replaces upstream's monolithic `units_regex` with a two-stage longest-match
+//! scanner using deterministic `(Reverse(len), key)` ordering, eliminating
+//! `PYTHONHASHSEED` nondeterminism (`GH #212`) and backtracking (`Audit-03`).
+
+use std::cmp::Reverse;
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use crate::registry::UnitRegistry;
+use crate::unit::Unit;
+
+/// Maximum number of `(operator, unit)` components in a compound expression (upstream = 4).
+pub const MAX_COMPOUND_UNITS: usize = 4;
+
+/// Maximum absolute exponent power allowed on a single unit component.
+pub const MAX_UNIT_POWER: i64 = 12;
+
+/// Multiplication operators in upstream `en_US` (`regex.py:160`, `_lang/en_US/regex.py:63`).
+const MULTIPLICATION_OPERATORS: &[&str] = &[" times ", "*", " ", "·", "x"];
+
+/// Division operators in upstream `en_US` (`regex.py:172`, `_lang/en_US/regex.py:65`).
+const DIVISION_OPERATORS: &[&str] = &[" per ", " a ", "/"];
+
+/// Colloquial numeric suffixes (`_lang/en_US/regex.py:61`).
+const SUFFIXES: &[&str] = &["k", "K", "M", "B", "T"];
+
+/// A single parsed unit token in a compound expression.
+#[derive(Debug, Clone)]
+pub struct ScannedUnitPart {
+    /// Matched unit surface/symbol (with `.` stripped and exponent removed, matching `parse_unit`).
+    pub unit_surface: String,
+    /// Parsed exponent power (negative if preceded by a division operator).
+    pub power: i64,
+    /// Half-open UTF-8 byte span of this unit token inside the scanned buffer.
+    pub byte_span: (usize, usize),
+    /// Deterministic, sorted candidate units from the registry.
+    pub candidates: Vec<Arc<Unit>>,
+}
+
+/// Result of scanning a currency prefix and/or trailing compound unit expression
+/// around a numeric candidate in cleaned/substituted text.
+#[derive(Debug, Clone)]
+pub struct ScannedUnitExpr {
+    /// Optional currency prefix matched immediately before the number.
+    pub prefix: Option<ScannedUnitPart>,
+    /// Up to `MAX_COMPOUND_UNITS` unit parts matched after the number.
+    pub parts: Vec<ScannedUnitPart>,
+    /// Total byte end in the scanned buffer (at least `num_end_b`).
+    pub end_byte: usize,
+    /// Total byte start in the scanned buffer (at `prefix` start if present, else `num_start_b`).
+    pub start_byte: usize,
+}
+
+/// A single node in the lowercase-char unit Trie for O(L_match) longest-match scanning.
+#[derive(Debug, Clone, Default)]
+struct TrieNode {
+    children: Vec<(char, u32)>,
+    is_terminal: bool,
+}
+
+/// Precomputed deterministic lookup table for unit scanning, tied to a [`UnitRegistry`].
+#[derive(Debug, Clone)]
+pub struct UnitScanner {
+    /// Trie over lowercased unit surfaces & symbols.
+    trie: Vec<TrieNode>,
+    /// Currency prefix symbols sorted by `(Reverse(char_len), symbol)`.
+    prefix_symbols: Vec<String>,
+    /// All operators sorted deterministically by `(Reverse(char_len), op)`.
+    all_operators: Vec<(&'static str, bool)>, // (op, is_division)
+}
+
+impl UnitScanner {
+    /// Builds a deterministic [`UnitScanner`] from an immutable [`UnitRegistry`].
+    #[must_use]
+    pub fn from_registry(registry: &UnitRegistry) -> Self {
+        let mut keys_set: BTreeSet<String> = BTreeSet::new();
+        for k in registry.surfaces_lower.keys() {
+            if !k.is_empty() {
+                keys_set.insert(k.clone());
+            }
+        }
+        for k in registry.symbols_lower.keys() {
+            if !k.is_empty() {
+                keys_set.insert(k.clone());
+            }
+        }
+
+        let mut trie = vec![TrieNode::default()];
+        for key in &keys_set {
+            let mut node_idx = 0usize;
+            for ch in key.chars() {
+                let child_idx = match trie[node_idx]
+                    .children
+                    .binary_search_by_key(&ch, |&(c, _)| c)
+                {
+                    Ok(pos) => trie[node_idx].children[pos].1 as usize,
+                    Err(pos) => {
+                        let new_idx = trie.len() as u32;
+                        trie.push(TrieNode::default());
+                        trie[node_idx].children.insert(pos, (ch, new_idx));
+                        new_idx as usize
+                    }
+                };
+                node_idx = child_idx;
+            }
+            trie[node_idx].is_terminal = true;
+        }
+
+        let mut prefix_set: BTreeSet<String> = BTreeSet::new();
+        for k in registry.prefix_symbols.keys() {
+            if !k.is_empty() {
+                prefix_set.insert(k.clone());
+            }
+        }
+        let mut prefix_symbols: Vec<String> = prefix_set.into_iter().collect();
+        prefix_symbols.sort_by(|a, b| {
+            Reverse(a.chars().count())
+                .cmp(&Reverse(b.chars().count()))
+                .then_with(|| a.cmp(b))
+        });
+
+        let mut ops: Vec<(&'static str, bool)> = Vec::new();
+        for &op in MULTIPLICATION_OPERATORS {
+            ops.push((op, false));
+        }
+        for &op in DIVISION_OPERATORS {
+            ops.push((op, true));
+        }
+        ops.sort_by(|a, b| {
+            Reverse(a.0.chars().count())
+                .cmp(&Reverse(b.0.chars().count()))
+                .then_with(|| a.0.cmp(b.0))
+        });
+
+        Self {
+            trie,
+            prefix_symbols,
+            all_operators: ops,
+        }
+    }
+
+    #[inline]
+    fn trie_step(&self, node_idx: usize, ch: char) -> Option<usize> {
+        let children = &self.trie[node_idx].children;
+        let idx = if children.len() <= 8 {
+            children.iter().position(|&(c, _)| c == ch)?
+        } else {
+            children.binary_search_by_key(&ch, |&(c, _)| c).ok()?
+        };
+        Some(children[idx].1 as usize)
+    }
+
+    /// Resolves candidate units using exact upstream `disambiguate_unit` precedence:
+    /// `surfaces` -> `symbols` -> `surfaces_lower` -> `symbols_lower`.
+    #[must_use]
+    pub fn lookup_candidates(registry: &UnitRegistry, surface: &str) -> Vec<Arc<Unit>> {
+        if !registry.surfaces.get(surface).is_none_or(Vec::is_empty) {
+            return registry.lookup_surface(surface).to_vec();
+        }
+        if !registry.symbols.get(surface).is_none_or(Vec::is_empty) {
+            return registry.lookup_symbol(surface).to_vec();
+        }
+        let lower = surface.to_lowercase();
+        if let Some(v) = registry.surfaces_lower.get(&lower) {
+            if !v.is_empty() {
+                return v.clone();
+            }
+        }
+        if let Some(v) = registry.symbols_lower.get(&lower) {
+            return v.clone();
+        }
+        Vec::new()
+    }
+
+    /// Checks if a currency prefix symbol immediately precedes `num_start_b` in `text`.
+    /// Enforces `(?<!\w)` before prefix and `(?![a-zA-Z])` after prefix.
+    #[must_use]
+    pub fn match_prefix(
+        &self,
+        text: &str,
+        num_start_b: usize,
+        registry: &UnitRegistry,
+    ) -> Option<ScannedUnitPart> {
+        let before = &text[..num_start_b];
+        for sym in &self.prefix_symbols {
+            if before.ends_with(sym.as_str()) {
+                let p_start = num_start_b - sym.len();
+                // Check (?<!\w) before prefix
+                if p_start > 0 {
+                    if let Some(prev) = text[..p_start].chars().next_back() {
+                        if is_word_char(prev) {
+                            continue;
+                        }
+                    }
+                }
+                // Check (?![a-zA-Z]) after prefix
+                if let Some(next) = text[num_start_b..].chars().next() {
+                    if next.is_ascii_alphabetic() {
+                        continue;
+                    }
+                }
+                let candidates = registry.lookup_prefix_symbol(sym).to_vec();
+                if !candidates.is_empty() {
+                    return Some(ScannedUnitPart {
+                        unit_surface: sym.clone(),
+                        power: 1,
+                        byte_span: (p_start, num_start_b),
+                        candidates,
+                    });
+                }
+            }
+        }
+        None
+    }
+
+    /// Scans up to `MAX_COMPOUND_UNITS` `(operator, unit + exponent)` pairs starting at `num_end_b`.
+    #[must_use]
+    pub fn scan_after_number(
+        &self,
+        text: &str,
+        num_start_b: usize,
+        num_end_b: usize,
+        registry: &UnitRegistry,
+    ) -> ScannedUnitExpr {
+        let prefix = self.match_prefix(text, num_start_b, registry);
+        let start_byte = prefix.as_ref().map_or(num_start_b, |p| p.byte_span.0);
+
+        let mut parts = Vec::new();
+        let mut cursor = num_end_b;
+        let mut slash = false;
+        let mut mul_op: Option<&'static str> = None;
+        let mut last_valid: Option<(usize, usize)> = None;
+
+        // Optional trailing '-' after number in upstream `(?P<value>%s)-?`
+        if text[cursor..].starts_with('-') {
+            // Only consume '-' if followed by a unit
+            if self
+                .match_unit_with_exp(text, cursor + 1, false, registry)
+                .is_some()
+            {
+                cursor += 1;
+            }
+        }
+
+        for idx in 0..MAX_COMPOUND_UNITS {
+            let (op_opt, after_op_b) = self.match_operator(text, cursor);
+            // At idx == 0 (between number and first unit), only division operators ("per", "a", "/")
+            // or pure whitespace may precede the first unit; never multiplication operators like
+            // " times " (so "four times per week" parses "times" as unit "count").
+            let (op_opt, after_op_b) = match op_opt {
+                Some((op_str, is_div))
+                    if idx == 0 && !is_div && !op_str.chars().all(|c| c.is_whitespace()) =>
+                {
+                    if text[cursor..].starts_with(' ') {
+                        (Some((" ", false)), cursor + 1)
+                    } else {
+                        (None, cursor)
+                    }
+                }
+                other => (other, after_op_b),
+            };
+
+            if let Some((op_str, is_div)) = op_opt {
+                if !is_div {
+                    // Enforce multiplication operator consistency (upstream parser.py:375-405)
+                    let is_first_space = idx == 0 && op_str.chars().all(|c| c.is_whitespace());
+                    if !is_first_space {
+                        match mul_op {
+                            None => mul_op = Some(op_str),
+                            Some(prev) if prev != op_str => break,
+                            _ => {}
+                        }
+                    }
+                } else if !slash {
+                    slash = true;
+                }
+
+                if let Some(part) = self.match_unit_with_exp(text, after_op_b, slash, registry) {
+                    cursor = part.byte_span.1;
+                    parts.push(part);
+                    if !text[cursor..].chars().next().is_some_and(is_word_char) {
+                        last_valid = Some((parts.len(), cursor));
+                    }
+                } else {
+                    break;
+                }
+            } else {
+                // No explicit operator: allowed at idx == 0 (e.g. "10km") or when
+                // multiplication operator is still unset (e.g. "20 Wh/m²" -> W * h / m²)
+                let allow_implicit = idx == 0 || mul_op.is_none();
+                if allow_implicit {
+                    if let Some(part) = self.match_unit_with_exp(text, cursor, slash, registry) {
+                        if idx > 0 {
+                            mul_op = Some("");
+                        }
+                        cursor = part.byte_span.1;
+                        parts.push(part);
+                        if !text[cursor..].chars().next().is_some_and(is_word_char) {
+                            last_valid = Some((parts.len(), cursor));
+                        }
+                    } else {
+                        break;
+                    }
+                } else {
+                    break;
+                }
+            }
+        }
+
+        // Roll back to the longest prefix of matched unit parts that satisfies (?!\w)
+        if let Some((valid_len, valid_cursor)) = last_valid {
+            parts.truncate(valid_len);
+            cursor = valid_cursor;
+        } else {
+            parts.clear();
+            cursor = num_end_b;
+        }
+
+        // Suppress unused constant warning if SUFFIXES is used by caller
+        let _ = SUFFIXES;
+
+        ScannedUnitExpr {
+            prefix,
+            parts,
+            start_byte,
+            end_byte: if cursor > num_end_b {
+                cursor
+            } else {
+                num_end_b
+            },
+        }
+    }
+
+    /// Matches an operator at `pos`, including spaced division `" / "` (`GH #212`)
+    /// or spaced multiplication (`" * "`, `" · "`, `" x "`).
+    fn match_operator(&self, text: &str, pos: usize) -> (Option<(&'static str, bool)>, usize) {
+        let rest = &text[pos..];
+        // Check spaced symbolic operators first: " / ", " /", "/ ", " * ", " · ", " x "
+        for &(op, is_div) in &self.all_operators {
+            if op.len() == 1 && op != " " {
+                // Optional leading space before single-char symbolic operator, and optional trailing space
+                let trimmed = rest.strip_prefix(' ').unwrap_or(rest);
+                let lead_len = rest.len() - trimmed.len();
+                if let Some(after) = trimmed.strip_prefix(op) {
+                    let trail_len = if after.starts_with(' ') { 1 } else { 0 };
+                    // Verify a unit actually follows
+                    if self.peek_unit_start(&text[pos + lead_len + op.len() + trail_len..]) {
+                        return (Some((op, is_div)), pos + lead_len + op.len() + trail_len);
+                    }
+                }
+            }
+        }
+
+        // Exact longest-match operator (e.g. " per ", " a ", " times ", " ")
+        for &(op, is_div) in &self.all_operators {
+            let matches_op = if op == " a " {
+                // Keep division operator " a " lowercase-only so uppercase SI unit "A"
+                // (ampere, e.g. "17.0 A at startup.") is not misparsed as division.
+                rest.starts_with(op)
+            } else {
+                starts_with_ci_ascii_or_utf8(rest, op)
+            };
+            if matches_op {
+                let next_pos = pos + op.len();
+                if self.peek_unit_start(&text[next_pos..]) {
+                    return (Some((op, is_div)), next_pos);
+                }
+            }
+        }
+
+        (None, pos)
+    }
+
+    fn peek_unit_start(&self, rest: &str) -> bool {
+        if rest.is_empty() {
+            return false;
+        }
+        let mut node_idx = 0usize;
+        for ch in rest.chars() {
+            for lc in ch.to_lowercase() {
+                let Some(next) = self.trie_step(node_idx, lc) else {
+                    return false;
+                };
+                node_idx = next;
+            }
+            if self.trie[node_idx].is_terminal {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn match_unit_with_exp(
+        &self,
+        text: &str,
+        pos: usize,
+        slash: bool,
+        registry: &UnitRegistry,
+    ) -> Option<ScannedUnitPart> {
+        let rest = &text[pos..];
+        if rest.is_empty() {
+            return None;
+        }
+
+        // Collect all matching terminal byte lengths in ascending order; iterating in
+        // reverse checks longest match first (equivalent to (Reverse(char_len), key)).
+        let mut matched_ends: Vec<usize> = Vec::new();
+        let mut node_idx = 0usize;
+        'walk: for (b_idx, ch) in rest.char_indices() {
+            for lc in ch.to_lowercase() {
+                let Some(next) = self.trie_step(node_idx, lc) else {
+                    break 'walk;
+                };
+                node_idx = next;
+            }
+            if self.trie[node_idx].is_terminal {
+                matched_ends.push(b_idx + ch.len_utf8());
+            }
+        }
+
+        for &key_len in matched_ends.iter().rev() {
+            let raw_surface = &rest[..key_len];
+            let after_unit = &rest[key_len..];
+
+            let (exp_len, exp_power) = parse_unit_exponent(after_unit);
+            let total_end = pos + key_len + exp_len;
+
+            let power = if slash {
+                let Some(neg) = exp_power.checked_neg() else {
+                    continue;
+                };
+                neg
+            } else {
+                exp_power
+            };
+            if power.abs() > MAX_UNIT_POWER {
+                continue;
+            }
+
+            let cleaned_surface = if raw_surface.contains('.') {
+                raw_surface.replace('.', "")
+            } else {
+                raw_surface.to_string()
+            };
+            let candidates = Self::lookup_candidates(registry, &cleaned_surface);
+            if candidates.is_empty() {
+                continue;
+            }
+
+            return Some(ScannedUnitPart {
+                unit_surface: cleaned_surface,
+                power,
+                byte_span: (pos, total_end),
+                candidates,
+            });
+        }
+        None
+    }
+}
+
+/// Checks case-insensitive prefix match without allocating a lowercase copy of `haystack`.
+#[inline]
+fn starts_with_ci_ascii_or_utf8(haystack: &str, lower_needle: &str) -> bool {
+    if lower_needle.is_ascii() {
+        return haystack
+            .get(..lower_needle.len())
+            .is_some_and(|head| head.eq_ignore_ascii_case(lower_needle));
+    }
+    let mut h_chars = haystack.chars().flat_map(|c| c.to_lowercase());
+    for nc in lower_needle.chars() {
+        if h_chars.next() != Some(nc) {
+            return false;
+        }
+    }
+    true
+}
+
+fn is_word_char(ch: char) -> bool {
+    ch.is_alphanumeric() || ch == '_'
+}
+
+fn superscript_digit_or_sign(ch: char) -> Option<char> {
+    match ch {
+        '⁰' => Some('0'),
+        '¹' => Some('1'),
+        '²' => Some('2'),
+        '³' => Some('3'),
+        '⁴' => Some('4'),
+        '⁵' => Some('5'),
+        '⁶' => Some('6'),
+        '⁷' => Some('7'),
+        '⁸' => Some('8'),
+        '⁹' => Some('9'),
+        '⁻' => Some('-'),
+        _ => None,
+    }
+}
+
+/// Parses an optional unit exponent (`^?-?[0-9⁰-⁹⁻]+` or ` squared`/` cubed`).
+/// Returns `(consumed_bytes, power)`.
+fn parse_unit_exponent(s: &str) -> (usize, i64) {
+    if let Some(head) = s.get(..8) {
+        if head.eq_ignore_ascii_case(" squared") {
+            let after = &s[8..];
+            if after.is_empty() || !after.chars().next().is_some_and(is_word_char) {
+                return (8, 2);
+            }
+        }
+    }
+    if let Some(head) = s.get(..6) {
+        if head.eq_ignore_ascii_case(" cubed") {
+            let after = &s[6..];
+            if after.is_empty() || !after.chars().next().is_some_and(is_word_char) {
+                return (6, 3);
+            }
+        }
+    }
+
+    let mut idx = 0usize;
+    if s.starts_with('^') {
+        idx = 1;
+    }
+
+    let rest = &s[idx..];
+    let mut digits = String::new();
+    let mut consumed = 0usize;
+    for (i, ch) in rest.char_indices() {
+        if i == 0 && (ch == '-' || ch == '⁻') {
+            digits.push('-');
+            consumed = i + ch.len_utf8();
+        } else if ch.is_ascii_digit() {
+            digits.push(ch);
+            consumed = i + ch.len_utf8();
+        } else if let Some(d) = superscript_digit_or_sign(ch) {
+            if d == '-' && !digits.is_empty() {
+                break;
+            }
+            digits.push(d);
+            consumed = i + ch.len_utf8();
+        } else {
+            break;
+        }
+    }
+
+    if consumed == 0 || digits == "-" {
+        return (0, 1);
+    }
+
+    match digits.parse::<i64>() {
+        Ok(p) if p.abs() <= MAX_UNIT_POWER => (idx + consumed, p),
+        _ => (0, 1),
+    }
+}

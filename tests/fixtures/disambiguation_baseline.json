@@ -1,0 +1,174 @@
+{
+  "metadata": {
+    "python_version": "3.13.14",
+    "quantulum3_version": "0.11.0",
+    "upstream_commit": "b43222fe450512346d443696a4dcdfec7817c292",
+    "inflect_version": "7.6.0"
+  },
+  "cases": [
+    {
+      "category": "ambig_mass",
+      "input": "The package weighs 20 pounds.",
+      "expected_heuristic": [
+        {
+          "value": 20.0,
+          "uncertainty": null,
+          "unit": "pound-mass",
+          "entity": "mass",
+          "surface": "20 pounds",
+          "span": [
+            19,
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambig_currency",
+      "input": "The ticket costs 20 pounds.",
+      "expected_heuristic": [
+        {
+          "value": 20.0,
+          "uncertainty": null,
+          "unit": "pound-mass",
+          "entity": "mass",
+          "surface": "20 pounds",
+          "span": [
+            17,
+            26
+          ]
+        }
+      ]
+    },
+    {
+      "category": "unambig_currency",
+      "input": "The company raised $5M.",
+      "expected_heuristic": [
+        {
+          "value": 5000000.0,
+          "uncertainty": null,
+          "unit": "dollar",
+          "entity": "currency",
+          "surface": "$5M",
+          "span": [
+            19,
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "category": "unambig_length",
+      "input": "The cable is 5 m long.",
+      "expected_heuristic": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "metre",
+          "entity": "length",
+          "surface": "5 m",
+          "span": [
+            13,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambig_angle",
+      "input": "Rotate the shaft by 10 degrees.",
+      "expected_heuristic": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "degree angle",
+          "entity": "angle",
+          "surface": "10 degrees",
+          "span": [
+            20,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambig_temp",
+      "input": "The temperature increased by 10 degrees.",
+      "expected_heuristic": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "degree angle",
+          "entity": "angle",
+          "surface": "10 degrees",
+          "span": [
+            29,
+            39
+          ]
+        }
+      ]
+    },
+    {
+      "category": "unambig_time",
+      "input": "The race lasted 30 seconds.",
+      "expected_heuristic": [
+        {
+          "value": 30.0,
+          "uncertainty": null,
+          "unit": "second",
+          "entity": "time",
+          "surface": "30 seconds",
+          "span": [
+            16,
+            26
+          ]
+        }
+      ]
+    },
+    {
+      "category": "unambig_charge",
+      "input": "The battery capacity is 20 Ah.",
+      "expected_heuristic": [
+        {
+          "value": 20.0,
+          "uncertainty": null,
+          "unit": "ampere-hour",
+          "entity": "charge",
+          "surface": "20 Ah",
+          "span": [
+            24,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "unambig_compound",
+      "input": "The average speed was 120 km/h and acceleration 9.81 m/s².",
+      "expected_heuristic": [
+        {
+          "value": 120.0,
+          "uncertainty": null,
+          "unit": "kilometre per hour",
+          "entity": "speed",
+          "surface": "120 km/h",
+          "span": [
+            22,
+            30
+          ]
+        },
+        {
+          "value": 9.81,
+          "uncertainty": null,
+          "unit": "metre per square second",
+          "entity": "acceleration",
+          "surface": "9.81 m/s²",
+          "span": [
+            48,
+            57
+          ]
+        }
+      ]
+    }
+  ]
+}

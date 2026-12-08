@@ -1,0 +1,939 @@
+{
+  "description": "Stage 7.2 final untouched unseen holdout corpus.",
+  "cases": [
+    {
+      "id": 0,
+      "domain": "astrophysics",
+      "category": "positive",
+      "text": "Pulsar rotation period measured 33.4 ms at a distance of 6.5e19 m.",
+      "expected": [
+        {
+          "value": 33.4,
+          "surface": "33.4 ms",
+          "span": [
+            32,
+            39
+          ],
+          "unit": [
+            "millisecond"
+          ],
+          "entity": [
+            "time"
+          ]
+        },
+        {
+          "value": 6.5e+19,
+          "surface": "6.5e19 m",
+          "span": [
+            57,
+            65
+          ],
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "domain": "cryogenics",
+      "category": "positive",
+      "text": "Liquid helium bath cooled the magnet to 4.2 K under 101.3 kPa.",
+      "expected": [
+        {
+          "value": 4.2,
+          "surface": "4.2 K",
+          "span": [
+            40,
+            45
+          ],
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        },
+        {
+          "value": 101.3,
+          "surface": "101.3 kPa",
+          "span": [
+            52,
+            61
+          ],
+          "unit": [
+            "kilopascal"
+          ],
+          "entity": [
+            "pressure"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "domain": "photonics",
+      "category": "positive",
+      "text": "Fiber attenuation remained below 0.18 dB/km at 1550 nm.",
+      "expected": [
+        {
+          "value": 0.18,
+          "surface": "0.18 dB/km",
+          "span": [
+            33,
+            43
+          ],
+          "unit": [
+            "decibel per kilometre"
+          ],
+          "entity": [
+            "unknown"
+          ]
+        },
+        {
+          "value": 1550.0,
+          "surface": "1550 nm",
+          "span": [
+            47,
+            54
+          ],
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "domain": "spectroscopy",
+      "category": "positive",
+      "text": "Raman shift peaked near 520.5 cm⁻¹ with 25 mW excitation.",
+      "expected": [
+        {
+          "value": 520.5,
+          "surface": "520.5 cm⁻¹",
+          "span": [
+            24,
+            34
+          ],
+          "unit": [
+            "per centimetre",
+            "reciprocal centimetre"
+          ],
+          "entity": [
+            "wavenumber",
+            "unknown"
+          ]
+        },
+        {
+          "value": 25.0,
+          "surface": "25 mW",
+          "span": [
+            40,
+            45
+          ],
+          "unit": [
+            "milliwatt"
+          ],
+          "entity": [
+            "power"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "domain": "electrochem",
+      "category": "positive",
+      "text": "Lithium cell delivered 3.7 V and 4,500 mAh over 12 hours.",
+      "expected": [
+        {
+          "value": 3.7,
+          "surface": "3.7 V",
+          "span": [
+            23,
+            28
+          ],
+          "unit": [
+            "volt"
+          ],
+          "entity": [
+            "electric potential"
+          ]
+        },
+        {
+          "value": 4500.0,
+          "surface": "4,500 mAh",
+          "span": [
+            33,
+            42
+          ],
+          "unit": [
+            "milliampere hour"
+          ],
+          "entity": [
+            "charge"
+          ]
+        },
+        {
+          "value": 12.0,
+          "surface": "12 hours",
+          "span": [
+            48,
+            56
+          ],
+          "unit": [
+            "hour"
+          ],
+          "entity": [
+            "time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "domain": "robotics",
+      "category": "positive",
+      "text": "Actuator stall torque reached 18.4 N·m while drawing 6.2 A.",
+      "expected": [
+        {
+          "value": 18.4,
+          "surface": "18.4 N·m",
+          "span": [
+            30,
+            38
+          ],
+          "unit": [
+            "newton metre"
+          ],
+          "entity": [
+            "torque"
+          ]
+        },
+        {
+          "value": 6.2,
+          "surface": "6.2 A",
+          "span": [
+            53,
+            58
+          ],
+          "unit": [
+            "ampere"
+          ],
+          "entity": [
+            "current"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "domain": "avionics",
+      "category": "positive",
+      "text": "Cabin altitude climbed at 150 m/min to 2,400 m.",
+      "expected": [
+        {
+          "value": 150.0,
+          "surface": "150 m/min",
+          "span": [
+            26,
+            35
+          ],
+          "unit": [
+            "metre per minute"
+          ],
+          "entity": [
+            "speed"
+          ]
+        },
+        {
+          "value": 2400.0,
+          "surface": "2,400 m",
+          "span": [
+            39,
+            46
+          ],
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "domain": "semiconductor",
+      "category": "positive",
+      "text": "Gate oxide thickness measured 1.2 nm across 300 mm wafers.",
+      "expected": [
+        {
+          "value": 1.2,
+          "surface": "1.2 nm",
+          "span": [
+            30,
+            36
+          ],
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ]
+        },
+        {
+          "value": 300.0,
+          "surface": "300 mm",
+          "span": [
+            44,
+            50
+          ],
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "domain": "agriculture",
+      "category": "positive",
+      "text": "Irrigation pump supplied 45 L/s across 12.5 hectares.",
+      "expected": [
+        {
+          "value": 45.0,
+          "surface": "45 L/s",
+          "span": [
+            25,
+            31
+          ],
+          "unit": [
+            "standard litre per second",
+            "litre per second"
+          ],
+          "entity": [
+            "volumetric flow"
+          ]
+        },
+        {
+          "value": 12.5,
+          "surface": "12.5 hectares",
+          "span": [
+            39,
+            52
+          ],
+          "unit": [
+            "hectare"
+          ],
+          "entity": [
+            "area"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "domain": "construction",
+      "category": "positive",
+      "text": "Concrete slab poured 18.5 cm thick over 420 m².",
+      "expected": [
+        {
+          "value": 18.5,
+          "surface": "18.5 cm",
+          "span": [
+            21,
+            28
+          ],
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ]
+        },
+        {
+          "value": 420.0,
+          "surface": "420 m²",
+          "span": [
+            40,
+            46
+          ],
+          "unit": [
+            "square metre"
+          ],
+          "entity": [
+            "area"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "domain": "finance",
+      "category": "positive",
+      "text": "Annualized yield averaged 6.4% on €2.4M municipal bonds.",
+      "expected": [
+        {
+          "value": 6.4,
+          "surface": "6.4%",
+          "span": [
+            26,
+            30
+          ],
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ]
+        },
+        {
+          "value": 2400000.0,
+          "surface": "€2.4M",
+          "span": [
+            34,
+            39
+          ],
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "domain": "accounting",
+      "category": "positive",
+      "text": "Deferred tax liability fell by (£18.5K) to £410K.",
+      "expected": [
+        {
+          "value": -18500.0,
+          "surface": "(£18.5K)",
+          "span": [
+            31,
+            39
+          ],
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ]
+        },
+        {
+          "value": 410000.0,
+          "surface": "£410K",
+          "span": [
+            43,
+            48
+          ],
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "domain": "retail",
+      "category": "positive",
+      "text": "Ceramic mug weighs 340 g and holds 350 ml of coffee.",
+      "expected": [
+        {
+          "value": 340.0,
+          "surface": "340 g",
+          "span": [
+            19,
+            24
+          ],
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ]
+        },
+        {
+          "value": 350.0,
+          "surface": "350 ml",
+          "span": [
+            35,
+            41
+          ],
+          "unit": [
+            "millilitre",
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "domain": "shipping",
+      "category": "positive",
+      "text": "Air cargo crate weighed 64 lb with 18 inches clearance.",
+      "expected": [
+        {
+          "value": 64.0,
+          "surface": "64 lb",
+          "span": [
+            24,
+            29
+          ],
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ]
+        },
+        {
+          "value": 18.0,
+          "surface": "18 inches",
+          "span": [
+            35,
+            44
+          ],
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "domain": "pharma",
+      "category": "positive",
+      "text": "Infusion rate set to 12.5 mg/h for six hours.",
+      "expected": [
+        {
+          "value": 12.5,
+          "surface": "12.5 mg/h",
+          "span": [
+            21,
+            30
+          ],
+          "unit": [
+            "milligram per hour"
+          ],
+          "entity": [
+            "mass flow"
+          ]
+        },
+        {
+          "value": 6.0,
+          "surface": "six hours",
+          "span": [
+            35,
+            44
+          ],
+          "unit": [
+            "hour"
+          ],
+          "entity": [
+            "time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "domain": "ranges",
+      "category": "positive",
+      "text": "Machined shaft diameter stayed within 24.0 +/- 0.05 mm.",
+      "expected": [
+        {
+          "value": 24.0,
+          "surface": "24.0 +/- 0.05 mm",
+          "span": [
+            38,
+            54
+          ],
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "domain": "ranges",
+      "category": "positive",
+      "text": "Storage vault maintains 14 to 18 °C year-round.",
+      "expected": [
+        {
+          "value": 16.0,
+          "surface": "14 to 18 °C",
+          "span": [
+            24,
+            35
+          ],
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "domain": "spellout",
+      "category": "positive",
+      "text": "Pour three-quarters litre of stock and simmer twenty minutes.",
+      "expected": [
+        {
+          "value": 0.75,
+          "surface": "three-quarters litre",
+          "span": [
+            5,
+            25
+          ],
+          "unit": [
+            "litre"
+          ],
+          "entity": [
+            "volume"
+          ]
+        },
+        {
+          "value": 20.0,
+          "surface": "twenty minutes",
+          "span": [
+            46,
+            60
+          ],
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Filter capacitor bank rated at 4.7 F failed surge testing.",
+      "expected": [
+        {
+          "value": 4.7,
+          "surface": "4.7 F",
+          "span": [
+            31,
+            36
+          ],
+          "unit": [
+            "farad"
+          ],
+          "entity": [
+            "capacitance"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Kitchen oven preheats to 375 F in twelve minutes.",
+      "expected": [
+        {
+          "value": 375.0,
+          "surface": "375 F",
+          "span": [
+            25,
+            30
+          ],
+          "unit": [
+            "degree fahrenheit"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        },
+        {
+          "value": 12.0,
+          "surface": "twelve minutes",
+          "span": [
+            34,
+            48
+          ],
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Stator winding carries 14.5 A at full load.",
+      "expected": [
+        {
+          "value": 14.5,
+          "surface": "14.5 A",
+          "span": [
+            23,
+            29
+          ],
+          "unit": [
+            "ampere"
+          ],
+          "entity": [
+            "current"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Toroidal core generates 85 At magnetomotive force.",
+      "expected": [
+        {
+          "value": 85.0,
+          "surface": "85 At",
+          "span": [
+            24,
+            29
+          ],
+          "unit": [
+            "ampere-turn"
+          ],
+          "entity": [
+            "magnetomotive force"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Parcel weighs 15 pounds on the postal scale.",
+      "expected": [
+        {
+          "value": 15.0,
+          "surface": "15 pounds",
+          "span": [
+            14,
+            23
+          ],
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Concert ticket costs 15 pounds online.",
+      "expected": [
+        {
+          "value": 15.0,
+          "surface": "15 pounds",
+          "span": [
+            21,
+            30
+          ],
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Electric charge on the sphere measured 6.4 C.",
+      "expected": [
+        {
+          "value": 6.4,
+          "surface": "6.4 C",
+          "span": [
+            39,
+            44
+          ],
+          "unit": [
+            "coulomb"
+          ],
+          "entity": [
+            "charge"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Ambient laboratory temperature was 23 C.",
+      "expected": [
+        {
+          "value": 23.0,
+          "surface": "23 C",
+          "span": [
+            35,
+            39
+          ],
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "domain": "unicode",
+      "category": "positive",
+      "text": "Graphene ribbon 50 µm wide carried 1.2×10⁻³ A at ΔT = 2.5 K.",
+      "expected": [
+        {
+          "value": 50.0,
+          "surface": "50 µm",
+          "span": [
+            16,
+            21
+          ],
+          "unit": [
+            "micrometre"
+          ],
+          "entity": [
+            "length"
+          ]
+        },
+        {
+          "value": 0.0012,
+          "surface": "1.2×10⁻³ A",
+          "span": [
+            35,
+            45
+          ],
+          "unit": [
+            "ampere"
+          ],
+          "entity": [
+            "current"
+          ]
+        },
+        {
+          "value": 2.5,
+          "surface": "2.5 K",
+          "span": [
+            54,
+            59
+          ],
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Morning briefing begins at 10 am in Room 12B4.",
+      "expected": []
+    },
+    {
+      "id": 28,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Night shift ends at 12 am without incidents.",
+      "expected": []
+    },
+    {
+      "id": 29,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Compile arm64_v8a binaries for embedded targets.",
+      "expected": []
+    },
+    {
+      "id": 30,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Use AES-256-GCM encryption for archival snapshots.",
+      "expected": []
+    },
+    {
+      "id": 31,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Check firmware release v4.12.0 checksums before flashing.",
+      "expected": []
+    },
+    {
+      "id": 32,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Our team finished 4th in the national robotics cup.",
+      "expected": []
+    },
+    {
+      "id": 33,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Verify TLS1.3 cipher suites across edge proxies.",
+      "expected": []
+    },
+    {
+      "id": 34,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Neither voltage nor current exceeded nominal thresholds.",
+      "expected": []
+    }
+  ]
+}

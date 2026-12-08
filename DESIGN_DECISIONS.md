@@ -1,0 +1,114 @@
+# DESIGN_DECISIONS.md — Architectural Decision Records (ADRs)
+
+## ADR-001: Single Modular Native Rust Crate (`quantulum-rs` / `quantulum_rs`)
+- **Context**: Stage 0 proposed a multi-crate workspace (`quantulum-core`, `quantulum-potion`, `quantulum-py`). Stage 1 approved starting with a single modular native Rust library crate.
+- **Decision**: Build `quantulum-rs` (`lib` name `quantulum_rs`, v0.1.0, Edition `2024`, MSRV `1.85.0`, `#![forbid(unsafe_code)]`) with clean internal module boundaries. Separate Python (`PyO3`) and neural (`potion` ONNX) crates may be introduced in later stages.
+- **Trade-offs**: Avoids premature multi-crate boilerplate while keeping zero Python or ML dependencies in the core.
+
+## ADR-002: Immutable, Thread-Safe Registries (`Registry` / `RegistryBuilder`)
+- **Context**: Upstream `quantulum3` uses module-level globals (`USE_GENERAL_UNITS`, `ADDITIONAL_UNITS`, `_CACHE_DICT`, `_BACKEND`), causing thread-safety issues and cache-invalidation hazards.
+- **Decision**: Encapsulate all unit/entity data in immutable, `Send + Sync`, `Arc`-backed `Registry` instances built via `RegistryBuilder`.
+- **Trade-offs**: Custom unit modifications require building a new `Registry` rather than mutating global state in-place, guaranteeing zero data races and clean isolation.
+
+## ADR-003: Deterministic Ordering & Insertion-Order Preservation (`indexmap` + `BTreeMap`)
+- **Context**: Upstream `GH #212` and `GH #230` demonstrate that Python `set` iteration order (`PYTHONHASHSEED`) causes nondeterministic parsing outputs in `quantulum3 0.11.0`.
+- **Decision**: Use `indexmap::IndexMap` (`serde_json/preserve_order`) for registry layer merging and `BTreeMap` for candidate sets so all lookups and future scanner tables are 100% deterministic.
+- **Trade-offs**: Slight memory overhead vs. `HashMap` during registry construction; negligible at runtime (~398 units).
+
+## ADR-004: Explicit Equality & No `Eq`/`Hash` on Floating-Point `Quantity`
+- **Context**: Upstream `Quantity` holds `f64` `value` and `uncertainty`. Implementing `Eq` or `Hash` over `f64` violates Rust's reflexive/transitivity invariants (`NaN != NaN`).
+- **Decision**: Implement `Eq` + `Hash` on `Dimension`, `Entity`, and `Unit` (all integer/string fields), and implement only `PartialEq` on `Quantity`. Require `Unit::dimensions.len()` equality in `Unit::eq` (fixing Python's asymmetric `zip()`).
+- **Trade-offs**: `Quantity` cannot be used directly as a `HashMap` key, which is sound and idiomatic Rust.
+
+## ADR-005: Strict Non-Finite Float Rejection in JSON Serialization
+- **Context**: Python `json.dumps` emits non-standard `NaN`/`Infinity`, whereas `serde_json` silently coerces non-finite `f64` to JSON `null`, losing the distinction between `None` and `NaN`.
+- **Decision**: `Quantity::to_json` explicitly validates `f64::is_finite()` on `value` and `uncertainty`, returning `Err(QuantulumError::NonFiniteFloat)` for non-finite values. `Quantity` does not expose a raw `serde::Serialize` impl that could bypass this check.
+- **Trade-offs**: Callers with `NaN`/`Infinity` must handle `Err` rather than receiving non-standard JSON or silent `null`.
+
+## ADR-006: Licensing-Safe Embedded Data & `en_US` Pluralization
+- **Context**: Upstream `wiki.json` (CC BY-SA 4.0) and `usage.json` (mixed/LLM provenance) cannot be bundled in an MIT crate. Upstream also relies on `inflect` (MIT) for pluralizing unit surfaces.
+- **Decision**: Embed only MIT-verified `units.json`, `entities.json`, `en_US_units.json`, `en_US_entities.json`, and `en_US_plurals.json` (130 non-`+s` plural overrides), with a clean-room English pluralizer fallback for custom units.
+- **Trade-offs**: Custom unit surfaces not in `en_US_plurals.json` use clean-room English rules rather than full `inflect` parity.
+
+## ADR-007: Unicode Code-Point Spans (`char` Offsets)
+- **Context**: Upstream `Quantity.span` uses Python `str` code-point indices, while Rust `&str` uses UTF-8 byte offsets.
+- **Decision**: All public `Quantity.span` values use half-open Unicode code-point (`char`) offsets. `span.rs` provides checked conversions (`byte_span_to_char_span`, `char_span_to_byte_span`). Stage 2 will add an O(n) `OffsetMap` per `parse()` call to avoid O(k * n) repeated scans.
+- **Trade-offs**: Requires explicit byte-to-char mapping during parsing, but guarantees 100% span compatibility with Python `quantulum3`.
+
+## ADR-008: External Registry Resource Limits & Cycle Detection (`RegistryLimits`)
+- **Context**: Malformed or adversarial custom JSON registries could contain cyclic dimension references (`A -> B -> A`), deeply nested chains, or oversized definitions.
+- **Decision**: Enforce iterative 3-color DFS cycle detection and depth limits on all dimension graphs (after verifying upstream `units.json`/`entities.json` have zero raw self-references), and enforce `RegistryLimits` on custom JSON layers while keeping trusted embedded data unaffected.
+- **Trade-offs**: Custom registries with >10 MiB JSON or >50,000 units require overriding `RegistryLimits` via `RegistryBuilder::with_limits`.
+
+## ADR-009: Rational Arithmetic (`ExactOrFloat`) in Spellout Extraction
+- **Context**: IEEE 754 `f64` addition (`2.0 + 0.05`) followed by scaling (`* 1_000_000.0`) produces `2049999.9999999998`, whereas Python's `fractions.Fraction("0.05")` produces `2050000.0`.
+- **Decision**: Use checked `i128` rational arithmetic (`ExactOrFloat`) during spellout accumulation, falling back to `f64` on `i128` overflow.
+- **Trade-offs**: Matches Python `0.11.0` exact decimal-scale outputs without adding a `num-rational` dependency.
+
+## ADR-010: Linear-Time `regex` Crate for Numeric Extraction
+- **Context**: Upstream uses lookarounds (`(?<![a-zA-Z0-9+.-])`) and `re.VERBOSE` in Python's backtracking `re` engine.
+- **Decision**: Add `regex = "1"` (`MIT OR Apache-2.0`, MSRV `1.65.0`) and replace lookarounds with explicit char-boundary checks in Rust.
+- **Trade-offs**: Guarantees O(n) linear-time matching *per regex search* without catastrophic backtracking, though repeated searches, large inputs, and allocations still require bounded loops and explicit resource limits.
+
+## ADR-011: Two-Stage Longest-Match `UnitScanner` (Replacing `units_regex`)
+- **Context**: Upstream `units_regex` builds a monolithic backtracking regex with 4 optional `(operator, unit)` groups over ~1,000+ keys from unsorted Python `set`s (`GH #212`, `Audit-03`).
+- **Decision**: Precompute deterministically sorted `(Reverse(char_len), key)` lookup tables in `UnitScanner::from_registry` and greedily scan up to `MAX_COMPOUND_UNITS = 4` `(operator, unit + exponent)` pairs with checkpointed `(?!\w)` boundary rollback.
+- **Trade-offs**: Eliminates `PYTHONHASHSEED` nondeterminism and catastrophic backtracking without adding extra regex/trie dependencies, while preserving exact `surfaces -> symbols -> surfaces_lower -> symbols_lower` precedence.
+
+## ADR-012: Dimensional Combination & `Disambiguator` Boundary
+- **Context**: Upstream `get_unit_from_dimensions` does not combine repeated base units (e.g. `9.8 m/s/s` -> `"metre per second per second"`), and `disambiguate_unit` mixes extraction with contextual classification.
+- **Decision**: `reconcile_unit_from_dimensions` combines repeated bases with checked `i64` arithmetic and cancels zero-power dimensions while preserving `original_dimensions`. `extract_measurements` preserves all `unit_candidates` and `entity_candidates` behind a `Disambiguator` trait boundary for Stage 5.
+- **Trade-offs**: Clean separation between deterministic extraction and future contextual disambiguation.
+
+## ADR-013: External `CommonWords` Loader & `MAX_UNIT_POWER = 12`
+- **Context**: Upstream's `build_quantity` prunes multi-unit combinations matching `common-words.txt` (`google-10000-english`). Also, compound unit powers must be bounded to prevent `i64` overflow when combining up to 4 units.
+- **Decision**: Provide `CommonWords::from_txt` / `CommonWords::from_words` as an optional external loader rather than embedding `common-words.txt` in the crate; bound per-unit exponents at `MAX_UNIT_POWER = 12` (`4 * 12 = 48`, well within `i64`).
+- **Trade-offs**: Default `parse_candidates(..., None)` does not prune arbitrary English words formed by concatenating multiple unit symbols unless callers supply a `CommonWords` list, while `"in"`, `"my"`, `"time"`, `"1990s"`, `"1am"`, `"($99.99)"`, ordinals, and codes work out of the box.
+
+## ADR-014: Licensing-Safe `HeuristicDisambiguator` & `DocumentTokens` Windowing
+- **Context**: Upstream `no_classifier.py` loads `wiki.json` (CC BY-SA 4.0) and `usage.json` at runtime, and naive per-quantity document scanning is quadratic O(k * n).
+- **Decision**: Keep `wiki.json` and `usage.json` out of the crate. Implement `HeuristicDisambiguator` with an independently authored domain-cue + metadata lexical scorer and optional `ContextDataset` external loader (`ContextDatasetLimits`), using single-pass `DocumentTokens` (`±48`-token window via binary search) only when disambiguation is needed.
+- **Trade-offs**: Default heuristic behavior differs from upstream `no_classifier.py` (which lacks `wiki.json` licensing clearance in an MIT crate), while achieving deterministic, O(n + k log n) thread-safe resolution and preserving alphabetical tie-breaking.
+
+## ADR-015: Overflow-Safe `midpoint_and_halfwidth`
+- **Context**: `(lo + hi) / 2.0` overflows to `f64::INFINITY` for finite ranges near `f64::MAX` (e.g. `1e308 to 1.5e308`).
+- **Decision**: Compute `(mid, half)` via `lo + (hi - lo) / 2.0` when `hi - lo` is finite, and `(lo / 2.0 + hi / 2.0, hi / 2.0 - lo / 2.0)` otherwise.
+- **Trade-offs**: Exact finite midpoint and half-width across the full `f64` range.
+
+## ADR-016: Clean-Room English Spoken Expansion (`src/speak.rs`) & `inline_parse*`
+- **Context**: Upstream uses Python `inflect` and `num2words` for `Quantity.to_spoken()`, `Unit.to_spoken()`, and `inline_parse*`.
+- **Decision**: Implement a self-contained pure-Rust English spoken formatter (`number_to_words_en`, `USD`/`EUR`/`GBP` currency formatting, `1e36` `{:g}` fallback, and `pluralize_en_us` reuse) and `OffsetMap`-safe `inline_parse*` helpers without adding external dependencies.
+- **Trade-offs**: Covers `en_US` cardinals, decimals, negatives, and major currencies with zero new dependencies; non-English locales remain future work.
+
+## ADR-015: Stage 6.1 Post-Processing & Derived-Entity Hardening
+- **Context**: Independent evaluation on `eval_corpus.json` and upstream `0.11.0` verification uncovered three confirmed correctness gaps: (A1) `"450 km/h at..."` absorbing `"at"` (`ampere-turn`), (A2) `"5 pm in Chennai"` leaking `"5 pm"` (`picometre`) after `"in"` pruning, and (A3) `Wh`/`MWh`/`watt hours` resolving to entity `"unknown"`.
+- **Decision**:
+  1. Prune trailing lowercase `" at"` (`ampere-turn`) in `postprocess.rs` Rule 6 only when `dims.len() > 1` and not followed by punctuation/EOF (preserving `"5 at."` and `"5 At"`).
+  2. Re-check the `am`/`pm` time-expression filter after Rule 9 re-reconciliation.
+  3. Expand one-step derived entity dimensions (`power * time -> (energy * time^-1) * time -> energy`) in `get_entity_candidates_from_dimensions`.
+- **Trade-offs**: Zero new dependencies and zero blanket unit blacklists; `"17.0 A at startup."` still parses `"17.0 A at"` as `"per ampere-turn"` because `"A"` is matched as `"per"` (`dims.len() == 1`).
+
+## ADR-016: Stage 7 Trie Scanner, Bounded Post-Processing & Correctness Closure
+- **Context**: Profiling revealed $O(N^2)$ tail lowercasing and linear ~10,000-key scanning in `unit_scanner.rs`, full-document `BETWEEN_TAIL_RE` scanning + double `OffsetMap::identity` allocations in `postprocess.rs`, and `chars().count()` restarts in `numbers.rs`, alongside correctness gaps on `17.0 A at startup.`, `12.5 F` vs `350 F`, `($42.5M)`, `11 pm local time`, and `x86_64`.
+- **Decision**:
+  1. Replace linear key scan in `UnitScanner` with a sorted-child lowercase-char Trie (`O(L_match)` zero-alloc) and lowercase-only `" a "` division operator matching.
+  2. Use `CharIndex` (zero-alloc on ASCII) + `160`-char bounded `BETWEEN_TAIL_RE` lookback, move Rule 5 (`($...)`) after Rule 9 entity reconciliation, and update `TIME_NUM_RE` to `^(?:\d|1[0-2])(\.\d\d)?$`.
+  3. Add `'_'` to `is_disallowed_prefix_char` in `numbers.rs` and incremental `(prev_b, prev_c)` char counting in `extract_spellout_values`.
+  4. Expand MIT-safe domain cues (`capacitance`, `temperature`, electrical entities) in `HeuristicDisambiguator`.
+- **Trade-offs**: Zero `unsafe` code, zero new runtime dependencies, `21.6x` speedup on `31 KB` documents, and MSRV `1.85.0` preserved.
+
+## ADR-017: Stage 8 Isolated Neural Disambiguation Crate (`crates/quantulum-potion`) & Parser Parity Closure
+- **Context**: Stage 8 adds optional `PotionBackend` ONNX + HuggingFace tokenizer disambiguation while preserving core `quantulum-rs` MSRV `1.85.0`, zero ML dependencies in the default crate, and zero bundled `model.onnx` weights. Six remaining `quantities.json` parser gaps also required targeted fixes.
+- **Decision**:
+  1. Place `PotionDisambiguator` in an isolated crate [`crates/quantulum-potion`](crates/quantulum-potion/Cargo.toml) (`#![forbid(unsafe_code)]`, Edition `2024`, MSRV `1.85.0` verified) using `ort 2.0.0-rc.10` (`load-dynamic`) and `tokenizers 0.21.4` (`default-features = false, features = ["fancy-regex"]`) so core `quantulum-rs` retains 5 direct dependencies and zero native/ML linkage.
+  2. Enforce explicit local directory loading (`from_dir`), bounded artifact sizes, schema/finite-logit validation, Unicode char-to-byte span alignment for `tokenizers` offsets, and configurable `FallbackPolicy` (`Heuristic` | `FirstCandidate`).
+  3. Close 6/10 `quantities.json` parser gaps (`six weeks'`, `four times per week`, `8x2^10 bits`, `10 000 dollars`, `a ⅓ cup`, `three million, two hundred & forty`) at their responsible pipeline layers.
+- **Trade-offs**: Runtime ONNX inference requires a user-supplied `onnxruntime` dynamic library (`ORT_DYLIB_PATH`) and local `potion` directory, keeping core builds 100% offline and lightweight.
+
+## ADR-018: Stage 9 Isolated Python Bindings (`python/`) & Deferred Python Neural Distribution
+- **Context**: Stage 9 exposes `quantulum_rs` to Python (`>=3.10`, `abi3-py310`) via PyO3 and Maturin while keeping core `quantulum-rs` free of Python/ONNX dependencies and avoiding fragile ONNX Runtime bundling in the default wheel.
+- **Decision**:
+  1. Place Python bindings in an isolated `python/` crate (`pyo3 0.30.1`, `abi3-py310`, `#![forbid(unsafe_code)]`) exposing frozen `Dimension`/`Entity`/`Unit`/`Quantity` (`Quantity` intentionally unhashable due to `f64`), `QuantulumParser`, `parse`, `parse_many`, `inline_parse*`, and `quantulum_rs.parser` compatibility namespace.
+  2. Release the GIL via `py.detach(...)` during all parsing calls, validate/copy batch inputs before detaching (`MAX_BATCH_TEXTS = 1_000_000`), and preserve isolated parser instances without mutable globals.
+  3. Defer Python distribution of `quantulum-potion` to a separate future optional package rather than bundling ONNX Runtime or model weights in the default `1.09 MiB` `quantulum-rs` wheel.
+- **Trade-offs**: Default Python wheel is lightweight, `100%` self-contained, and zero-`unsafe`; neural disambiguation remains available in Rust via `crates/quantulum-potion`.

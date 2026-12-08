@@ -1,0 +1,1422 @@
+{
+  "metadata": {
+    "python_version": "3.13.14",
+    "quantulum3_version": "0.11.0",
+    "upstream_commit": "b43222fe450512346d443696a4dcdfec7817c292",
+    "inflect_version": "7.6.0"
+  },
+  "cases": [
+    {
+      "category": "simple",
+      "input": "10 metres",
+      "expected": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "metre",
+          "entity": "length",
+          "surface": "10 metres",
+          "span": [
+            0,
+            9
+          ],
+          "dimensions": [
+            {
+              "base": "metre",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "metre",
+              "power": 1,
+              "surface": "metres"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "simple",
+      "input": "5 kilograms",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "5 kilograms",
+          "span": [
+            0,
+            11
+          ],
+          "dimensions": [
+            {
+              "base": "kilogram",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "kilogram",
+              "power": 1,
+              "surface": "kilograms"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "simple",
+      "input": "20 seconds",
+      "expected": [
+        {
+          "value": 20.0,
+          "uncertainty": null,
+          "unit": "second",
+          "entity": "time",
+          "surface": "20 seconds",
+          "span": [
+            0,
+            10
+          ],
+          "dimensions": [
+            {
+              "base": "second",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "second",
+              "power": 1,
+              "surface": "seconds"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "simple",
+      "input": "10 m",
+      "expected": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "metre",
+          "entity": "length",
+          "surface": "10 m",
+          "span": [
+            0,
+            4
+          ],
+          "dimensions": [
+            {
+              "base": "metre",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "metre",
+              "power": 1,
+              "surface": "m"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "simple",
+      "input": "100 W",
+      "expected": [
+        {
+          "value": 100.0,
+          "uncertainty": null,
+          "unit": "watt",
+          "entity": "power",
+          "surface": "100 W",
+          "span": [
+            0,
+            5
+          ],
+          "dimensions": [
+            {
+              "base": "watt",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "watt",
+              "power": 1,
+              "surface": "W"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "case",
+      "input": "10 KM",
+      "expected": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "kilometre",
+          "entity": "length",
+          "surface": "10 KM",
+          "span": [
+            0,
+            5
+          ],
+          "dimensions": [
+            {
+              "base": "kilometre",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "kilometre",
+              "power": 1,
+              "surface": "KM"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "case",
+      "input": "5 M",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "metre",
+          "entity": "length",
+          "surface": "5 M",
+          "span": [
+            0,
+            3
+          ],
+          "dimensions": [
+            {
+              "base": "metre",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "metre",
+              "power": 1,
+              "surface": "M"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "prefix",
+      "input": "10 km",
+      "expected": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "kilometre",
+          "entity": "length",
+          "surface": "10 km",
+          "span": [
+            0,
+            5
+          ],
+          "dimensions": [
+            {
+              "base": "kilometre",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "kilometre",
+              "power": 1,
+              "surface": "km"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "prefix",
+      "input": "5 ms",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "millisecond",
+          "entity": "time",
+          "surface": "5 ms",
+          "span": [
+            0,
+            4
+          ],
+          "dimensions": [
+            {
+              "base": "millisecond",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "millisecond",
+              "power": 1,
+              "surface": "ms"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "prefix",
+      "input": "16 KiB",
+      "expected": [
+        {
+          "value": 16.0,
+          "uncertainty": null,
+          "unit": "kibibyte",
+          "entity": "data storage",
+          "surface": "16 KiB",
+          "span": [
+            0,
+            6
+          ],
+          "dimensions": [
+            {
+              "base": "kibibyte",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "kibibyte",
+              "power": 1,
+              "surface": "KiB"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "prefix",
+      "input": "256 MB",
+      "expected": [
+        {
+          "value": 256.0,
+          "uncertainty": null,
+          "unit": "megabyte",
+          "entity": "data storage",
+          "surface": "256 MB",
+          "span": [
+            0,
+            6
+          ],
+          "dimensions": [
+            {
+              "base": "megabyte",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "megabyte",
+              "power": 1,
+              "surface": "MB"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "prefix",
+      "input": "1.5 GW",
+      "expected": [
+        {
+          "value": 1.5,
+          "uncertainty": null,
+          "unit": "gigawatt",
+          "entity": "power",
+          "surface": "1.5 GW",
+          "span": [
+            0,
+            6
+          ],
+          "dimensions": [
+            {
+              "base": "gigawatt",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "gigawatt",
+              "power": 1,
+              "surface": "GW"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound",
+      "input": "120 km/h",
+      "expected": [
+        {
+          "value": 120.0,
+          "uncertainty": null,
+          "unit": "kilometre per hour",
+          "entity": "speed",
+          "surface": "120 km/h",
+          "span": [
+            0,
+            8
+          ],
+          "dimensions": [
+            {
+              "base": "kilometre",
+              "power": 1
+            },
+            {
+              "base": "hour",
+              "power": -1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "kilometre",
+              "power": 1,
+              "surface": "km"
+            },
+            {
+              "base": "hour",
+              "power": -1,
+              "surface": "h"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound",
+      "input": "9.81 m/s²",
+      "expected": [
+        {
+          "value": 9.81,
+          "uncertainty": null,
+          "unit": "metre per square second",
+          "entity": "acceleration",
+          "surface": "9.81 m/s²",
+          "span": [
+            0,
+            9
+          ],
+          "dimensions": [
+            {
+              "base": "metre",
+              "power": 1
+            },
+            {
+              "base": "second",
+              "power": -2
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "metre",
+              "power": 1,
+              "surface": "m"
+            },
+            {
+              "base": "second",
+              "power": -2,
+              "surface": "s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound",
+      "input": "5 kg/m³",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "kilogram per cubic metre",
+          "entity": "density",
+          "surface": "5 kg/m³",
+          "span": [
+            0,
+            7
+          ],
+          "dimensions": [
+            {
+              "base": "kilogram",
+              "power": 1
+            },
+            {
+              "base": "metre",
+              "power": -3
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "kilogram",
+              "power": 1,
+              "surface": "kg"
+            },
+            {
+              "base": "metre",
+              "power": -3,
+              "surface": "m"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound",
+      "input": "20 N·m",
+      "expected": [
+        {
+          "value": 20.0,
+          "uncertainty": null,
+          "unit": "newton metre",
+          "entity": "torque",
+          "surface": "20 N·m",
+          "span": [
+            0,
+            6
+          ],
+          "dimensions": [
+            {
+              "base": "newton",
+              "power": 1
+            },
+            {
+              "base": "metre",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "newton",
+              "power": 1,
+              "surface": "N"
+            },
+            {
+              "base": "metre",
+              "power": 1,
+              "surface": "m"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound",
+      "input": "100 W/m²",
+      "expected": [
+        {
+          "value": 100.0,
+          "uncertainty": null,
+          "unit": "watt per square metre",
+          "entity": "irradiance",
+          "surface": "100 W/m²",
+          "span": [
+            0,
+            8
+          ],
+          "dimensions": [
+            {
+              "base": "watt",
+              "power": 1,
+              "surface": "W"
+            },
+            {
+              "base": "metre",
+              "power": -2,
+              "surface": "m"
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "watt",
+              "power": 1,
+              "surface": "W"
+            },
+            {
+              "base": "metre",
+              "power": -2,
+              "surface": "m"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound",
+      "input": "-34 cm / kg",
+      "expected": [
+        {
+          "value": -34.0,
+          "uncertainty": null,
+          "unit": "centimetre per kilogram",
+          "entity": "unknown",
+          "surface": "-34 cm / kg",
+          "span": [
+            0,
+            11
+          ],
+          "dimensions": [
+            {
+              "base": "centimetre",
+              "power": 1,
+              "surface": "cm"
+            },
+            {
+              "base": "kilogram",
+              "power": -1,
+              "surface": "kg"
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "centimetre",
+              "power": 1,
+              "surface": "cm"
+            },
+            {
+              "base": "kilogram",
+              "power": -1,
+              "surface": "kg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound",
+      "input": "25 square metres",
+      "expected": [
+        {
+          "value": 25.0,
+          "uncertainty": null,
+          "unit": "square metre",
+          "entity": "area",
+          "surface": "25 square metres",
+          "span": [
+            0,
+            16
+          ],
+          "dimensions": [
+            {
+              "base": "metre",
+              "power": 2
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "square metre",
+              "power": 1,
+              "surface": "square metres"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound",
+      "input": "10 cubic centimetres",
+      "expected": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "cubic centimetre",
+          "entity": "volume",
+          "surface": "10 cubic centimetres",
+          "span": [
+            0,
+            20
+          ],
+          "dimensions": [
+            {
+              "base": "centimetre",
+              "power": 3
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "cubic centimetre",
+              "power": 1,
+              "surface": "cubic centimetres"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound",
+      "input": "20 Wh/m²",
+      "expected": [
+        {
+          "value": 20.0,
+          "uncertainty": null,
+          "unit": "watt hour per square metre",
+          "entity": "unknown",
+          "surface": "20 Wh/m²",
+          "span": [
+            0,
+            8
+          ],
+          "dimensions": [
+            {
+              "base": "watt",
+              "power": 1,
+              "surface": "W"
+            },
+            {
+              "base": "hour",
+              "power": 1,
+              "surface": "h"
+            },
+            {
+              "base": "metre",
+              "power": -2,
+              "surface": "m"
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "watt",
+              "power": 1,
+              "surface": "W"
+            },
+            {
+              "base": "hour",
+              "power": 1,
+              "surface": "h"
+            },
+            {
+              "base": "metre",
+              "power": -2,
+              "surface": "m"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound",
+      "input": "10 m^2",
+      "expected": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "square metre",
+          "entity": "area",
+          "surface": "10 m^2",
+          "span": [
+            0,
+            6
+          ],
+          "dimensions": [
+            {
+              "base": "metre",
+              "power": 2
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "metre",
+              "power": 2,
+              "surface": "m"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound",
+      "input": "5 m squared",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "square metre",
+          "entity": "area",
+          "surface": "5 m squared",
+          "span": [
+            0,
+            11
+          ],
+          "dimensions": [
+            {
+              "base": "metre",
+              "power": 2
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "metre",
+              "power": 2,
+              "surface": "m"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound",
+      "input": "3 m cubed",
+      "expected": [
+        {
+          "value": 3.0,
+          "uncertainty": null,
+          "unit": "cubic metre",
+          "entity": "volume",
+          "surface": "3 m cubed",
+          "span": [
+            0,
+            9
+          ],
+          "dimensions": [
+            {
+              "base": "metre",
+              "power": 3
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "metre",
+              "power": 3,
+              "surface": "m"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound",
+      "input": "9.8 m/s/s",
+      "expected": [
+        {
+          "value": 9.8,
+          "uncertainty": null,
+          "unit": "metre per second per second",
+          "entity": "unknown",
+          "surface": "9.8 m/s/s",
+          "span": [
+            0,
+            9
+          ],
+          "dimensions": [
+            {
+              "base": "metre",
+              "power": 1,
+              "surface": "m"
+            },
+            {
+              "base": "second",
+              "power": -1,
+              "surface": "s"
+            },
+            {
+              "base": "second",
+              "power": -1,
+              "surface": "s"
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "metre",
+              "power": 1,
+              "surface": "m"
+            },
+            {
+              "base": "second",
+              "power": -1,
+              "surface": "s"
+            },
+            {
+              "base": "second",
+              "power": -1,
+              "surface": "s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "currency",
+      "input": "$20/h",
+      "expected": [
+        {
+          "value": 20.0,
+          "uncertainty": null,
+          "unit": "dollar per hour",
+          "entity": "unknown",
+          "surface": "$20/h",
+          "span": [
+            0,
+            5
+          ],
+          "dimensions": [
+            {
+              "base": "dollar",
+              "power": 1,
+              "surface": "$"
+            },
+            {
+              "base": "hour",
+              "power": -1,
+              "surface": "h"
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "dollar",
+              "power": 1,
+              "surface": "$"
+            },
+            {
+              "base": "hour",
+              "power": -1,
+              "surface": "h"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "currency",
+      "input": "€5.50",
+      "expected": [
+        {
+          "value": 5.5,
+          "uncertainty": null,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "€5.50",
+          "span": [
+            0,
+            5
+          ],
+          "dimensions": [
+            {
+              "base": "euro",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "euro",
+              "power": 1,
+              "surface": "€"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "currency",
+      "input": "£2,000",
+      "expected": [
+        {
+          "value": 2000.0,
+          "uncertainty": null,
+          "unit": "pound sterling",
+          "entity": "currency",
+          "surface": "£2,000",
+          "span": [
+            0,
+            6
+          ],
+          "dimensions": [
+            {
+              "base": "pound sterling",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "pound sterling",
+              "power": 1,
+              "surface": "£"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "input": "2½'",
+      "expected": [
+        {
+          "value": 2.5,
+          "uncertainty": null,
+          "unit": "minute",
+          "entity": "time",
+          "surface": "2½'",
+          "span": [
+            0,
+            3
+          ],
+          "dimensions": [
+            {
+              "base": "minute",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "minute",
+              "power": 1,
+              "surface": "'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "input": "7 minutes",
+      "expected": [
+        {
+          "value": 7.0,
+          "uncertainty": null,
+          "unit": "minute",
+          "entity": "time",
+          "surface": "7 minutes",
+          "span": [
+            0,
+            9
+          ],
+          "dimensions": [
+            {
+              "base": "minute",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "minute",
+              "power": 1,
+              "surface": "minutes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "input": "20 kt",
+      "expected": [
+        {
+          "value": 20.0,
+          "uncertainty": null,
+          "unit": "knot",
+          "entity": "speed",
+          "surface": "20 kt",
+          "span": [
+            0,
+            5
+          ],
+          "dimensions": [
+            {
+              "base": "knot",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "knot",
+              "power": 1,
+              "surface": "kt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "input": "100 C",
+      "expected": [
+        {
+          "value": 100.0,
+          "uncertainty": null,
+          "unit": "coulomb",
+          "entity": "charge",
+          "surface": "100 C",
+          "span": [
+            0,
+            5
+          ],
+          "dimensions": [
+            {
+              "base": "coulomb",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "coulomb",
+              "power": 1,
+              "surface": "C"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "input": "5 oz",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "ounce",
+          "entity": "mass",
+          "surface": "5 oz",
+          "span": [
+            0,
+            4
+          ],
+          "dimensions": [
+            {
+              "base": "ounce",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "ounce",
+              "power": 1,
+              "surface": "oz"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "unicode",
+      "input": "🚀 traveled 10 km",
+      "expected": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "kilometre",
+          "entity": "length",
+          "surface": "10 km",
+          "span": [
+            11,
+            16
+          ],
+          "dimensions": [
+            {
+              "base": "kilometre",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "kilometre",
+              "power": 1,
+              "surface": "km"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "unicode",
+      "input": "café costs €5.50",
+      "expected": [
+        {
+          "value": 5.5,
+          "uncertainty": null,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "€5.50",
+          "span": [
+            11,
+            16
+          ],
+          "dimensions": [
+            {
+              "base": "euro",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "euro",
+              "power": 1,
+              "surface": "€"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "unicode",
+      "input": "5.5x10-3 kg/cm³",
+      "expected": [
+        {
+          "value": 0.0055,
+          "uncertainty": null,
+          "unit": "kilogram per cubic centimetre",
+          "entity": "concentration",
+          "surface": "5.5x10-3 kg/cm³",
+          "span": [
+            0,
+            15
+          ],
+          "dimensions": [
+            {
+              "base": "kilogram",
+              "power": 1,
+              "surface": "kg"
+            },
+            {
+              "base": "centimetre",
+              "power": -3,
+              "surface": "cm"
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "kilogram",
+              "power": 1,
+              "surface": "kg"
+            },
+            {
+              "base": "centimetre",
+              "power": -3,
+              "surface": "cm"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "adjacent",
+      "input": "18 1/4 x 4 1/4",
+      "expected": [
+        {
+          "value": 18.25,
+          "uncertainty": null,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "18 1/4",
+          "span": [
+            0,
+            6
+          ],
+          "dimensions": [
+            {
+              "base": "dimensionless",
+              "power": 1
+            }
+          ],
+          "original_dimensions": null
+        },
+        {
+          "value": 4.25,
+          "uncertainty": null,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "4 1/4",
+          "span": [
+            9,
+            14
+          ],
+          "dimensions": [
+            {
+              "base": "dimensionless",
+              "power": 1
+            }
+          ],
+          "original_dimensions": null
+        }
+      ]
+    },
+    {
+      "category": "adjacent",
+      "input": "5 kg and 10 m",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "5 kg",
+          "span": [
+            0,
+            4
+          ],
+          "dimensions": [
+            {
+              "base": "kilogram",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "kilogram",
+              "power": 1,
+              "surface": "kg"
+            }
+          ]
+        },
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "metre",
+          "entity": "length",
+          "surface": "10 m",
+          "span": [
+            9,
+            13
+          ],
+          "dimensions": [
+            {
+              "base": "metre",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "metre",
+              "power": 1,
+              "surface": "m"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "adjacent",
+      "input": "100 W/m² and 20 N·m",
+      "expected": [
+        {
+          "value": 100.0,
+          "uncertainty": null,
+          "unit": "watt per square metre",
+          "entity": "irradiance",
+          "surface": "100 W/m²",
+          "span": [
+            0,
+            8
+          ],
+          "dimensions": [
+            {
+              "base": "watt",
+              "power": 1,
+              "surface": "W"
+            },
+            {
+              "base": "metre",
+              "power": -2,
+              "surface": "m"
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "watt",
+              "power": 1,
+              "surface": "W"
+            },
+            {
+              "base": "metre",
+              "power": -2,
+              "surface": "m"
+            }
+          ]
+        },
+        {
+          "value": 20.0,
+          "uncertainty": null,
+          "unit": "newton metre",
+          "entity": "torque",
+          "surface": "20 N·m",
+          "span": [
+            13,
+            19
+          ],
+          "dimensions": [
+            {
+              "base": "newton",
+              "power": 1
+            },
+            {
+              "base": "metre",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "newton",
+              "power": 1,
+              "surface": "N"
+            },
+            {
+              "base": "metre",
+              "power": 1,
+              "surface": "m"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "invalid",
+      "input": "Area51",
+      "expected": []
+    },
+    {
+      "category": "invalid",
+      "input": "1/0 kg",
+      "expected": []
+    },
+    {
+      "category": "invalid",
+      "input": "5-2 kg",
+      "expected": []
+    }
+  ],
+  "custom_unit_case": {
+    "input": "The bridge is 364.4 smoots and 10 smt",
+    "expected": [
+      {
+        "value": 364.4,
+        "unit": "smoot",
+        "entity": "length",
+        "surface": "364.4 smoots",
+        "span": [
+          14,
+          26
+        ]
+      },
+      {
+        "value": 10.0,
+        "unit": "smoot",
+        "entity": "length",
+        "surface": "10 smt",
+        "span": [
+          31,
+          37
+        ]
+      }
+    ]
+  }
+}

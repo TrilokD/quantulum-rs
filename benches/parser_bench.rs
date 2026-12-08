@@ -1,0 +1,205 @@
+use std::hint::black_box;
+use std::sync::Arc;
+
+use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use quantulum_rs::{
+    Quantity, QuantulumParser, Registry, RegistryBuilder, inline_parse, inline_parse_and_expand,
+    parse,
+};
+
+fn build_shared_corpus() -> Vec<&'static str> {
+    vec![
+        "The cable is 12.5 km long.",
+        "twenty six million and seventy two hundred metres",
+        "Cruising at 450 km/h with 45 N·m torque and 5.5 kg/cm³.",
+        "Between 5 and 10 mm at 12.5 +/- 0.25 °C (-8 to -2 °C).",
+        "Capacitor rated at 12.5 F while oven operates at 350 F.",
+        "α-quartz wafer 100 µm at ΔT = 5.0 °C (Москва), 5.5×10⁻³ N/mm².",
+        "Total profit reached $4.2B after ($120) fee and 19% withholding.",
+        "Battery capacity 65 Wh, weight 1.35 kg, screen 15.6 inches.",
+        "Flow rate 18.5 L/min at 16 bar and 2.45 GHz RF power 150 mW.",
+        "Meet at 5 pm in Chennai near Room 42A12 without any units.",
+    ]
+}
+
+fn bench_workloads(c: &mut Criterion) {
+    let parser = QuantulumParser::new().expect("default parser builds");
+
+    // 1. Default registry initialization
+    c.bench_function("01_default_registry_init", |b| {
+        b.iter(|| black_box(Registry::default_en_us().unwrap()))
+    });
+
+    // 2. Shared registry retrieval
+    let _ = Registry::shared_en_us().unwrap();
+    c.bench_function("02_shared_registry_get", |b| {
+        b.iter(|| black_box(Registry::shared_en_us().unwrap()))
+    });
+
+    // 3. Configurable parser construction
+    c.bench_function("03_parser_construction", |b| {
+        b.iter(|| black_box(QuantulumParser::new().unwrap()))
+    });
+
+    // 4. Simple unambiguous quantity extraction
+    c.bench_function("04_simple_unambiguous", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse(black_box("The cable is 12.5 km long."))
+                    .unwrap(),
+            )
+        })
+    });
+
+    // 5. Spelled-out number extraction
+    c.bench_function("05_spelled_out", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse(black_box(
+                        "two and one-half metres plus three hundred fifty grams",
+                    ))
+                    .unwrap(),
+            )
+        })
+    });
+
+    // 6. Compound unit extraction
+    c.bench_function("06_compound_units", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse(black_box("Speed 450 km/h, torque 45 N·m, flux 20 Wh/m²."))
+                    .unwrap(),
+            )
+        })
+    });
+
+    // 7. Ranges and uncertainties
+    c.bench_function("07_ranges_and_uncertainties", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse(black_box(
+                        "Between 5 and 10 mm with 12.5 +/- 0.25 kg and -8 to -2 °C.",
+                    ))
+                    .unwrap(),
+            )
+        })
+    });
+
+    // 8. Ambiguous contextual measurements
+    c.bench_function("08_ambiguous_contextual", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse(black_box(
+                        "Capacitor rated at 12.5 F while oven operates at 350 F.",
+                    ))
+                    .unwrap(),
+            )
+        })
+    });
+
+    // 9. Long documents (~4.5 KB)
+    let long_doc = "Laser wavelength 532 nm, pulse energy 1.2 mJ, pressure 150 kPa. ".repeat(75);
+    c.bench_function("09_long_document_4_5kb", |b| {
+        b.iter(|| black_box(parser.parse(black_box(&long_doc)).unwrap()))
+    });
+
+    // 10. Multiple quantities in single document (25 quantities)
+    let multi_doc = "5 kg, 12.5 km/h, 350 F, $4.2B, 250 ml, ".repeat(5);
+    c.bench_function("10_multi_quantity_25x", |b| {
+        b.iter(|| black_box(parser.parse(black_box(&multi_doc)).unwrap()))
+    });
+
+    // 11. Unicode-heavy text
+    let unicode_doc =
+        "α-quartz wafer width 100 µm at ΔT = 5.0 °C (Москва), 5.5×10⁻³ N/mm² and 2⁴ Ω.";
+    c.bench_function("11_unicode_heavy", |b| {
+        b.iter(|| black_box(parser.parse(black_box(unicode_doc)).unwrap()))
+    });
+
+    // 12. Custom registry parsing
+    let custom_units = r#"{
+        "smoot": {
+            "surfaces": ["smoot"],
+            "symbols": ["smt"],
+            "entity": "length",
+            "dimensions": []
+        }
+    }"#;
+    let custom_reg = Arc::new(
+        RegistryBuilder::new("en_US")
+            .with_custom_units_json(custom_units)
+            .build()
+            .unwrap(),
+    );
+    let custom_parser = QuantulumParser::builder()
+        .registry(custom_reg)
+        .build()
+        .unwrap();
+    c.bench_function("12_custom_registry_parse", |b| {
+        b.iter(|| {
+            black_box(
+                custom_parser
+                    .parse(black_box("The Harvard Bridge is 364.4 smoots long."))
+                    .unwrap(),
+            )
+        })
+    });
+
+    // 13. Spoken quantity expansion
+    let sample_qty = parse("12.5 km")
+        .unwrap()
+        .into_iter()
+        .next()
+        .expect("one quantity");
+    c.bench_function("13_spoken_expansion", |b| {
+        b.iter(|| black_box(sample_qty.to_spoken()))
+    });
+
+    // 14. Inline parsing
+    c.bench_function("14a_inline_parse", |b| {
+        b.iter(|| black_box(inline_parse(black_box("Walked 5 km in 45 minutes.")).unwrap()))
+    });
+    c.bench_function("14b_inline_parse_and_expand", |b| {
+        b.iter(|| {
+            black_box(inline_parse_and_expand(black_box("Walked 5 km in 45 minutes.")).unwrap())
+        })
+    });
+
+    // 15. Serialization and deserialization
+    let sample_json = sample_qty.to_json(true, true).unwrap();
+    c.bench_function("15a_serialize_json_nested", |b| {
+        b.iter(|| black_box(sample_qty.to_json(true, true).unwrap()))
+    });
+    c.bench_function("15b_serialize_json_simplified", |b| {
+        b.iter(|| black_box(sample_qty.to_json(false, false).unwrap()))
+    });
+    c.bench_function("15c_deserialize_json", |b| {
+        b.iter(|| black_box(Quantity::from_json(black_box(&sample_json)).unwrap()))
+    });
+
+    // Batch scaling via Criterion (100 and 1,000 texts cycling 10-text shared corpus)
+    let corpus = build_shared_corpus();
+    let mut group = c.benchmark_group("batch_parse");
+    for count in [100usize, 1_000] {
+        group.throughput(Throughput::Elements(count as u64));
+        group.bench_function(format!("{count}_texts"), |b| {
+            b.iter(|| {
+                let mut total = 0usize;
+                for i in 0..count {
+                    let s = corpus[i % corpus.len()];
+                    total += parser.parse(black_box(s)).unwrap().len();
+                }
+                black_box(total)
+            })
+        });
+    }
+    group.finish();
+}
+
+criterion_group!(benches, bench_workloads);
+criterion_main!(benches);

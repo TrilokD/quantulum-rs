@@ -1,0 +1,553 @@
+{
+  "metadata": {
+    "python_version": "3.13.14",
+    "quantulum3_version": "0.11.0",
+    "upstream_commit": "b43222fe450512346d443696a4dcdfec7817c292",
+    "inflect_version": "7.6.0"
+  },
+  "cases": [
+    {
+      "category": "range",
+      "input": "Between 10 and 15 kg",
+      "expected": [
+        {
+          "value": 12.5,
+          "uncertainty": 2.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "Between 10 and 15 kg",
+          "span": [
+            0,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range",
+      "input": "Between five and six kilograms",
+      "expected": [
+        {
+          "value": 5.5,
+          "uncertainty": 0.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "Between five and six kilograms",
+          "span": [
+            0,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range",
+      "input": "between just under 5 and 6 kg",
+      "expected": [
+        {
+          "value": 5.5,
+          "uncertainty": 0.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "between just under 5 and 6 kg",
+          "span": [
+            0,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range",
+      "input": "between approx. 5 and 6 kg",
+      "expected": [
+        {
+          "value": 5.5,
+          "uncertainty": 0.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "between approx. 5 and 6 kg",
+          "span": [
+            0,
+            26
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range",
+      "input": "The gaps between shelves were 5 and 6 cm, respectively.",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "centimetre",
+          "entity": "length",
+          "surface": "5",
+          "span": [
+            30,
+            31
+          ]
+        },
+        {
+          "value": 6.0,
+          "uncertainty": null,
+          "unit": "centimetre",
+          "entity": "length",
+          "surface": "6 cm",
+          "span": [
+            36,
+            40
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range",
+      "input": "The in-between values 5 and 6 cm, respectively, were selected.",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "centimetre",
+          "entity": "length",
+          "surface": "5",
+          "span": [
+            22,
+            23
+          ]
+        },
+        {
+          "value": 6.0,
+          "uncertainty": null,
+          "unit": "centimetre",
+          "entity": "length",
+          "surface": "6 cm",
+          "span": [
+            28,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range",
+      "input": "5 to 10 metres",
+      "expected": [
+        {
+          "value": 7.5,
+          "uncertainty": 2.5,
+          "unit": "metre",
+          "entity": "length",
+          "surface": "5 to 10 metres",
+          "span": [
+            0,
+            14
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range",
+      "input": "10 and 20 kg",
+      "expected": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "10",
+          "span": [
+            0,
+            2
+          ]
+        },
+        {
+          "value": 20.0,
+          "uncertainty": null,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "20 kg",
+          "span": [
+            7,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range",
+      "input": "10 or 20 kg",
+      "expected": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "10",
+          "span": [
+            0,
+            2
+          ]
+        },
+        {
+          "value": 20.0,
+          "uncertainty": null,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "20 kg",
+          "span": [
+            6,
+            11
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range",
+      "input": "10 kg and 20 kg",
+      "expected": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "10 kg",
+          "span": [
+            0,
+            5
+          ]
+        },
+        {
+          "value": 20.0,
+          "uncertainty": null,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "20 kg",
+          "span": [
+            10,
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range",
+      "input": "10 kg and 20 metres",
+      "expected": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "10 kg",
+          "span": [
+            0,
+            5
+          ]
+        },
+        {
+          "value": 20.0,
+          "uncertainty": null,
+          "unit": "metre",
+          "entity": "length",
+          "surface": "20 metres",
+          "span": [
+            10,
+            19
+          ]
+        }
+      ]
+    },
+    {
+      "category": "uncertainty",
+      "input": "5 ± 0.2 kg",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": 0.2,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "5 ± 0.2 kg",
+          "span": [
+            0,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "category": "uncertainty",
+      "input": "5 +/- 0.2 kg",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": 0.2,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "5 +/- 0.2 kg",
+          "span": [
+            0,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "category": "modifier",
+      "input": "absolute 273",
+      "expected": [
+        {
+          "value": 273.0,
+          "uncertainty": null,
+          "unit": "kelvin",
+          "entity": "temperature",
+          "surface": "absolute 273",
+          "span": [
+            0,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "category": "suffix",
+      "input": "5k miles",
+      "expected": [
+        {
+          "value": 5000.0,
+          "uncertainty": null,
+          "unit": "mile",
+          "entity": "length",
+          "surface": "5k miles",
+          "span": [
+            0,
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "category": "suffix",
+      "input": "$3T",
+      "expected": [
+        {
+          "value": 3000000000000.0,
+          "uncertainty": null,
+          "unit": "dollar",
+          "entity": "currency",
+          "surface": "$3T",
+          "span": [
+            0,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "category": "currency",
+      "input": "($99.99)",
+      "expected": [
+        {
+          "value": -99.99,
+          "uncertainty": null,
+          "unit": "dollar",
+          "entity": "currency",
+          "surface": "($99.99)",
+          "span": [
+            0,
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "category": "decade",
+      "input": "1990s",
+      "expected": [
+        {
+          "value": 1990.0,
+          "uncertainty": null,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "1990",
+          "span": [
+            0,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "category": "time",
+      "input": "1am",
+      "expected": []
+    },
+    {
+      "category": "time",
+      "input": "5.12 pm",
+      "expected": []
+    },
+    {
+      "category": "time_unit",
+      "input": "5 minutes",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "minute",
+          "entity": "time",
+          "surface": "5 minutes",
+          "span": [
+            0,
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "category": "preposition",
+      "input": "5 in",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "inch",
+          "entity": "length",
+          "surface": "5 in",
+          "span": [
+            0,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "category": "preposition",
+      "input": "5 in the box",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "5",
+          "span": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "category": "determiner",
+      "input": "5 my",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "megayear",
+          "entity": "time",
+          "surface": "5 my",
+          "span": [
+            0,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "category": "determiner",
+      "input": "5 my house",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "5",
+          "span": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "category": "time_word",
+      "input": "5 time",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": null,
+          "unit": "count",
+          "entity": "dimensionless",
+          "surface": "5 time",
+          "span": [
+            0,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ordinal",
+      "input": "1st place",
+      "expected": []
+    },
+    {
+      "category": "code",
+      "input": "42A12",
+      "expected": []
+    },
+    {
+      "category": "meaningless",
+      "input": "a second",
+      "expected": []
+    },
+    {
+      "category": "meaningless",
+      "input": "a",
+      "expected": []
+    },
+    {
+      "category": "meaningless",
+      "input": "one",
+      "expected": []
+    },
+    {
+      "category": "quote",
+      "input": "She said \"10\" and left",
+      "expected": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "10",
+          "span": [
+            10,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "category": "quote",
+      "input": "my boat is 2\" long",
+      "expected": [
+        {
+          "value": 2.0,
+          "uncertainty": null,
+          "unit": "second of arc",
+          "entity": "angle",
+          "surface": "2\"",
+          "span": [
+            11,
+            13
+          ]
+        }
+      ]
+    }
+  ]
+}

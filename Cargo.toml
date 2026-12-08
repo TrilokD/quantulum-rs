@@ -1,0 +1,28 @@
+[package]
+name = "quantulum-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85.0"
+license = "MIT"
+description = "Unofficial, compatibility-first native Rust port of Python quantulum3 (work in progress)"
+repository = "https://github.com/nielstron/quantulum3"
+keywords = ["nlp", "units", "quantities", "measurements", "information-extraction"]
+categories = ["text-processing", "science"]
+
+[lib]
+name = "quantulum_rs"
+path = "src/lib.rs"
+
+[dependencies]
+indexmap = "2"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+
+[dev-dependencies]
+criterion = { version = "0.7.0", default-features = false, features = ["cargo_bench_support"] }
+
+[[bench]]
+name = "parser_bench"
+harness = false

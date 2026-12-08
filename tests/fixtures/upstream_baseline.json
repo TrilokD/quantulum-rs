@@ -1,0 +1,865 @@
+{
+  "metadata": {
+    "python_version": "3.13.14",
+    "quantulum3_version": "0.11.0",
+    "upstream_commit": "b43222fe450512346d443696a4dcdfec7817c292",
+    "inflect_version": "7.6.0"
+  },
+  "counts": {
+    "entities_names": 74,
+    "entities_derived": 88,
+    "units_names": 398,
+    "units_symbols": 515,
+    "units_symbols_lower": 442,
+    "units_surfaces": 1366,
+    "units_surfaces_lower": 1360,
+    "units_prefix_symbols": 48,
+    "units_derived": 451
+  },
+  "entity_names": [
+    "acceleration",
+    "amount of substance",
+    "angle",
+    "angular acceleration",
+    "angular speed",
+    "area",
+    "capacitance",
+    "catalytic activity",
+    "charge",
+    "charge density",
+    "concentration",
+    "currency",
+    "current",
+    "data storage",
+    "data transfer rate",
+    "density",
+    "dimensionless",
+    "dynamic viscosity",
+    "electric field",
+    "electric potential",
+    "electrical conductance",
+    "electrical conductivity",
+    "electrical resistance",
+    "electrical resistivity",
+    "energy",
+    "fluidity",
+    "flux density",
+    "force",
+    "frequency",
+    "fuel consumption",
+    "fuel economy",
+    "illuminance",
+    "image resolution",
+    "inductance",
+    "instance frequency",
+    "irradiance",
+    "kinematic viscosity",
+    "length",
+    "linear charge density",
+    "linear current density",
+    "linear mass density",
+    "luminance",
+    "luminous flux",
+    "luminous intensity",
+    "magnetic field",
+    "magnetic flux",
+    "magnetomotive force",
+    "mass",
+    "mass flow",
+    "moment of inertia",
+    "permeability",
+    "power",
+    "pressure",
+    "radiation",
+    "radiation absorbed dose",
+    "radiation exposure",
+    "radioactivity",
+    "reluctance",
+    "sound level",
+    "specific heat capacity",
+    "specific volume",
+    "speed",
+    "surface charge density",
+    "surface current density",
+    "surface tension",
+    "temperature",
+    "thermal conductivity",
+    "thermal resistance",
+    "time",
+    "torque",
+    "typographical element",
+    "volume",
+    "volume (lumber)",
+    "volumetric flow"
+  ],
+  "unit_names": [
+    "acre",
+    "acre foot",
+    "ampere",
+    "ampere-hour",
+    "ampere-turn",
+    "astronomical unit",
+    "atomic mass unit",
+    "attoampere",
+    "attobarn",
+    "attometre",
+    "attowatt",
+    "australian dollar",
+    "baker's dozen",
+    "bar",
+    "barn",
+    "barrel",
+    "barye",
+    "base pair",
+    "basis point",
+    "baud",
+    "becquerel",
+    "bit",
+    "bit per second",
+    "board-foot",
+    "brazilian real",
+    "british thermal unit",
+    "bushel",
+    "byte",
+    "calorie",
+    "canadian dollar",
+    "candela",
+    "candela per square metre",
+    "carat",
+    "cent",
+    "centavo",
+    "centibar",
+    "centilitre",
+    "centimeter of water",
+    "centimetre",
+    "centipoise",
+    "centistokes",
+    "century",
+    "chinese yuan",
+    "circular mil",
+    "coulomb",
+    "count",
+    "cubic centimetre",
+    "cubic foot",
+    "cubic foot per second",
+    "cubic inch",
+    "cubic kilometre",
+    "cubic metre",
+    "cubic metre per second",
+    "cubic mile",
+    "cubic millimetre",
+    "cubic yard",
+    "cubit",
+    "cup",
+    "curie",
+    "cycle per second",
+    "darcy",
+    "day",
+    "decade",
+    "decametre",
+    "decibar",
+    "decibel",
+    "decilitre",
+    "decimetre",
+    "decitex",
+    "degree Celsius",
+    "degree angle",
+    "degree fahrenheit",
+    "degree rankine",
+    "denier",
+    "dessertspoon",
+    "dime",
+    "dimensionless",
+    "dollar",
+    "dozen",
+    "drop",
+    "dyne",
+    "earth mass",
+    "electronvolt",
+    "ell",
+    "erg",
+    "euro",
+    "exaampere",
+    "exabit",
+    "exabyte",
+    "exahertz",
+    "exametre",
+    "exawatt",
+    "exayear",
+    "exbibit",
+    "exbibyte",
+    "farad",
+    "faraday",
+    "fathom",
+    "femtoampere",
+    "femtobarn",
+    "femtometre",
+    "femtowatt",
+    "fluid ounce",
+    "foot",
+    "foot per second",
+    "foot per square second",
+    "fortnight",
+    "furlong",
+    "gal",
+    "gallon",
+    "gauss",
+    "gibibit",
+    "gibibyte",
+    "giga base pair",
+    "gigaampere",
+    "gigabecquerel",
+    "gigabit",
+    "gigabit per second",
+    "gigabyte",
+    "gigaelectronvolt",
+    "gigafarad",
+    "gigahertz",
+    "gigametre",
+    "gigaohm",
+    "gigapascal",
+    "gigaton",
+    "gigavolt",
+    "gigawatt",
+    "gigayear",
+    "gram",
+    "gram per cubic centimetre",
+    "gram-force",
+    "gray",
+    "great gross",
+    "gross",
+    "hartree",
+    "hectare",
+    "hectolitre",
+    "hectometre",
+    "hectopascal",
+    "henry",
+    "hertz",
+    "horsepower",
+    "horsepower-hour",
+    "hour",
+    "inch",
+    "inch of mercury",
+    "inch of water",
+    "inch per second",
+    "indian rupee",
+    "inverse femtobarn",
+    "inverse second",
+    "jansky",
+    "japanese yen",
+    "joule",
+    "katal",
+    "kelvin",
+    "kibibit",
+    "kibibyte",
+    "kilo base pair",
+    "kiloampere",
+    "kilobar",
+    "kilobarn",
+    "kilobecquerel",
+    "kilobit",
+    "kilobit per second",
+    "kilobyte",
+    "kilocalorie",
+    "kiloelectronvolt",
+    "kilofarad",
+    "kilogram",
+    "kilogram per cubic metre",
+    "kilogram-force",
+    "kilogray",
+    "kilohertz",
+    "kilojoule",
+    "kilometre",
+    "kilometre per hour",
+    "kilonewton",
+    "kiloohm",
+    "kilopascal",
+    "kiloton",
+    "kilovolt",
+    "kilowatt",
+    "kilowatt hour",
+    "kiloyear",
+    "kip",
+    "knot",
+    "langley",
+    "league",
+    "light-year",
+    "litre",
+    "long hundred",
+    "long ton",
+    "lumen",
+    "lustrum",
+    "lux",
+    "maxwell",
+    "mebibit",
+    "mega base pair",
+    "mega british thermal unit",
+    "megaampere",
+    "megabar",
+    "megabarn",
+    "megabecquerel",
+    "megabit",
+    "megabit per second",
+    "megabyte",
+    "megaelectronvolt",
+    "megafarad",
+    "megahertz",
+    "megametre",
+    "megaohm",
+    "megapascal",
+    "megapixel",
+    "megaton",
+    "megavolt",
+    "megawatt",
+    "megayear",
+    "metre",
+    "metre per hour",
+    "metre per second",
+    "metre per square second",
+    "mexican peso",
+    "mibibyte",
+    "microampere",
+    "microbar",
+    "microbarn",
+    "microcoulomb",
+    "microfarad",
+    "microgram",
+    "micrometre",
+    "microsecond",
+    "microwatt",
+    "microweber",
+    "mile",
+    "mile per hour",
+    "mill",
+    "millennium",
+    "milliampere",
+    "milliampere-hour",
+    "millibar",
+    "millibarn",
+    "millibecquerel",
+    "millicoulomb",
+    "millifarad",
+    "milligram",
+    "milligray",
+    "millijansky",
+    "millijoule",
+    "millimeter of mercury",
+    "millimetre",
+    "milliohm",
+    "millisecond",
+    "millivolt",
+    "milliwatt",
+    "milliweber",
+    "minute",
+    "minute of arc",
+    "mole",
+    "month",
+    "nanoampere",
+    "nanobarn",
+    "nanometre",
+    "nanosecond",
+    "nanowatt",
+    "new zealand dollar",
+    "newton",
+    "newton metre",
+    "nibble",
+    "nucleotide",
+    "oersted",
+    "ohm",
+    "ounce",
+    "ounce-force",
+    "pair",
+    "parts-per-billion",
+    "parts-per-million",
+    "parts-per-trillion",
+    "pascal",
+    "pebibit",
+    "pebibyte",
+    "peck",
+    "penny",
+    "per mille",
+    "percentage",
+    "petaampere",
+    "petabit",
+    "petabyte",
+    "petahertz",
+    "petametre",
+    "petawatt",
+    "petayear",
+    "picoampere",
+    "picobarn",
+    "picometre",
+    "picowatt",
+    "pint",
+    "pixel",
+    "poise",
+    "pound per hour",
+    "pound per square inch",
+    "pound sterling",
+    "pound-force",
+    "pound-mass",
+    "poundal",
+    "quad",
+    "quantum bit",
+    "quart",
+    "quarter",
+    "quintal",
+    "rad",
+    "radian",
+    "rappen",
+    "revolutions per minute",
+    "rhe",
+    "roentgen",
+    "russian ruble",
+    "rutherford",
+    "second",
+    "second of arc",
+    "set",
+    "shake",
+    "short ton",
+    "siemens",
+    "sievert",
+    "solar mass",
+    "south african rand",
+    "south korean won",
+    "span",
+    "speed of light",
+    "square foot",
+    "square inch",
+    "square kilometre",
+    "square metre",
+    "square mile",
+    "square yard",
+    "standard atmosphere",
+    "standard cubic centimetre per minute",
+    "standard cubic feet per minute",
+    "standard litre per minute",
+    "statcoulomb",
+    "statmho",
+    "statohm",
+    "statvolt",
+    "steradian",
+    "stere",
+    "stilb",
+    "stokes",
+    "swiss franc",
+    "tablespoon",
+    "teaspoon",
+    "tebibit",
+    "tebibyte",
+    "technical atmosphere",
+    "teraampere",
+    "terabit",
+    "terabyte",
+    "teraelectronvolt",
+    "terahertz",
+    "terametre",
+    "teravolt",
+    "terawatt",
+    "terayear",
+    "tesla",
+    "tex",
+    "therm",
+    "ton",
+    "ton of refrigeration",
+    "ton per day",
+    "ton-force",
+    "tonne",
+    "torr",
+    "turn",
+    "twip",
+    "united states dollar",
+    "unk",
+    "volt",
+    "volt-ampere",
+    "watt",
+    "watt second",
+    "weber",
+    "week",
+    "yard",
+    "year",
+    "yobibit",
+    "yobibyte",
+    "yoctobarn",
+    "yoctometre",
+    "yottabit",
+    "yottabyte",
+    "zebibit",
+    "zebibyte",
+    "zeptobarn",
+    "zeptometre",
+    "zettabit",
+    "zettabyte",
+    "ångström"
+  ],
+  "prefix_symbols": [
+    "$",
+    "A$",
+    "AUD",
+    "BRL",
+    "C",
+    "C$",
+    "CAD",
+    "CHF",
+    "CNY",
+    "CT",
+    "Ct.",
+    "EUR",
+    "FS",
+    "Fr",
+    "GBP",
+    "INR",
+    "JPY",
+    "KRW",
+    "MXN",
+    "NZ$",
+    "NZD",
+    "R",
+    "R$",
+    "RUB",
+    "SFr",
+    "US$",
+    "USD",
+    "ZAR",
+    "c",
+    "cts",
+    "ctvs",
+    "cvs",
+    "d",
+    "d.",
+    "p",
+    "¢",
+    "£",
+    "¥",
+    "₥",
+    "₩",
+    "₫",
+    "€",
+    "₹",
+    "₽",
+    "元",
+    "円",
+    "圓",
+    "원"
+  ],
+  "prefix_examples": {
+    "kilometre": {
+      "entity": "length",
+      "uri": "Kilometre",
+      "surfaces": [
+        "kilometre",
+        "kilometer"
+      ],
+      "symbols": [
+        "km"
+      ],
+      "dimensions": [
+        {
+          "base": "kilometre",
+          "power": 1
+        }
+      ]
+    },
+    "millisecond": {
+      "entity": "time",
+      "uri": "Millisecond",
+      "surfaces": [
+        "millisecond"
+      ],
+      "symbols": [
+        "ms",
+        "msec"
+      ],
+      "dimensions": [
+        {
+          "base": "millisecond",
+          "power": 1
+        }
+      ]
+    },
+    "kibibyte": {
+      "entity": "data storage",
+      "uri": "Kibibyte",
+      "surfaces": [
+        "kibibyte"
+      ],
+      "symbols": [
+        "KiB",
+        "K",
+        "KB"
+      ],
+      "dimensions": [
+        {
+          "base": "kibibyte",
+          "power": 1
+        }
+      ]
+    },
+    "megabyte": {
+      "entity": "data storage",
+      "uri": "Megabyte",
+      "surfaces": [
+        "megabyte"
+      ],
+      "symbols": [
+        "MB",
+        "MByte",
+        "mb"
+      ],
+      "dimensions": [
+        {
+          "base": "megabyte",
+          "power": 1
+        }
+      ]
+    },
+    "gigawatt": {
+      "entity": "power",
+      "uri": "Gigawatt",
+      "surfaces": [
+        "gigawatt"
+      ],
+      "symbols": [
+        "GW"
+      ],
+      "dimensions": [
+        {
+          "base": "gigawatt",
+          "power": 1
+        }
+      ]
+    }
+  },
+  "ambiguous_symbols": {
+    "'": [
+      "foot",
+      "minute",
+      "minute of arc"
+    ],
+    "\"": [
+      "inch",
+      "second",
+      "second of arc"
+    ],
+    "m": [
+      "metre"
+    ],
+    "s": [
+      "second"
+    ],
+    "in": [
+      "inch"
+    ],
+    "C": [
+      "centavo",
+      "coulomb",
+      "degree Celsius"
+    ],
+    "kt": [
+      "kiloton",
+      "knot"
+    ],
+    "K": [
+      "kelvin",
+      "kibibyte"
+    ],
+    "T": [
+      "tesla"
+    ],
+    "$": [
+      "dollar"
+    ],
+    "£": [
+      "pound sterling"
+    ]
+  },
+  "ambiguous_surfaces": {
+    "minute": [
+      "minute",
+      "minute of arc"
+    ],
+    "minutes": [
+      "minute",
+      "minute of arc"
+    ],
+    "pound": [
+      "pound sterling",
+      "pound-mass"
+    ],
+    "pounds": [
+      "pound sterling",
+      "pound-mass"
+    ],
+    "ton": [
+      "short ton",
+      "ton"
+    ],
+    "tons": [
+      "short ton",
+      "ton"
+    ],
+    "second": [
+      "second",
+      "second of arc"
+    ],
+    "seconds": [
+      "second",
+      "second of arc"
+    ],
+    "ounce": [
+      "ounce"
+    ]
+  },
+  "derived_entity_examples": {
+    "length^2": [
+      "area",
+      "fuel consumption"
+    ],
+    "length^1,time^-1": [
+      "speed"
+    ],
+    "length^1,time^-2": [
+      "acceleration"
+    ],
+    "mass^1,length^-3": []
+  },
+  "custom_registry": {
+    "units_names_with_smoot": 399,
+    "smoot_plural_lookup": [
+      "smoot"
+    ]
+  },
+  "serialization": {
+    "entity_json": {
+      "name": "length",
+      "dimensions": [],
+      "uri": "Length"
+    },
+    "unit_simplified_json": {
+      "name": "kilometre",
+      "surfaces": [
+        "kilometre",
+        "kilometer"
+      ],
+      "entity": "length",
+      "uri": "Kilometre",
+      "symbols": [
+        "km"
+      ],
+      "dimensions": [
+        {
+          "base": "kilometre",
+          "power": 1
+        }
+      ],
+      "original_dimensions": null,
+      "currency_code": null,
+      "lang": "en_US"
+    },
+    "unit_nested_json": {
+      "name": "kilometre",
+      "surfaces": [
+        "kilometre",
+        "kilometer"
+      ],
+      "entity": {
+        "name": "length",
+        "dimensions": [],
+        "uri": "Length"
+      },
+      "uri": "Kilometre",
+      "symbols": [
+        "km"
+      ],
+      "dimensions": [
+        {
+          "base": "kilometre",
+          "power": 1
+        }
+      ],
+      "original_dimensions": null,
+      "currency_code": null,
+      "lang": "en_US"
+    },
+    "quantity_simplified_json": {
+      "value": 42.5,
+      "unit": "kilometre",
+      "entity": "length",
+      "surface": "42.5 km",
+      "span": [
+        10,
+        17
+      ],
+      "uncertainty": 0.5,
+      "lang": "en_US"
+    },
+    "quantity_unit_nested_json": {
+      "value": 42.5,
+      "unit": {
+        "name": "kilometre",
+        "surfaces": [
+          "kilometre",
+          "kilometer"
+        ],
+        "entity": "length",
+        "uri": "Kilometre",
+        "symbols": [
+          "km"
+        ],
+        "dimensions": [
+          {
+            "base": "kilometre",
+            "power": 1
+          }
+        ],
+        "original_dimensions": null,
+        "currency_code": null,
+        "lang": "en_US"
+      },
+      "entity": "length",
+      "surface": "42.5 km",
+      "span": [
+        10,
+        17
+      ],
+      "uncertainty": 0.5,
+      "lang": "en_US"
+    },
+    "quantity_full_nested_json": {
+      "value": 42.5,
+      "unit": {
+        "name": "kilometre",
+        "surfaces": [
+          "kilometre",
+          "kilometer"
+        ],
+        "entity": {
+          "name": "length",
+          "dimensions": [],
+          "uri": "Length"
+        },
+        "uri": "Kilometre",
+        "symbols": [
+          "km"
+        ],
+        "dimensions": [
+          {
+            "base": "kilometre",
+            "power": 1
+          }
+        ],
+        "original_dimensions": null,
+        "currency_code": null,
+        "lang": "en_US"
+      },
+      "entity": "length",
+      "surface": "42.5 km",
+      "span": [
+        10,
+        17
+      ],
+      "uncertainty": 0.5,
+      "lang": "en_US"
+    }
+  }
+}

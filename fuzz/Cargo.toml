@@ -1,0 +1,100 @@
+[package]
+name = "quantulum-rs-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+members = ["."]
+
+[dependencies]
+arbitrary = { version = "1", features = ["derive"] }
+libfuzzer-sys = "0.4"
+quantulum-rs = { path = ".." }
+
+[[bin]]
+name = "fuzz_parse"
+path = "fuzz_targets/fuzz_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_numbers"
+path = "fuzz_targets/fuzz_numbers.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_normalize"
+path = "fuzz_targets/fuzz_normalize.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_offset_map_compose"
+path = "fuzz_targets/fuzz_offset_map_compose.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_unit_scanner"
+path = "fuzz_targets/fuzz_unit_scanner.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_dimensions"
+path = "fuzz_targets/fuzz_dimensions.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_registry_loading"
+path = "fuzz_targets/fuzz_registry_loading.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_context_dataset"
+path = "fuzz_targets/fuzz_context_dataset.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_common_words"
+path = "fuzz_targets/fuzz_common_words.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_quantity_deser"
+path = "fuzz_targets/fuzz_quantity_deser.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_inline_parse"
+path = "fuzz_targets/fuzz_inline_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_spoken"
+path = "fuzz_targets/fuzz_spoken.rs"
+test = false
+doc = false
+bench = false

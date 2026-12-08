@@ -1,0 +1,46 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "quantulum-rs"
+version = "0.1.0"
+description = "Fast, deterministic native Rust port of quantulum3 for extracting quantities, units, and uncertainties from English text."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "quantulum-rs contributors" },
+]
+keywords = ["nlp", "units", "quantities", "measurements", "information-extraction", "rust"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Rust",
+    "Typing :: Typed",
+]
+
+[tool.maturin]
+python-source = "python"
+module-name = "quantulum_rs._native"
+features = ["pyo3/extension-module"]
+include = [
+    { path = "python/quantulum_rs/py.typed", format = ["wheel", "sdist"] },
+    { path = "python/quantulum_rs/__init__.pyi", format = ["wheel", "sdist"] },
+]
+exclude = [
+    "target/**",
+    "**/__pycache__/**",
+    "**/*.pyc",
+]

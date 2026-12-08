@@ -1,0 +1,246 @@
+{
+  "metadata": {
+    "python_version": "3.13.14",
+    "quantulum3_version": "0.11.0",
+    "upstream_commit": "b43222fe450512346d443696a4dcdfec7817c292",
+    "inflect_version": "7.6.0"
+  },
+  "expand_cases": [
+    {
+      "input": "I walked 5k miles",
+      "inline_parse": "I walked 5k miles {five thousand miles}",
+      "inline_parse_and_replace": "I walked five thousand miles",
+      "inline_parse_and_expand": "I walked five thousand miles"
+    },
+    {
+      "input": "The facility produced 20e9 GW this year",
+      "inline_parse": "The facility produced 20e9 GW {twenty billion gigawatts} this year",
+      "inline_parse_and_replace": "The facility produced twenty billion gigawatts this year",
+      "inline_parse_and_expand": "The facility produced twenty billion gigawatts this year"
+    },
+    {
+      "input": "The distance to Munich is 1km",
+      "inline_parse": "The distance to Munich is 1km {one kilometre}",
+      "inline_parse_and_replace": "The distance to Munich is one kilometre",
+      "inline_parse_and_expand": "The distance to Munich is one kilometre"
+    },
+    {
+      "input": "I want 5!",
+      "inline_parse": "I want 5 {five}!",
+      "inline_parse_and_replace": "I want five!",
+      "inline_parse_and_expand": "I want five!"
+    },
+    {
+      "input": "That's $2.45",
+      "inline_parse": "That's $2.45 {two dollars, forty-five cents}",
+      "inline_parse_and_replace": "That's two dollars, forty-five cents",
+      "inline_parse_and_expand": "That's two dollars, forty-five cents"
+    },
+    {
+      "input": "That's 2.45 yen",
+      "inline_parse": "That's 2.45 yen {two point four five japanese yens}",
+      "inline_parse_and_replace": "That's two point four five japanese yens",
+      "inline_parse_and_expand": "That's two point four five japanese yens"
+    },
+    {
+      "input": "The solar production is 20 Wh/m²",
+      "inline_parse": "The solar production is 20 Wh/m² {twenty watt hours per square metre}",
+      "inline_parse_and_replace": "The solar production is twenty watt hours per square metre",
+      "inline_parse_and_expand": "The solar production is twenty watt hours per square metre"
+    }
+  ],
+  "spoken_edges": [
+    {
+      "input": "5 +/- 0.5 kg",
+      "spoken": [
+        "five kilograms"
+      ]
+    },
+    {
+      "input": "-10 m",
+      "spoken": [
+        "minus ten metres"
+      ]
+    },
+    {
+      "input": "0.25 kg",
+      "spoken": [
+        "zero point two five kilograms"
+      ]
+    },
+    {
+      "input": "2.5e-4 m",
+      "spoken": [
+        "zero point zero zero zero two five metres"
+      ]
+    },
+    {
+      "input": "1/4 kg",
+      "spoken": [
+        "zero point two five kilograms"
+      ]
+    }
+  ],
+  "errors_cases": [
+    {
+      "input": "20/2030 and",
+      "count": 1
+    },
+    {
+      "input": "1 '2",
+      "count": 1
+    },
+    {
+      "input": "$99(",
+      "count": 1
+    },
+    {
+      "input": "($99",
+      "count": 1
+    }
+  ],
+  "full_fields": [
+    {
+      "input": "120 km/h",
+      "quantities": [
+        {
+          "value": 120.0,
+          "uncertainty": null,
+          "surface": "120 km/h",
+          "span": [
+            0,
+            8
+          ],
+          "unit": "kilometre per hour",
+          "entity": "speed",
+          "currency_code": null,
+          "uri": "Kilometres_per_hour",
+          "dimensions": [
+            {
+              "base": "kilometre",
+              "power": 1
+            },
+            {
+              "base": "hour",
+              "power": -1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "kilometre",
+              "power": 1,
+              "surface": "km"
+            },
+            {
+              "base": "hour",
+              "power": -1,
+              "surface": "h"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "input": "9.81 m/s²",
+      "quantities": [
+        {
+          "value": 9.81,
+          "uncertainty": null,
+          "surface": "9.81 m/s²",
+          "span": [
+            0,
+            9
+          ],
+          "unit": "metre per square second",
+          "entity": "acceleration",
+          "currency_code": null,
+          "uri": "Metre_per_second_squared",
+          "dimensions": [
+            {
+              "base": "metre",
+              "power": 1
+            },
+            {
+              "base": "second",
+              "power": -2
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "metre",
+              "power": 1,
+              "surface": "m"
+            },
+            {
+              "base": "second",
+              "power": -2,
+              "surface": "s"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "input": "($99.99)",
+      "quantities": [
+        {
+          "value": -99.99,
+          "uncertainty": null,
+          "surface": "($99.99)",
+          "span": [
+            0,
+            8
+          ],
+          "unit": "dollar",
+          "entity": "currency",
+          "currency_code": "USD",
+          "uri": "Dollar",
+          "dimensions": [
+            {
+              "base": "dollar",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "dollar",
+              "power": 1,
+              "surface": "$"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "input": "🚀 traveled 10 km",
+      "quantities": [
+        {
+          "value": 10.0,
+          "uncertainty": null,
+          "surface": "10 km",
+          "span": [
+            11,
+            16
+          ],
+          "unit": "kilometre",
+          "entity": "length",
+          "currency_code": null,
+          "uri": "Kilometre",
+          "dimensions": [
+            {
+              "base": "kilometre",
+              "power": 1
+            }
+          ],
+          "original_dimensions": [
+            {
+              "base": "kilometre",
+              "power": 1,
+              "surface": "km"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

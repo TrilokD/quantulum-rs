@@ -1,0 +1,164 @@
+# BENCHMARKS.md — Quantulum-rs Stage 7 Performance & Scalability Report
+
+All measurements were recorded in `--release` / `bench` optimized builds on the exact hardware and software environment below. Compilation time and fixture generation are excluded from steady-state measurements.
+
+---
+
+## 1. Environment & Methodology
+
+- **CPU**: AMD Ryzen AI 9 HX 370 w/ Radeon 890M (12 physical cores / 24 logical processors)
+- **RAM**: 31.12 GiB
+- **OS**: Microsoft Windows 11 Home Single Language
+- **Rust Compilers**: `rustc 1.100.0` (`cargo 1.100.0`, `stable-x86_64-pc-windows-msvc`), MSRV `rustc 1.85.0` (`cargo 1.85.0`)
+- **Python Baseline**: Python `3.13.14`, `quantulum3` `0.11.0` (commit `b43222fe450512346d443696a4dcdfec7817c292`), heuristic backend (`model_disambiguation.set_backend(None)`)
+- **Benchmark Dependencies**: `criterion 0.7.0` (`default-features = false`, `cargo_bench_support`)
+- **Build Profile**: `release` / `bench` (`opt-level = 3`)
+- **Shared 10-Text Benchmark Corpus SHA-256**: `1276ec97b9cdc21e87e7a0b8941dc2fff46bc4383f68311b01e1404d532edb71`
+- **Criterion Settings**: `--warm-up-time 1 --measurement-time 2`, 100 samples per benchmark
+- **Reproduction Commands**:
+  - `cargo +stable bench --locked --bench parser_bench -- --warm-up-time 1 --measurement-time 2`
+  - `cargo +stable build --locked --release --example bench_scale --example batch_eval`
+  - `python scripts/benchmark_compare.py`
+
+> **Fairness Note**: Rust uses its lightweight lexical `HeuristicDisambiguator` (no `wiki.json`, `usage.json`, or `common-words.txt` embedded), while Python `quantulum3 0.11.0` uses `no_classifier` (`wiki.json` + `usage.json` + `common-words.txt`). Python's neural `potion` backend (`model.onnx`) is absent from the pinned source checkout (`b43222f`) and not benchmarked. Representative outputs were validated before timing (`scripts/benchmark_compare.py`): 5/10 texts match verbatim; 5/10 differ due to documented Stage 6.1/7 defect corrections (`at`, `5 pm`, `10⁻³`, `-8 to -2 °C`, `L/min`) and heuristic choice on context-ambiguous `12.5 F` / `350 F`.
+
+---
+
+## 2. Criterion Microbenchmark Results (Rust, Optimized)
+
+| Workload | Criterion Mean Time | Throughput |
+| :--- | :--- | :--- |
+| `01_default_registry_init` | `273.32 µs` `[271.95 µs, 275.58 µs]` | — |
+| `02_shared_registry_get` | `8.51 ns` `[8.5104 ns, 8.5198 ns]` | — |
+| `03_parser_construction` | `437.98 µs` `[435.94 µs, 440.30 µs]` | — |
+| `04_simple_unambiguous` | `3.69 µs` `[3.6903 µs, 3.6948 µs]` | ~270,800 ops/s |
+| `05_spelled_out` | `16.09 µs` `[15.754 µs, 16.533 µs]` | ~62,150 ops/s |
+| `06_compound_units` | `22.14 µs` `[22.119 µs, 22.156 µs]` | ~45,170 ops/s |
+| `07_ranges_and_uncertainties` | `17.88 µs` `[17.714 µs, 18.220 µs]` | ~55,930 ops/s |
+| `08_ambiguous_contextual` | `7.49 µs` `[7.4831 µs, 7.5039 µs]` | ~133,480 ops/s |
+| `09_long_document_4_5kb` | `696.79 µs` `[694.66 µs, 699.47 µs]` | ~1,435 docs/s |
+| `10_multi_quantity_25x` | `93.66 µs` `[93.625 µs, 93.694 µs]` | ~10,680 docs/s |
+| `11_unicode_heavy` | `33.50 µs` `[33.409 µs, 33.605 µs]` | ~29,855 ops/s |
+| `12_custom_registry_parse` | `3.81 µs` `[3.8050 µs, 3.8078 µs]` | ~262,720 ops/s |
+| `13_spoken_expansion` | `417.66 ns` `[417.49 ns, 417.88 ns]` | ~2.39M ops/s |
+| `14a_inline_parse` | `9.74 µs` `[9.7237 µs, 9.7713 µs]` | ~102,630 ops/s |
+| `14b_inline_parse_and_expand` | `9.76 µs` `[9.7536 µs, 9.7625 µs]` | ~102,480 ops/s |
+| `15a_serialize_json_nested` | `327.15 ns` `[326.49 ns, 328.48 ns]` | ~3.06M ops/s |
+| `15b_serialize_json_simplified` | `104.06 ns` `[103.98 ns, 104.13 ns]` | ~9.61M ops/s |
+| `15c_deserialize_json` | `1.09 µs` `[1.0873 µs, 1.0888 µs]` | ~919,100 ops/s |
+| `batch_parse/100_texts` | `1.53 ms` `[1.5277 ms, 1.5301 ms]` | `65.41 Kelem/s` |
+| `batch_parse/1000_texts` | `15.33 ms` `[15.321 ms, 15.344 ms]` | `65.22 Kelem/s` |
+
+---
+
+## 3. Rust vs Python `quantulum3 0.11.0` Steady-State Comparison
+
+Measured by `scripts/benchmark_compare.py` (`examples/bench_scale.rs` vs `scripts/bench_python.py`):
+
+- **Cold Initialization**:
+  - Rust `Registry::default_en_us()`: `3.383 ms`, `QuantulumParser::new()`: `0.596 ms`
+  - Python `quantulum3` first `parse("1 km")` (including lazy dataset + `units_regex` compile): `1167.571 ms`
+
+| Workload | Rust Latency (Throughput) | Python `0.11.0` Latency (Throughput) | Speedup |
+| :--- | :--- | :--- | :--- |
+| `04_simple_unambiguous` | `4.08 µs` (`245,347.6/s`) | `424.18 µs` (`2,357.5/s`) | **103.97x** |
+| `05_spelled_out` | `15.97 µs` (`62,627.0/s`) | `1,425.88 µs` (`701.3/s`) | **89.28x** |
+| `06_compound_units` | `23.23 µs` (`43,045.0/s`) | `541.03 µs` (`1,848.3/s`) | **23.29x** |
+| `07_ranges_uncertainties` | `18.07 µs` (`55,332.7/s`) | `1,632.41 µs` (`612.6/s`) | **90.34x** |
+| `08_ambiguous_contextual` | `7.57 µs` (`132,021.9/s`) | `1,499.39 µs` (`666.9/s`) | **198.07x** |
+| `09_long_document_4_5kb` | `852.95 µs` (`1,172.4/s`) | `42,271.01 µs` (`23.7/s`) | **49.56x** |
+| `10_multi_quantity_25x` | `94.05 µs` (`10,632.6/s`) | `6,412.02 µs` (`156.0/s`) | **68.18x** |
+| `11_unicode_heavy` | `34.96 µs` (`28,601.2/s`) | `733.26 µs` (`1,363.8/s`) | **20.97x** |
+| `13_spoken_expansion` | `0.44 µs` (`2,266,057.9/s`) | `81.01 µs` (`12,343.5/s`) | **184.11x** |
+| `14_inline_parse` | `21.80 µs` (`45,868.7/s`) | `2,347.72 µs` (`425.9/s`) | **107.69x** |
+| `15a_serialize_nested` | `0.39 µs` (`2,583,912.6/s`) | `3.59 µs` (`278,788.4/s`) | **9.21x** |
+| `15b_deserialize_nested` | `1.15 µs` (`867,283.9/s`) | `3.57 µs` (`279,755.5/s`) | **3.10x** |
+
+No workload was slower in Rust than in Python `0.11.0`.
+
+---
+
+## 4. Profiling & Optimization Results (Before vs After)
+
+Profiling of `DOC_LEN_SCALING` in `examples/bench_scale.rs` identified a quadratic ($O(N^2)$) bottleneck in `unit_scanner.rs` (lowercasing the entire remaining text tail per candidate and scanning ~10,000 unit keys linearly), plus secondary $O(N^2)$ scans in `postprocess.rs` (`BETWEEN_TAIL_RE` from byte `0` + two `OffsetMap::identity` allocations) and `numbers.rs` (`chars().count()` from byte `0` per spellout match).
+
+Implemented optimizations (zero `unsafe` code, zero new dependencies, identical test outputs):
+1. **Character Trie + Bounded Operator Matching (`src/unit_scanner.rs`)**: Replaced linear ~10,000-key scan and `rest.to_lowercase()` tail allocations with a compact sorted-child `TrieNode` vector (`O(L_match)` zero-alloc walk), stack-less `starts_with_ci_ascii_or_utf8` operator checks, and bounded `eq_ignore_ascii_case` checks in `parse_unit_exponent`.
+2. **ASCII Fast Path & Bounded Range Lookback (`src/postprocess.rs`)**: Replaced two `OffsetMap::identity` builds per parse with `CharIndex` (zero-allocation for ASCII, single `Vec<usize>` for non-ASCII) and bounded `BETWEEN_TAIL_RE` lookback to 160 chars before `q1.span.0`.
+3. **Incremental Char Cursor (`src/numbers.rs`)**: Replaced per-match `cleaned_text[..match_start_b].chars().count()` with an incremental `(prev_b, prev_c)` cursor.
+
+| Benchmark | Before Optimization | After Optimization | Improvement |
+| :--- | :--- | :--- | :--- |
+| `04_simple_unambiguous` | `9.82 µs` (`101,881/s`) | `4.08 µs` (`245,348/s`) | **2.41x** |
+| `06_compound_units` | `57.51 µs` (`17,388/s`) | `23.23 µs` (`43,045/s`) | **2.48x** |
+| `09_long_document_4_5kb` | `3,124.08 µs` (`320/s`) | `852.95 µs` (`1,172/s`) | **3.66x** |
+| `10_multi_quantity_25x` | `321.23 µs` (`3,113/s`) | `94.05 µs` (`10,633/s`) | **3.42x** |
+| `BATCH_SCALING` `100,000` texts | `4.2375 s` (`23,599/s`) | `1.5915 s` (`62,832/s`) | **2.66x** |
+| `DOC_LEN_SCALING` `31 B` (1 rep) | `0.032 ms` (`0.93 MiB/s`) | `0.016 ms` (`1.84 MiB/s`) | **2.00x** |
+| `DOC_LEN_SCALING` `310 B` (10 reps) | `0.433 ms` (`0.68 MiB/s`) | `0.144 ms` (`2.06 MiB/s`) | **3.01x** |
+| `DOC_LEN_SCALING` `1,550 B` (50 reps) | `3.349 ms` (`0.44 MiB/s`) | `0.948 ms` (`1.56 MiB/s`) | **3.53x** |
+| `DOC_LEN_SCALING` `6,200 B` (200 reps) | `27.193 ms` (`0.22 MiB/s`) | `4.151 ms` (`1.42 MiB/s`) | **6.55x** |
+| `DOC_LEN_SCALING` `31,000 B` (1,000 reps) | `480.610 ms` (`0.06 MiB/s`) | `22.251 ms` (`1.33 MiB/s`, pre-7.2) / `23.360 ms` (post-7.2) | **21.60x** / **20.57x** |
+
+---
+
+## 5. Batch, Thread & Memory Scalability
+
+- **Batch Scaling (Rust, cycling 10-text shared corpus)**:
+  - `1` text: `71.80 µs` (`13,927.6 texts/s`)
+  - `100` texts: `0.0023 s` (`22.55 µs/text`, `44,336.1 texts/s`)
+  - `1,000` texts: `0.0188 s` (`18.76 µs/text`, `53,293.8 texts/s`)
+  - `10,000` texts: `0.1781 s` (`17.81 µs/text`, `56,157.5 texts/s`) — vs Python `9.9481 s` (`1,005.2 texts/s`, **55.87x** faster)
+  - `100,000` texts: `1.5915 s` (`15.92 µs/text`, `62,832.4 texts/s`)
+  - `1,000,000` texts: `15.5922 s` (`15.59 µs/text`, `64,134.5 texts/s`, `2,300,000` quantities)
+- **Multithreaded Scaling (`40,000` texts, shared `Arc<QuantulumParser>`)**:
+  - `1` thread: `0.6309 s` (`63,404.8 texts/s`, `1.00x`)
+  - `2` threads: `0.3587 s` (`111,518.7 texts/s`, `1.76x`)
+  - `4` threads: `0.1927 s` (`207,628.5 texts/s`, `3.27x`)
+  - `8` threads: `0.1741 s` (`229,789.7 texts/s`, `3.62x`) — sublinear above 4 threads due to hybrid P/E-core topology and allocator contention.
+- **Post-Stage-7.2 Final Verification (`examples/bench_scale.rs` after final correctness fixes)**:
+  - `04_simple_unambiguous`: `4.09 µs` (`244,534.7 ops/s`)
+  - `09_long_document_4_5kb`: `898.21 µs` (`1,113.3 ops/s`)
+  - `BATCH_SCALING` `1,000,000` texts: `15.5138 s` (`15.51 µs/text`, `64,458.7 texts/s`)
+  - `DOC_LEN_SCALING` `31,000 B` (`1,000` reps): `23.360 ms` (`1.27 MiB/s`)
+  - `THREAD_SCALING` `8` threads (`40,000` texts): `0.1664 s` (`240,405.3 texts/s`)
+- **Process Memory (Windows `WorkingSet` / `PrivateMemorySize64`)**:
+  - Rust `Registry::default_en_us()` only: `PeakWS = 7.02 MiB`, `Private = 2.30 MiB`
+  - Rust `QuantulumParser::new()` (Registry + Trie `UnitScanner`): `PeakWS = 7.03 MiB`, `Private = 3.38 MiB` (`+1.08 MiB` for scanner Trie)
+  - Rust `100,000`-text workload: `PeakWS = 9.05 MiB`, `Private = 4.71 MiB`
+  - Python `quantulum3 0.11.0` (`GetProcessMemoryInfo`): `PeakWS = 80.92 MiB`, `PagefileUsage = 795.09 MiB`
+
+---
+
+## 6. Stage 8 Optional Neural Disambiguation (`crates/quantulum-potion`) Benchmark
+
+Measured in `--release` on `quantulum3==0.11.0` PyPI wheel `potion` artifacts (`model.onnx` 10,981,625 B, `tokenizer.json` 683,666 B, 65 labels, `ORT_DYLIB_PATH` from installed `onnxruntime 1.24/1.32` CPU EP), `200 × 8 = 1,600` calls across 8 representative ambiguous/Unicode probes:
+
+| Backend | Total Time (`1,600` calls) | Mean Latency / Call | Speedup vs Python Neural |
+| :--- | :--- | :--- | :--- |
+| Rust Heuristic (`quantulum_rs::parse`) | `10.748 ms` | `6.718 µs` | **195.60x** |
+| Rust Neural (`PotionDisambiguator`, `ort` + `tokenizers`) | `209.892 ms` | `131.182 µs` | **10.02x** |
+| Python `0.11.0` Heuristic (`no_classifier`) | `1,343.803 ms` | `839.877 µs` | `1.56x` |
+| Python `0.11.0` Neural (`PotionBackend`) | `2,102.413 ms` | `1,314.008 µs` | `1.00x` |
+
+---
+
+## 7. Stage 9 Python Bindings (`quantulum_rs` `0.1.0`, `cp310-abi3-win_amd64.whl`) vs `quantulum3` `0.11.0`
+
+Measured in Python `3.13.14` against the release-mode `quantulum_rs` wheel (`pyo3 0.30.1`, `abi3-py310`):
+
+- **Cold Import + First `parse("1 km")`**:
+  - `quantulum_rs`: `12.235 ms` total (`7.978 ms` first `parse` after import)
+  - `quantulum3 0.11.0`: `1,463.524 ms` total (**119.6x faster cold startup**)
+- **Single-Text Latency**:
+  - `simple` (`"The cable is 12.5 km long."`): `quantulum_rs` `4.70 µs` vs `quantulum3` `2,674.56 µs` (**568.47x**)
+  - `compound` (`"Flow rate reached 42.5 L/min at 120 km/h."`): `12.70 µs` vs `411.11 µs` (**32.38x**)
+  - `ambiguous` (`"The oven operates at 350 F and capacitor is 10 F."`): `10.48 µs` vs `1,793.35 µs` (**171.18x**)
+  - `unicode` (`"🚀 traveled 10 km and paid €5 for ⅓ cup!"`): `40.91 µs` vs `960.43 µs` (**23.48x**)
+  - `long_doc` (`~4.4 KB`): `1,433.02 µs` vs `105,273.39 µs` (**73.46x**)
+- **Batch & Concurrent Scaling**:
+  - `1,000` texts: `quantulum_rs.parse` loop `10.83 ms` (`25.7x`), `parse_many` `10.97 ms` (`25.4x`) vs `quantulum3` `278.19 ms`
+  - `10,000` texts: `quantulum_rs.parse` loop `98.17 ms` (`30.8x`), `parse_many` `132.22 ms` (`22.8x`) vs `quantulum3` `3,019.58 ms`
+  - `100,000` texts: `quantulum_rs.parse` loop `1,152.86 ms`, `parse_many` `1,227.54 ms`
+  - `ThreadPoolExecutor(max_workers=8)` (`4,000` texts): `98.99 ms` (**40,406 texts/s**)
+- **Serialization (`1,000` quantities)**: `to_dict()` `3.28 ms`, `to_json()` `0.83 ms`

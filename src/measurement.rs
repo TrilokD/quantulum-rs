@@ -1,0 +1,512 @@
+//! Dimensional reconciliation, numeric-unit integration, and disambiguation boundary.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use indexmap::IndexMap;
+
+use crate::dimension::{Dimension, key_from_dimensions};
+use crate::entity::Entity;
+use crate::error::QuantulumError;
+use crate::normalize::clean_text;
+use crate::numbers::{
+    extract_numeric_candidates_with_offsets, extract_spellout_values, substitute_values,
+};
+use crate::registry::Registry;
+use crate::unit::Unit;
+use crate::unit_scanner::UnitScanner;
+
+/// Boundary trait for contextual disambiguation (Stage 5).
+pub trait Disambiguator: Send + Sync {
+    /// Selects the index of the winning unit from `candidates` (`candidates.len() >= 2`).
+    fn choose_unit(
+        &self,
+        surface: &str,
+        text: &str,
+        candidates: &[Arc<Unit>],
+        span: Option<(usize, usize)>,
+    ) -> usize;
+
+    /// Selects the index of the winning entity from `candidates` (`candidates.len() >= 2`).
+    fn choose_entity(
+        &self,
+        text: &str,
+        candidates: &[Arc<Entity>],
+        span: Option<(usize, usize)>,
+    ) -> usize;
+
+    /// Optional fast-path using pre-tokenized document words (`(char_pos, lower_word)`).
+    fn choose_unit_windowed(
+        &self,
+        surface: &str,
+        text: &str,
+        candidates: &[Arc<Unit>],
+        span: Option<(usize, usize)>,
+        _window_words: &[&str],
+    ) -> usize {
+        self.choose_unit(surface, text, candidates, span)
+    }
+
+    /// Optional fast-path using pre-tokenized document words (`(char_pos, lower_word)`).
+    fn choose_entity_windowed(
+        &self,
+        text: &str,
+        candidates: &[Arc<Entity>],
+        span: Option<(usize, usize)>,
+        _window_words: &[&str],
+    ) -> usize {
+        self.choose_entity(text, candidates, span)
+    }
+}
+
+/// Structured measurement candidate produced by Stage 3 (before contextual disambiguation).
+#[derive(Debug, Clone)]
+pub struct MeasurementCandidate {
+    /// Parsed numeric value (or range midpoint).
+    pub value: f64,
+    /// Optional uncertainty.
+    pub uncertainty: Option<f64>,
+    /// Half-open Unicode scalar (`char`) span of the numeric part in original text.
+    pub numeric_span: (usize, usize),
+    /// Half-open Unicode scalar (`char`) span of the unit part in original text, if any.
+    pub unit_span: Option<(usize, usize)>,
+    /// Complete half-open Unicode scalar (`char`) span in original text.
+    pub span: (usize, usize),
+    /// Original matched surface slice in original text.
+    pub surface: String,
+    /// Reconciled or candidate unit interpretations (preserving ambiguity).
+    pub unit_candidates: Vec<Arc<Unit>>,
+    /// Potential entity interpretations (preserving ambiguity).
+    pub entity_candidates: Vec<Arc<Entity>>,
+    /// Canonicalized dimensions (combined repeated bases, cancelled zero-powers removed).
+    pub dimensions: Vec<Dimension>,
+    /// Untampered compound dimensions from the scanned expression, if any.
+    pub original_dimensions: Option<Vec<Dimension>>,
+}
+
+/// Builds a human-readable English unit name from dimensions (`name_from_dimensions`).
+#[must_use]
+pub fn build_unit_name(dimensions: &[Dimension]) -> String {
+    let mut name = String::new();
+    for dim in dimensions {
+        if dim.power < 0 {
+            name.push_str("per ");
+        }
+        let power = dim.power.unsigned_abs();
+        match power {
+            1 => name.push_str(&dim.base),
+            2 => {
+                name.push_str("square ");
+                name.push_str(&dim.base);
+            }
+            3 => {
+                name.push_str("cubic ");
+                name.push_str(&dim.base);
+            }
+            p => {
+                name.push_str(&dim.base);
+                name.push_str(&format!(" to the {p}"));
+            }
+        }
+        name.push(' ');
+    }
+    name.trim().to_string()
+}
+
+/// Combines repeated base units using checked addition and drops cancelled (power == 0) bases.
+pub fn canonicalize_dimensions(dims: &[Dimension]) -> Result<Vec<Dimension>, QuantulumError> {
+    let mut acc: IndexMap<String, i64> = IndexMap::new();
+    for d in dims {
+        let entry = acc.entry(d.base.clone()).or_insert(0);
+        *entry = entry
+            .checked_add(d.power)
+            .ok_or(QuantulumError::InvalidDimensionPower {
+                context: format!("dimension base '{}'", d.base),
+                power: f64::INFINITY,
+            })?;
+    }
+    Ok(acc
+        .into_iter()
+        .filter(|(_, p)| *p != 0)
+        .map(|(base, power)| Dimension::new(base, power))
+        .collect())
+}
+
+/// Reconciles entity candidates from unit dimensions (`get_entity_from_dimensions`).
+#[must_use]
+pub fn get_entity_candidates_from_dimensions(
+    dimensions: &[Dimension],
+    registry: &Registry,
+) -> Vec<Arc<Entity>> {
+    let mut by_entity: BTreeMap<String, i64> = BTreeMap::new();
+    for d in dimensions {
+        if let Some(u) = registry.units.get(&d.base) {
+            let ent_name = u.entity.name.clone();
+            let entry = by_entity.entry(ent_name).or_insert(0);
+            *entry = entry.saturating_add(d.power);
+        }
+    }
+
+    let key: Vec<(String, i64)> = by_entity.into_iter().filter(|(_, p)| *p != 0).collect();
+    if key.is_empty() {
+        if let Some(dimless) = registry.entities.get("dimensionless") {
+            return vec![Arc::clone(dimless)];
+        }
+    }
+
+    let candidates = registry.entities.get_derived(&key);
+    if candidates.len() > 1 {
+        // Upstream parser.py:296-305: prefer declared entity matching key directly
+        let declared: Vec<Arc<Entity>> = candidates
+            .iter()
+            .filter(|e| {
+                let mut e_dims = e.dimensions.clone();
+                e_dims.sort_by(|a, b| a.base.cmp(&b.base));
+                key_from_dimensions(&e_dims) == key
+            })
+            .cloned()
+            .collect();
+        if declared.len() == 1 {
+            return declared;
+        }
+    }
+
+    if !candidates.is_empty() {
+        return candidates.to_vec();
+    }
+
+    // A3: One-step entity dimension expansion & cancellation (e.g. power * time = (energy * time^-1) * time -> energy)
+    let mut expanded: BTreeMap<String, i64> = BTreeMap::new();
+    let mut did_expand = false;
+    for (ent_name, pow) in &key {
+        if let Some(ent) = registry.entities.get(ent_name) {
+            if !ent.dimensions.is_empty() {
+                did_expand = true;
+                for sub in &ent.dimensions {
+                    let e = expanded.entry(sub.base.clone()).or_insert(0);
+                    *e = e.saturating_add(sub.power.saturating_mul(*pow));
+                }
+                continue;
+            }
+        }
+        let e = expanded.entry(ent_name.clone()).or_insert(0);
+        *e = e.saturating_add(*pow);
+    }
+
+    if did_expand {
+        let exp_key: Vec<(String, i64)> = expanded.into_iter().filter(|(_, p)| *p != 0).collect();
+        if exp_key.len() == 1 && exp_key[0].1 == 1 {
+            if let Some(single) = registry.entities.get(&exp_key[0].0) {
+                return vec![Arc::clone(single)];
+            }
+        }
+        let exp_cands = registry.entities.get_derived(&exp_key);
+        if !exp_cands.is_empty() {
+            return exp_cands.to_vec();
+        }
+    }
+
+    let unknown_dims: Vec<Dimension> = key
+        .into_iter()
+        .map(|(base, power)| Dimension::new(base, power))
+        .collect();
+    vec![Arc::new(Entity::new("unknown", unknown_dims, None))]
+}
+
+/// Result of reconciling compound dimensions against a [`Registry`].
+#[derive(Debug, Clone)]
+pub struct ReconciledUnit {
+    /// Reconciled unit candidates.
+    pub units: Vec<Arc<Unit>>,
+    /// Reconciled entity candidates.
+    pub entities: Vec<Arc<Entity>>,
+    /// Canonicalized dimensions.
+    pub dimensions: Vec<Dimension>,
+}
+
+/// Reconciles a compound [`Dimension`] list against the [`Registry`] (`get_unit_from_dimensions`).
+pub fn reconcile_unit_from_dimensions(
+    original_dimensions: &[Dimension],
+    registry: &Registry,
+) -> Result<ReconciledUnit, QuantulumError> {
+    let canonical = canonicalize_dimensions(original_dimensions)?;
+    if canonical.is_empty() {
+        let dimless = registry
+            .units
+            .get("dimensionless")
+            .cloned()
+            .unwrap_or_else(|| {
+                Arc::new(Unit::new(
+                    "dimensionless",
+                    Entity::new("dimensionless", vec![], None),
+                ))
+            });
+        let ent = vec![Arc::new(dimless.entity.clone())];
+        return Ok(ReconciledUnit {
+            units: vec![dimless],
+            entities: ent,
+            dimensions: canonical,
+        });
+    }
+
+    // Check derived unit registry first with original key, then canonical key
+    let orig_key = key_from_dimensions(original_dimensions);
+    let canon_key = key_from_dimensions(&canonical);
+    if let Some(existing) = registry
+        .units
+        .lookup_derived(&orig_key)
+        .or_else(|| registry.units.lookup_derived(&canon_key))
+    {
+        let mut u = (**existing).clone();
+        u.original_dimensions = Some(original_dimensions.to_vec());
+        let ent = Arc::new(u.entity.clone());
+        return Ok(ReconciledUnit {
+            units: vec![Arc::new(u)],
+            entities: vec![ent],
+            dimensions: canonical,
+        });
+    }
+
+    // Construct derived unit preserving surface dimensions
+    let entity_candidates = get_entity_candidates_from_dimensions(&canonical, registry);
+    let primary_entity = (*entity_candidates[0]).clone();
+    let name = build_unit_name(original_dimensions);
+    let mut unit = Unit::new(name, primary_entity);
+    unit.dimensions = original_dimensions.to_vec();
+    unit.original_dimensions = Some(original_dimensions.to_vec());
+    unit.lang = registry.lang.clone();
+
+    Ok(ReconciledUnit {
+        units: vec![Arc::new(unit)],
+        entities: entity_candidates,
+        dimensions: canonical,
+    })
+}
+
+/// Extracts [`MeasurementCandidate`]s from `text` using `registry` without contextual
+/// disambiguation (preserving all ambiguous unit and entity candidates).
+pub fn extract_measurements(
+    text: &str,
+    registry: &Registry,
+) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
+    let scanner = UnitScanner::from_registry(&registry.units);
+    extract_measurements_with_scanner(text, registry, &scanner)
+}
+
+/// Extracts [`MeasurementCandidate`]s using a prebuilt [`UnitScanner`].
+pub fn extract_measurements_with_scanner(
+    text: &str,
+    registry: &Registry,
+    scanner: &UnitScanner,
+) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
+    let (cleaned, clean_map) = clean_text(text);
+    let spellouts = extract_spellout_values(&cleaned);
+    let (sub_text, offset_map) = substitute_values(&cleaned, &clean_map, &spellouts);
+    let numeric_hits = extract_numeric_candidates_with_offsets(&sub_text, text, &offset_map);
+
+    let mut results = Vec::new();
+    let mut consumed_until_char = 0usize;
+
+    for hit in numeric_hits {
+        // Prevent unit exponents (e.g. `2` in `5 m^2`) from emitting separate quantities
+        if hit.candidate.span.0 < consumed_until_char {
+            continue;
+        }
+
+        let scanned = scanner.scan_after_number(
+            &sub_text,
+            hit.sub_byte_span.0,
+            hit.sub_byte_span.1,
+            &registry.units,
+        );
+
+        if scanned.prefix.is_none() && scanned.parts.is_empty() {
+            let dimless = registry
+                .units
+                .get("dimensionless")
+                .cloned()
+                .unwrap_or_else(|| {
+                    Arc::new(Unit::new(
+                        "dimensionless",
+                        Entity::new("dimensionless", vec![], None),
+                    ))
+                });
+            let ent = Arc::new(dimless.entity.clone());
+            let dims = dimless.dimensions.clone();
+            results.push(MeasurementCandidate {
+                value: hit.candidate.value,
+                uncertainty: hit.candidate.uncertainty,
+                numeric_span: hit.candidate.span,
+                unit_span: None,
+                span: hit.candidate.span,
+                surface: hit.candidate.surface,
+                unit_candidates: vec![dimless],
+                entity_candidates: vec![ent],
+                dimensions: dims,
+                original_dimensions: None,
+            });
+            consumed_until_char = hit.candidate.span.1;
+            continue;
+        }
+
+        // Extend over trailing spaces in normalized text to recover genitives (e.g. "six weeks'")
+        // that clean_text replaced with "  ", then trim trailing ' ' / '-' from original surface.
+        let mut ext_end_byte = scanned.end_byte;
+        while ext_end_byte < sub_text.len() && sub_text.as_bytes()[ext_end_byte] == b' ' {
+            ext_end_byte += 1;
+        }
+        let mut full_orig_span =
+            offset_map.norm_byte_span_to_orig_char_span((scanned.start_byte, ext_end_byte))?;
+        let mut surface = offset_map.slice_orig(text, full_orig_span)?.to_string();
+        while surface.ends_with([' ', '-']) {
+            surface.pop();
+            full_orig_span.1 = full_orig_span.1.saturating_sub(1);
+        }
+        while surface.starts_with(' ') {
+            surface.remove(0);
+            full_orig_span.0 += 1;
+        }
+
+        // Collect all unit parts (prefix + trailing parts)
+        let mut all_parts = Vec::new();
+        if let Some(p) = &scanned.prefix {
+            all_parts.push(p);
+        }
+        for p in &scanned.parts {
+            all_parts.push(p);
+        }
+
+        // If every part is unambiguous (len == 1), reconcile directly.
+        // If any part is ambiguous (len > 1), preserve all candidate Units!
+        let has_ambiguous_part = all_parts.iter().any(|p| p.candidates.len() > 1);
+        if !has_ambiguous_part && all_parts.len() == 1 {
+            let part = all_parts[0];
+            let base_unit = &part.candidates[0];
+            let orig_dims = vec![Dimension::with_surface(
+                base_unit.name.clone(),
+                part.power,
+                part.unit_surface.clone(),
+            )];
+            let rec = reconcile_unit_from_dimensions(&orig_dims, registry)?;
+            let unit_span = offset_map.norm_byte_span_to_orig_char_span(part.byte_span)?;
+            results.push(MeasurementCandidate {
+                value: hit.candidate.value,
+                uncertainty: hit.candidate.uncertainty,
+                numeric_span: hit.candidate.span,
+                unit_span: Some(unit_span),
+                span: full_orig_span,
+                surface,
+                unit_candidates: rec.units,
+                entity_candidates: rec.entities,
+                dimensions: rec.dimensions,
+                original_dimensions: Some(orig_dims),
+            });
+        } else if !has_ambiguous_part {
+            let orig_dims: Vec<Dimension> = all_parts
+                .iter()
+                .map(|p| {
+                    Dimension::with_surface(
+                        p.candidates[0].name.clone(),
+                        p.power,
+                        p.unit_surface.clone(),
+                    )
+                })
+                .collect();
+            let rec = reconcile_unit_from_dimensions(&orig_dims, registry)?;
+            let u_start = all_parts.first().unwrap().byte_span.0;
+            let u_end = all_parts.last().unwrap().byte_span.1;
+            let unit_span = offset_map.norm_byte_span_to_orig_char_span((u_start, u_end))?;
+            results.push(MeasurementCandidate {
+                value: hit.candidate.value,
+                uncertainty: hit.candidate.uncertainty,
+                numeric_span: hit.candidate.span,
+                unit_span: Some(unit_span),
+                span: full_orig_span,
+                surface,
+                unit_candidates: rec.units,
+                entity_candidates: rec.entities,
+                dimensions: rec.dimensions,
+                original_dimensions: Some(orig_dims),
+            });
+        } else if all_parts.len() == 1 {
+            // Single ambiguous unit token: preserve all candidate Units & Entities
+            let part = all_parts[0];
+            let unit_span = offset_map.norm_byte_span_to_orig_char_span(part.byte_span)?;
+            let entities: Vec<Arc<Entity>> = part
+                .candidates
+                .iter()
+                .map(|u| Arc::new(u.entity.clone()))
+                .collect();
+            let orig_dims = vec![Dimension::with_surface(
+                part.unit_surface.clone(),
+                part.power,
+                part.unit_surface.clone(),
+            )];
+            results.push(MeasurementCandidate {
+                value: hit.candidate.value,
+                uncertainty: hit.candidate.uncertainty,
+                numeric_span: hit.candidate.span,
+                unit_span: Some(unit_span),
+                span: full_orig_span,
+                surface,
+                unit_candidates: part.candidates.clone(),
+                entity_candidates: entities,
+                dimensions: orig_dims.clone(),
+                original_dimensions: Some(orig_dims),
+            });
+        } else {
+            // Compound expression with >= 1 ambiguous part: preserve cartesian/candidate units
+            // using the first-order deterministic combinations (capped for safety)
+            let u_start = all_parts.first().unwrap().byte_span.0;
+            let u_end = all_parts.last().unwrap().byte_span.1;
+            let unit_span = offset_map.norm_byte_span_to_orig_char_span((u_start, u_end))?;
+
+            let mut combos: Vec<Vec<Dimension>> = vec![Vec::new()];
+            for p in &all_parts {
+                let mut next = Vec::new();
+                for prefix_dims in &combos {
+                    for cand in &p.candidates {
+                        if next.len() >= 32 {
+                            break;
+                        }
+                        let mut d = prefix_dims.clone();
+                        d.push(Dimension::with_surface(
+                            cand.name.clone(),
+                            p.power,
+                            p.unit_surface.clone(),
+                        ));
+                        next.push(d);
+                    }
+                }
+                combos = next;
+            }
+
+            let mut all_units = Vec::new();
+            let mut all_entities = Vec::new();
+            for combo in &combos {
+                let rec = reconcile_unit_from_dimensions(combo, registry)?;
+                all_units.extend(rec.units);
+                all_entities.extend(rec.entities);
+            }
+            let first_orig = combos.into_iter().next().unwrap_or_default();
+            let canonical = canonicalize_dimensions(&first_orig)?;
+
+            results.push(MeasurementCandidate {
+                value: hit.candidate.value,
+                uncertainty: hit.candidate.uncertainty,
+                numeric_span: hit.candidate.span,
+                unit_span: Some(unit_span),
+                span: full_orig_span,
+                surface,
+                unit_candidates: all_units,
+                entity_candidates: all_entities,
+                dimensions: canonical,
+                original_dimensions: Some(first_orig),
+            });
+        }
+
+        consumed_until_char = full_orig_span.1;
+    }
+
+    Ok(results)
+}

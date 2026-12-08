@@ -1,0 +1,722 @@
+//! Stage 4 deterministic measurement post-processing, false-positive filtering,
+//! and consecutive range/coordination reconciliation (`en_US`).
+//!
+//! Mirrors `quantulum3._lang.en_US.parser.build_quantity` and
+//! `quantulum3.parser.handle_consecutive_quantities` without embedding restricted datasets.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, LazyLock};
+
+use regex::Regex;
+
+use crate::entity::Entity;
+use crate::error::QuantulumError;
+use crate::measurement::{
+    MeasurementCandidate, extract_measurements_with_scanner, reconcile_unit_from_dimensions,
+};
+use crate::numbers::midpoint_and_halfwidth;
+use crate::registry::Registry;
+use crate::unit::Unit;
+use crate::unit_scanner::UnitScanner;
+
+/// Resource limits for externally supplied [`CommonWords`] word lists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CommonWordsLimits {
+    /// Maximum byte length of the input word list (default: 10 MiB).
+    pub max_bytes: usize,
+    /// Maximum number of non-comment words (default: 500,000).
+    pub max_words: usize,
+}
+
+impl Default for CommonWordsLimits {
+    fn default() -> Self {
+        Self {
+            max_bytes: 10 * 1024 * 1024,
+            max_words: 500_000,
+        }
+    }
+}
+
+/// Optional external common-words dictionary for multi-unit combination pruning.
+///
+/// `quantulum-rs` does not embed `common-words.txt` in the crate; callers may load
+/// an external word list at runtime via [`CommonWords::from_txt`] or [`CommonWords::from_words`].
+#[derive(Debug, Clone, Default)]
+pub struct CommonWords {
+    by_len: HashMap<usize, HashSet<String>>,
+}
+
+impl CommonWords {
+    /// Creates an empty [`CommonWords`] filter (multi-unit common-word pruning disabled).
+    #[must_use]
+    pub fn empty() -> Self {
+        Self::default()
+    }
+
+    /// Builds a [`CommonWords`] filter from an iterator of words.
+    #[must_use]
+    pub fn from_words<'a>(words: impl IntoIterator<Item = &'a str>) -> Self {
+        let mut by_len: HashMap<usize, HashSet<String>> = HashMap::new();
+        for w in words {
+            let trimmed = w.trim().to_lowercase();
+            if !trimmed.is_empty() {
+                by_len
+                    .entry(trimmed.chars().count())
+                    .or_default()
+                    .insert(trimmed);
+            }
+        }
+        Self { by_len }
+    }
+
+    /// Parses a newline-delimited word list using [`CommonWordsLimits::default`].
+    pub fn from_txt(content: &str) -> Result<Self, QuantulumError> {
+        Self::from_txt_with_limits(content, CommonWordsLimits::default())
+    }
+
+    /// Parses a newline-delimited word list (ignoring `#` comment lines) with explicit resource limits.
+    pub fn from_txt_with_limits(
+        content: &str,
+        limits: CommonWordsLimits,
+    ) -> Result<Self, QuantulumError> {
+        if content.len() > limits.max_bytes {
+            return Err(QuantulumError::ResourceLimitExceeded {
+                kind: "common-words bytes",
+                limit: limits.max_bytes,
+                actual: content.len(),
+            });
+        }
+        let mut by_len: HashMap<usize, HashSet<String>> = HashMap::new();
+        let mut count = 0usize;
+        for line in content
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        {
+            count += 1;
+            if count > limits.max_words {
+                return Err(QuantulumError::ResourceLimitExceeded {
+                    kind: "common-words entries",
+                    limit: limits.max_words,
+                    actual: count,
+                });
+            }
+            let lower = line.to_lowercase();
+            by_len
+                .entry(lower.chars().count())
+                .or_default()
+                .insert(lower);
+        }
+        Ok(Self { by_len })
+    }
+
+    /// Returns `true` if `word` (case-insensitive) is present.
+    #[must_use]
+    pub fn contains(&self, word: &str) -> bool {
+        let lower = word.to_lowercase();
+        let len = lower.chars().count();
+        self.by_len.get(&len).is_some_and(|s| s.contains(&lower))
+    }
+
+    /// Returns `true` if no words are loaded.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.by_len.is_empty()
+    }
+}
+
+fn suffix_multiplier(s: &str) -> Option<f64> {
+    match s {
+        "k" | "K" => Some(1e3),
+        "M" => Some(1e6),
+        "B" => Some(1e9),
+        "T" => Some(1e12),
+        _ => None,
+    }
+}
+
+static DECADE_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[1-2]\d\d0s$").expect("DECADE_RE valid"));
+static TIME_NUM_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(?:\d|1[0-2])(\.\d\d)?$").expect("TIME_NUM_RE valid"));
+static ORDINAL_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"1st|2nd|3rd|[04-9]th").expect("ORDINAL_RE valid"));
+static CODE_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\d+[A-Z]+\d+").expect("CODE_RE valid"));
+static A_SECOND_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)\ba second\b").expect("A_SECOND_RE valid"));
+static QUOTE_SPAN_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"["'][^ .,:;?!()*+-].*?["']"#).expect("QUOTE_SPAN_RE valid"));
+static BETWEEN_TAIL_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\bbetween\s+(?:(?:[^\W\d_]+|approx\.|ca\.)\s+){0,2}$")
+        .expect("BETWEEN_TAIL_RE valid")
+});
+
+fn is_dimensionless(m: &MeasurementCandidate) -> bool {
+    m.unit_candidates
+        .first()
+        .is_some_and(|u| u.name == "dimensionless")
+}
+
+fn set_dimensionless(m: &mut MeasurementCandidate, registry: &Registry) {
+    let dimless = registry
+        .units
+        .get("dimensionless")
+        .cloned()
+        .unwrap_or_else(|| {
+            Arc::new(Unit::new(
+                "dimensionless",
+                Entity::new("dimensionless", vec![], None),
+            ))
+        });
+    let ent = Arc::new(dimless.entity.clone());
+    m.dimensions = dimless.dimensions.clone();
+    m.unit_candidates = vec![dimless];
+    m.entity_candidates = vec![ent];
+    m.original_dimensions = None;
+}
+
+/// Lightweight zero-allocation (for ASCII) / single-pass char-to-byte index for original text slicing.
+struct CharIndex<'a> {
+    text: &'a str,
+    char_to_byte: Option<Vec<usize>>,
+}
+
+impl<'a> CharIndex<'a> {
+    fn new(text: &'a str) -> Self {
+        let char_to_byte = if text.is_ascii() {
+            None
+        } else {
+            let mut v: Vec<usize> = text.char_indices().map(|(b, _)| b).collect();
+            v.push(text.len());
+            Some(v)
+        };
+        Self { text, char_to_byte }
+    }
+
+    #[inline]
+    fn char_len(&self) -> usize {
+        match &self.char_to_byte {
+            None => self.text.len(),
+            Some(v) => v.len() - 1,
+        }
+    }
+
+    #[inline]
+    fn char_to_byte_offset(&self, c: usize) -> Option<usize> {
+        match &self.char_to_byte {
+            None => (c <= self.text.len()).then_some(c),
+            Some(v) => v.get(c).copied(),
+        }
+    }
+
+    #[inline]
+    fn slice(&self, char_span: (usize, usize)) -> Result<&'a str, QuantulumError> {
+        let len = self.char_len();
+        let (s, e) = char_span;
+        if s > e || e > len {
+            return Err(QuantulumError::InvalidSpan {
+                start: s,
+                end: e,
+                len,
+                reason: "char span out of bounds",
+            });
+        }
+        let b_s = self.char_to_byte_offset(s).unwrap();
+        let b_e = self.char_to_byte_offset(e).unwrap();
+        Ok(&self.text[b_s..b_e])
+    }
+}
+
+/// Applies Stage 4 `en_US` post-processing rules (`build_quantity` equivalent)
+/// to extracted [`MeasurementCandidate`]s.
+pub fn postprocess_measurements(
+    orig_text: &str,
+    candidates: Vec<MeasurementCandidate>,
+    registry: &Registry,
+    common_words: &CommonWords,
+) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
+    postprocess_measurements_with_index(
+        orig_text,
+        candidates,
+        registry,
+        common_words,
+        &CharIndex::new(orig_text),
+    )
+}
+
+fn postprocess_measurements_with_index(
+    orig_text: &str,
+    candidates: Vec<MeasurementCandidate>,
+    registry: &Registry,
+    common_words: &CommonWords,
+    char_idx: &CharIndex<'_>,
+) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
+    let quote_char_spans: Vec<(usize, usize)> = if QUOTE_SPAN_RE.is_match(orig_text) {
+        let mut out_q = Vec::new();
+        let mut prev_b = 0usize;
+        let mut prev_c = 0usize;
+        for mat in QUOTE_SPAN_RE.find_iter(orig_text) {
+            prev_c += orig_text[prev_b..mat.start()].chars().count();
+            let s_c = prev_c;
+            let len_c = orig_text[mat.start()..mat.end()].chars().count();
+            prev_c += len_c;
+            prev_b = mat.end();
+            out_q.push((s_c, s_c + len_c));
+        }
+        out_q
+    } else {
+        Vec::new()
+    };
+
+    let mut out = Vec::with_capacity(candidates.len());
+
+    for mut m in candidates {
+        let mut dimension_change = false;
+
+        // 1. "absolute " modifier before dimensionless -> kelvin
+        let abs_prefix = "absolute ";
+        let abs_chars = 9usize;
+        if is_dimensionless(&m) && m.span.0 >= abs_chars {
+            if let Ok(before) = char_idx.slice((m.span.0 - abs_chars, m.span.0)) {
+                if before == abs_prefix {
+                    if let Some(kelvin) = registry.units.get("kelvin") {
+                        m.unit_candidates = vec![Arc::clone(kelvin)];
+                        m.entity_candidates = vec![Arc::new(kelvin.entity.clone())];
+                        m.dimensions = kelvin.dimensions.clone();
+                        m.original_dimensions = Some(kelvin.dimensions.clone());
+                        m.span = (m.span.0 - abs_chars, m.span.1);
+                        m.surface = format!("{abs_prefix}{}", m.surface);
+                    }
+                }
+            }
+        }
+
+        // 2. Magnitude suffixes (k, M, B, T) e.g. "$3T", "5k miles"
+        let has_entity_dims = m
+            .entity_candidates
+            .first()
+            .is_some_and(|e| !e.dimensions.is_empty());
+        if has_entity_dims {
+            if let Some(orig_dims) = m.original_dimensions.clone() {
+                let first_is_currency = m
+                    .entity_candidates
+                    .first()
+                    .and_then(|e| e.dimensions.first())
+                    .is_some_and(|d| d.base == "currency");
+
+                if orig_dims.len() > 1 && first_is_currency {
+                    if let Some(surf1) = orig_dims[1].surface.as_deref() {
+                        if let Some(mult) = suffix_multiplier(surf1) {
+                            let scaled = m.value * mult;
+                            if scaled.is_finite() {
+                                m.value = scaled;
+                                if let Some(u) = m.uncertainty {
+                                    m.uncertainty = Some(u * mult);
+                                }
+                                let mut new_dims = Vec::with_capacity(orig_dims.len() - 1);
+                                new_dims.push(orig_dims[0].clone());
+                                new_dims.extend_from_slice(&orig_dims[2..]);
+                                m.original_dimensions = Some(new_dims);
+                                dimension_change = true;
+                            }
+                        }
+                    }
+                } else if !orig_dims.is_empty() {
+                    if let Some(surf0) = orig_dims[0].surface.as_deref() {
+                        if let Some(mult) = suffix_multiplier(surf0) {
+                            let symbolic = orig_dims[1..].iter().all(|d| {
+                                d.surface.as_deref().is_some_and(|s| {
+                                    registry
+                                        .units
+                                        .get(&d.base)
+                                        .is_some_and(|u| u.symbols.iter().any(|sym| sym == s))
+                                })
+                            });
+                            if !symbolic {
+                                let scaled = m.value * mult;
+                                if scaled.is_finite() {
+                                    m.value = scaled;
+                                    if let Some(u) = m.uncertainty {
+                                        m.uncertainty = Some(u * mult);
+                                    }
+                                    m.original_dimensions = Some(orig_dims[1..].to_vec());
+                                    dimension_change = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else if DECADE_RE.is_match(&m.surface) {
+            // 3. Decade filter ("1990s" -> "1990" dimensionless)
+            m.original_dimensions = Some(Vec::new());
+            dimension_change = true;
+            m.surface.pop();
+            m.span.1 = m.span.1.saturating_sub(1);
+            m.unit_span = None;
+        }
+
+        // 4. Time expressions "1am", "5.12 pm" misclassified as length (attometre/picometre)
+        if m.dimensions.len() == 1
+            && m.entity_candidates.iter().all(|e| e.name == "length")
+            && m.original_dimensions
+                .as_ref()
+                .and_then(|d| d.first())
+                .and_then(|d| d.surface.as_deref())
+                .is_some_and(|s| s == "am" || s == "pm")
+        {
+            if let Ok(num_surf) = char_idx.slice(m.numeric_span) {
+                if TIME_NUM_RE.is_match(num_surf.trim()) {
+                    continue;
+                }
+            }
+        }
+
+        // 6. Common-word pruning ("in", "my", "time", and optional CommonWords)
+        loop {
+            let mut pruned = false;
+            let next_char = if m.span.1 < char_idx.char_len() {
+                char_idx
+                    .slice((m.span.1, m.span.1 + 1))
+                    .ok()
+                    .and_then(|s| s.chars().next())
+            } else {
+                None
+            };
+            let followed_by_punct_or_eof =
+                next_char.is_none_or(|c| matches!(c, '.' | ',' | '?' | '!'));
+
+            if let Some(dims) = m.original_dimensions.as_mut() {
+                let is_trailing_in_or_my = !dims.is_empty()
+                    && !m.surface.contains('/')
+                    && !followed_by_punct_or_eof
+                    && ((dims.last().is_some_and(|d| d.base == "inch")
+                        && m.surface.ends_with(" in"))
+                        || (dims.last().is_some_and(|d| d.base == "megayear")
+                            && m.surface.ends_with(" my")));
+                // A1: trailing lowercase " at" (ampere-turn) after an already-matched unit
+                // (e.g. "450 km/h at altitude..."), without suppressing "5 at." or "5 At"
+                let is_trailing_at = dims.len() > 1
+                    && !followed_by_punct_or_eof
+                    && dims.last().is_some_and(|d| d.base == "ampere-turn")
+                    && m.surface.ends_with(" at");
+                if is_trailing_in_or_my || is_trailing_at {
+                    dims.pop();
+                    let new_len = m.surface.len() - 3;
+                    m.surface.truncate(new_len);
+                    m.span.1 -= 3;
+                    dimension_change = true;
+                    pruned = true;
+                } else if !common_words.is_empty() && dims.len() >= 2 {
+                    'cw: for start in 0..dims.len() {
+                        for end in (start + 2..=dims.len()).rev() {
+                            if !dims[start..end].iter().all(|d| d.power == 1) {
+                                continue;
+                            }
+                            let comb: String = dims[start..end]
+                                .iter()
+                                .filter_map(|d| d.surface.as_deref())
+                                .collect();
+                            if comb.is_empty()
+                                || !m.surface.contains(&comb)
+                                || !common_words.contains(&comb)
+                            {
+                                continue;
+                            }
+                            let pat = format!(r"[-\s]{}\b", regex::escape(&comb));
+                            if let Ok(re) = Regex::new(&pat) {
+                                if let Some(mat) = re.find(&m.surface) {
+                                    let cut_chars = m.surface[..mat.start()].chars().count();
+                                    m.surface.truncate(mat.start());
+                                    m.span.1 = m.span.0 + cut_chars;
+                                    dims.truncate(start);
+                                    dimension_change = true;
+                                    pruned = true;
+                                    break 'cw;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if !pruned {
+                break;
+            }
+        }
+
+        // 7. Quote artifact trimming
+        if quote_char_spans
+            .iter()
+            .any(|&(_, q_end)| m.span.0 < q_end && q_end <= m.span.1)
+            && m.surface.ends_with(['"', '\''])
+        {
+            m.surface.pop();
+            m.span.1 = m.span.1.saturating_sub(1);
+            if let Some(dims) = m.original_dimensions.as_mut() {
+                if dims
+                    .last()
+                    .is_some_and(|d| d.surface.as_deref() == Some("\""))
+                {
+                    dims.pop();
+                    dimension_change = true;
+                }
+            }
+        }
+
+        // 8. " time" pruning when compound includes trailing "count"
+        if m.surface.ends_with(" time") {
+            if let Some(dims) = m.original_dimensions.as_mut() {
+                if dims.len() > 1 && dims.last().is_some_and(|d| d.base == "count") {
+                    dims.pop();
+                    let new_len = m.surface.len() - 5;
+                    m.surface.truncate(new_len);
+                    m.span.1 -= 5;
+                    dimension_change = true;
+                }
+            }
+        }
+
+        // 9. Reconcile if dimensions changed
+        if dimension_change {
+            let orig_dims = m.original_dimensions.clone().unwrap_or_default();
+            if orig_dims.is_empty() {
+                set_dimensionless(&mut m, registry);
+                m.unit_span = None;
+            } else {
+                let rec = reconcile_unit_from_dimensions(&orig_dims, registry)?;
+                m.unit_candidates = rec.units;
+                m.entity_candidates = rec.entities;
+                m.dimensions = rec.dimensions;
+            }
+        }
+
+        // A2: Re-check am/pm time filter AFTER preposition pruning (e.g. "5 pm in Chennai")
+        if m.dimensions.len() == 1
+            && m.entity_candidates.iter().all(|e| e.name == "length")
+            && m.original_dimensions
+                .as_ref()
+                .and_then(|d| d.first())
+                .and_then(|d| d.surface.as_deref())
+                .is_some_and(|s| s == "am" || s == "pm")
+        {
+            if let Ok(num_surf) = char_idx.slice(m.numeric_span) {
+                if TIME_NUM_RE.is_match(num_surf.trim()) {
+                    continue;
+                }
+            }
+        }
+
+        // 5. Accounting negative currency: "($99.99)" and "($42.5M)" -> -99.99 / -42.5e6
+        // Placed after Rule 9 so magnitude-suffixed currencies (e.g. "$42.5M") have
+        // already been reconciled back to entity "currency".
+        if m.uncertainty.is_none()
+            && m.entity_candidates.iter().any(|e| e.name == "currency")
+            && m.value >= 0.0
+            && m.span.0 > 0
+            && m.span.1 < char_idx.char_len()
+        {
+            let before = char_idx.slice((m.span.0 - 1, m.span.0))?;
+            let after = char_idx.slice((m.span.1, m.span.1 + 1))?;
+            if before == "(" && after == ")" {
+                m.span = (m.span.0 - 1, m.span.1 + 1);
+                m.surface = format!("({})", m.surface);
+                m.value = -m.value;
+            }
+        }
+
+        // 10. Discard meaningless quantities (cardinals, ordinals, codes, "a second")
+        let lower_surf = m.surface.to_lowercase();
+        if matches!(lower_surf.as_str(), "a" | "an" | "one")
+            || ORDINAL_RE.is_match(&m.surface)
+            || CODE_RE.is_match(&m.surface)
+            || A_SECOND_RE.is_match(&m.surface)
+        {
+            continue;
+        }
+
+        out.push(m);
+    }
+
+    Ok(out)
+}
+
+fn is_ranged(
+    q1: &MeasurementCandidate,
+    q2: &MeasurementCandidate,
+    orig_text: &str,
+    char_idx: &CharIndex<'_>,
+) -> Option<(usize, usize)> {
+    if q1.span.1 > q2.span.0 {
+        return None;
+    }
+    let connective = char_idx.slice((q1.span.1, q2.span.0)).ok()?.trim();
+
+    if connective.eq_ignore_ascii_case("to") {
+        return Some((q1.span.0, q2.span.1));
+    }
+    if connective.eq_ignore_ascii_case("and") {
+        // Bound regex scan to at most 160 chars before q1.span.0 (O(1) instead of O(N)),
+        // leaving 1 char margin before the window so `\bbetween` preserves its word boundary.
+        const BETWEEN_LOOKBACK_CHARS: usize = 160;
+        let win_start_c = q1.span.0.saturating_sub(BETWEEN_LOOKBACK_CHARS);
+        let prefix_slice = char_idx.slice((win_start_c, q1.span.0)).ok()?;
+        let search_offset_b = if win_start_c > 0 {
+            prefix_slice.chars().next().map_or(0, char::len_utf8)
+        } else {
+            0
+        };
+        if let Some(mat) = BETWEEN_TAIL_RE.find(&prefix_slice[search_offset_b..]) {
+            let mat_start_b = search_offset_b + mat.start();
+            let matched = &prefix_slice[mat_start_b..mat_start_b + mat.as_str().len()];
+            // Reject clause-internal "between ... is/are/was/were ..."
+            let lower_m = matched.to_lowercase();
+            if lower_m
+                .split_whitespace()
+                .any(|w| matches!(w, "is" | "are" | "was" | "were"))
+            {
+                return None;
+            }
+            // Reject hyphenated "in-between" / "in‑between" ((?<!\w[-\u2010\u2011]))
+            let before_match = &prefix_slice[..mat_start_b];
+            let mut chars_rev = before_match.chars().rev();
+            if let (Some(c1), Some(c2)) = (chars_rev.next(), chars_rev.next()) {
+                if matches!(c1, '-' | '\u{2010}' | '\u{2011}')
+                    && (c2.is_alphanumeric() || c2 == '_')
+                {
+                    return None;
+                }
+            } else if win_start_c > 0 {
+                let extra_s = win_start_c.saturating_sub(2);
+                if let Ok(full_before) = char_idx.slice((extra_s, win_start_c)) {
+                    let combined = format!("{full_before}{before_match}");
+                    let mut c_rev = combined.chars().rev();
+                    if let (Some(c1), Some(c2)) = (c_rev.next(), c_rev.next()) {
+                        if matches!(c1, '-' | '\u{2010}' | '\u{2011}')
+                            && (c2.is_alphanumeric() || c2 == '_')
+                        {
+                            return None;
+                        }
+                    }
+                }
+            }
+            let start_char = win_start_c + prefix_slice[..mat_start_b].chars().count();
+            let _ = orig_text;
+            return Some((start_char, q2.span.1));
+        }
+    }
+    None
+}
+
+fn is_coordinated(
+    q1: &MeasurementCandidate,
+    q2: &MeasurementCandidate,
+    char_idx: &CharIndex<'_>,
+) -> bool {
+    if q1.span.1 > q2.span.0 {
+        return false;
+    }
+    let Ok(connective) = char_idx.slice((q1.span.1, q2.span.0)) else {
+        return false;
+    };
+    let trimmed = connective.trim();
+    trimmed.eq_ignore_ascii_case("and")
+        || trimmed.eq_ignore_ascii_case("or")
+        || trimmed.eq_ignore_ascii_case("but")
+}
+
+/// Reconciles consecutive ranged (`between X and Y`, `X to Y`) and coordinated
+/// (`X and/or/but Y`) measurements (`handle_consecutive_quantities` equivalent).
+pub fn reconcile_consecutive_quantities(
+    orig_text: &str,
+    quantities: Vec<MeasurementCandidate>,
+) -> Vec<MeasurementCandidate> {
+    if quantities.len() <= 1 {
+        return quantities;
+    }
+    reconcile_consecutive_quantities_with_index(orig_text, quantities, &CharIndex::new(orig_text))
+}
+
+fn reconcile_consecutive_quantities_with_index(
+    _orig_text: &str,
+    quantities: Vec<MeasurementCandidate>,
+    char_idx: &CharIndex<'_>,
+) -> Vec<MeasurementCandidate> {
+    if quantities.len() <= 1 {
+        return quantities;
+    }
+    let mut results = Vec::with_capacity(quantities.len());
+    let mut i = 0usize;
+
+    while i < quantities.len() {
+        if i + 1 < quantities.len() {
+            let q1 = &quantities[i];
+            let q2 = &quantities[i + 1];
+
+            if let Some(range_span) = is_ranged(q1, q2, _orig_text, char_idx) {
+                let same_unit = q1.unit_candidates.first().map(|u| u.name.as_str())
+                    == q2.unit_candidates.first().map(|u| u.name.as_str());
+                if (same_unit || is_dimensionless(q1))
+                    && q1.uncertainty.is_none()
+                    && q2.uncertainty.is_none()
+                    && q1.value != q2.value
+                {
+                    if let Some((value, uncertainty)) = midpoint_and_halfwidth(q1.value, q2.value) {
+                        if let Ok(surface) = char_idx.slice(range_span) {
+                            let mut merged = q1.clone();
+                            merged.value = value;
+                            merged.uncertainty = Some(uncertainty);
+                            merged.unit_candidates = q2.unit_candidates.clone();
+                            merged.entity_candidates = q2.entity_candidates.clone();
+                            merged.dimensions = q2.dimensions.clone();
+                            merged.original_dimensions = q2.original_dimensions.clone();
+                            merged.span = range_span;
+                            merged.unit_span = q2.unit_span;
+                            merged.surface = surface.to_string();
+                            results.push(merged);
+                            i += 2;
+                            continue;
+                        }
+                    }
+                }
+            } else if is_coordinated(q1, q2, char_idx) && is_dimensionless(q1) {
+                let mut updated = q1.clone();
+                updated.unit_candidates = q2.unit_candidates.clone();
+                updated.entity_candidates = q2.entity_candidates.clone();
+                updated.dimensions = q2.dimensions.clone();
+                updated.original_dimensions = q2.original_dimensions.clone();
+                results.push(updated);
+                i += 1;
+                continue;
+            }
+        }
+        results.push(quantities[i].clone());
+        i += 1;
+    }
+
+    results
+}
+
+/// Full Stage 4 deterministic extraction pipeline (normalization -> numeric extraction ->
+/// unit scanning -> dimensional reconciliation -> post-processing -> consecutive reconciliation).
+///
+/// Preserves ambiguous unit and entity candidates for Stage 5 contextual disambiguation.
+pub fn parse_candidates(
+    text: &str,
+    registry: &Registry,
+    scanner: &UnitScanner,
+    common_words: Option<&CommonWords>,
+) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
+    let raw = extract_measurements_with_scanner(text, registry, scanner)?;
+    if raw.is_empty() {
+        return Ok(Vec::new());
+    }
+    let empty_cw = CommonWords::empty();
+    let cw = common_words.unwrap_or(&empty_cw);
+    let char_idx = CharIndex::new(text);
+    let post = postprocess_measurements_with_index(text, raw, registry, cw, &char_idx)?;
+    Ok(reconcile_consecutive_quantities_with_index(
+        text, post, &char_idx,
+    ))
+}

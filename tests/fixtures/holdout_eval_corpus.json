@@ -1,0 +1,2047 @@
+{
+  "description": "Stage 7 independently authored frozen unseen holdout evaluation corpus.",
+  "cases": [
+    {
+      "id": 0,
+      "domain": "physics",
+      "category": "positive",
+      "text": "An argon-ion laser emits continuous-wave radiation at 488 nm while drawing 12.4 A from the power supply.",
+      "expected": [
+        {
+          "value": 488.0,
+          "surface": "488 nm",
+          "span": [
+            54,
+            60
+          ],
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ]
+        },
+        {
+          "value": 12.4,
+          "surface": "12.4 A",
+          "span": [
+            75,
+            81
+          ],
+          "unit": [
+            "ampere"
+          ],
+          "entity": [
+            "current"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "domain": "chemistry",
+      "category": "positive",
+      "text": "Dissolve 4.75 g of sodium chloride into 250 ml of deionized water at 298.15 K.",
+      "expected": [
+        {
+          "value": 4.75,
+          "surface": "4.75 g",
+          "span": [
+            9,
+            15
+          ],
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ]
+        },
+        {
+          "value": 250.0,
+          "surface": "250 ml",
+          "span": [
+            40,
+            46
+          ],
+          "unit": [
+            "millilitre",
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ]
+        },
+        {
+          "value": 298.15,
+          "surface": "298.15 K",
+          "span": [
+            69,
+            77
+          ],
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "domain": "astronomy",
+      "category": "positive",
+      "text": "The exoplanet orbits roughly 1.48e11 m from its host star every 365.25 days.",
+      "expected": [
+        {
+          "value": 148000000000.0,
+          "surface": "1.48e11 m",
+          "span": [
+            29,
+            38
+          ],
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ]
+        },
+        {
+          "value": 365.25,
+          "surface": "365.25 days",
+          "span": [
+            64,
+            75
+          ],
+          "unit": [
+            "day"
+          ],
+          "entity": [
+            "time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "domain": "optics",
+      "category": "positive",
+      "text": "Coating reflectance exceeded 99.4% across a 632.8 nm optical cavity.",
+      "expected": [
+        {
+          "value": 99.4,
+          "surface": "99.4%",
+          "span": [
+            29,
+            34
+          ],
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ]
+        },
+        {
+          "value": 632.8,
+          "surface": "632.8 nm",
+          "span": [
+            44,
+            52
+          ],
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "domain": "acoustics",
+      "category": "positive",
+      "text": "Background studio noise measured 28 dB near the 1.2 kHz calibration tone.",
+      "expected": [
+        {
+          "value": 28.0,
+          "surface": "28 dB",
+          "span": [
+            33,
+            38
+          ],
+          "unit": [
+            "decibel"
+          ],
+          "entity": [
+            "sound level"
+          ]
+        },
+        {
+          "value": 1.2,
+          "surface": "1.2 kHz",
+          "span": [
+            48,
+            55
+          ],
+          "unit": [
+            "kilohertz"
+          ],
+          "entity": [
+            "frequency"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "domain": "biology",
+      "category": "positive",
+      "text": "Incubate cultures at 37.5 °C for 48 hours under 5% carbon dioxide.",
+      "expected": [
+        {
+          "value": 37.5,
+          "surface": "37.5 °C",
+          "span": [
+            21,
+            28
+          ],
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        },
+        {
+          "value": 48.0,
+          "surface": "48 hours",
+          "span": [
+            33,
+            41
+          ],
+          "unit": [
+            "hour"
+          ],
+          "entity": [
+            "time"
+          ]
+        },
+        {
+          "value": 5.0,
+          "surface": "5%",
+          "span": [
+            48,
+            50
+          ],
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "domain": "geology",
+      "category": "positive",
+      "text": "Core samples exhibited a bulk density of 2.65 g/cm³ at 4.2 km depth.",
+      "expected": [
+        {
+          "value": 2.65,
+          "surface": "2.65 g/cm³",
+          "span": [
+            41,
+            51
+          ],
+          "unit": [
+            "gram per cubic centimetre"
+          ],
+          "entity": [
+            "density"
+          ]
+        },
+        {
+          "value": 4.2,
+          "surface": "4.2 km",
+          "span": [
+            55,
+            61
+          ],
+          "unit": [
+            "kilometre"
+          ],
+          "entity": [
+            "length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "domain": "nuclear",
+      "category": "positive",
+      "text": "The detector recorded 14.6 MeV neutrons inside a 1.8 T solenoid.",
+      "expected": [
+        {
+          "value": 14.6,
+          "surface": "14.6 MeV",
+          "span": [
+            22,
+            30
+          ],
+          "unit": [
+            "megaelectronvolt"
+          ],
+          "entity": [
+            "energy"
+          ]
+        },
+        {
+          "value": 1.8,
+          "surface": "1.8 T",
+          "span": [
+            49,
+            54
+          ],
+          "unit": [
+            "tesla"
+          ],
+          "entity": [
+            "flux density",
+            "magnetic field"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "domain": "thermodynamics",
+      "category": "positive",
+      "text": "Specific heat capacity rose to 4.184 J/g before boiling at 100 °C.",
+      "expected": [
+        {
+          "value": 4.184,
+          "surface": "4.184 J/g",
+          "span": [
+            31,
+            40
+          ],
+          "unit": [
+            "joule per gram"
+          ],
+          "entity": [
+            "specific energy",
+            "unknown"
+          ]
+        },
+        {
+          "value": 100.0,
+          "surface": "100 °C",
+          "span": [
+            59,
+            65
+          ],
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "domain": "materials",
+      "category": "positive",
+      "text": "Tensile stress peaked at 420 MPa over a 25 mm gauge length.",
+      "expected": [
+        {
+          "value": 420.0,
+          "surface": "420 MPa",
+          "span": [
+            25,
+            32
+          ],
+          "unit": [
+            "megapascal"
+          ],
+          "entity": [
+            "pressure"
+          ]
+        },
+        {
+          "value": 25.0,
+          "surface": "25 mm",
+          "span": [
+            40,
+            45
+          ],
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "domain": "electronics",
+      "category": "positive",
+      "text": "Replace the blown fuse with a 10 µF capacitor rated at 50 V.",
+      "expected": [
+        {
+          "value": 10.0,
+          "surface": "10 µF",
+          "span": [
+            30,
+            35
+          ],
+          "unit": [
+            "microfarad"
+          ],
+          "entity": [
+            "capacitance"
+          ]
+        },
+        {
+          "value": 50.0,
+          "surface": "50 V",
+          "span": [
+            55,
+            59
+          ],
+          "unit": [
+            "volt"
+          ],
+          "entity": [
+            "electric potential"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "domain": "electronics",
+      "category": "positive",
+      "text": "Bias resistors of 4.7 kΩ limit standby current below 350 µA.",
+      "expected": [
+        {
+          "value": 4.7,
+          "surface": "4.7 kΩ",
+          "span": [
+            18,
+            24
+          ],
+          "unit": [
+            "kiloohm"
+          ],
+          "entity": [
+            "electrical resistance"
+          ]
+        },
+        {
+          "value": 350.0,
+          "surface": "350 µA",
+          "span": [
+            53,
+            59
+          ],
+          "unit": [
+            "microampere"
+          ],
+          "entity": [
+            "current"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "domain": "power_grid",
+      "category": "positive",
+      "text": "Substation transformers delivered 18.5 MW and logged 142 MWh over eight hours.",
+      "expected": [
+        {
+          "value": 18.5,
+          "surface": "18.5 MW",
+          "span": [
+            34,
+            41
+          ],
+          "unit": [
+            "megawatt"
+          ],
+          "entity": [
+            "power"
+          ]
+        },
+        {
+          "value": 142.0,
+          "surface": "142 MWh",
+          "span": [
+            53,
+            60
+          ],
+          "unit": [
+            "megawatt hour"
+          ],
+          "entity": [
+            "energy"
+          ]
+        },
+        {
+          "value": 8.0,
+          "surface": "eight hours",
+          "span": [
+            66,
+            77
+          ],
+          "unit": [
+            "hour"
+          ],
+          "entity": [
+            "time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "domain": "mechanical",
+      "category": "positive",
+      "text": "Tighten cylinder head bolts to 85 N·m at 20 °C ambient.",
+      "expected": [
+        {
+          "value": 85.0,
+          "surface": "85 N·m",
+          "span": [
+            31,
+            37
+          ],
+          "unit": [
+            "newton metre"
+          ],
+          "entity": [
+            "torque"
+          ]
+        },
+        {
+          "value": 20.0,
+          "surface": "20 °C",
+          "span": [
+            41,
+            46
+          ],
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "domain": "aerodynamics",
+      "category": "positive",
+      "text": "Wind tunnel airspeed held steady at 92 m/s while drag reached 1.35 kN.",
+      "expected": [
+        {
+          "value": 92.0,
+          "surface": "92 m/s",
+          "span": [
+            36,
+            42
+          ],
+          "unit": [
+            "metre per second"
+          ],
+          "entity": [
+            "speed"
+          ]
+        },
+        {
+          "value": 1.35,
+          "surface": "1.35 kN",
+          "span": [
+            62,
+            69
+          ],
+          "unit": [
+            "kilonewton"
+          ],
+          "entity": [
+            "force"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "domain": "hydraulics",
+      "category": "positive",
+      "text": "Coolant circulates at 18.5 L/min through manifolds rated to 16 bar.",
+      "expected": [
+        {
+          "value": 18.5,
+          "surface": "18.5 L/min",
+          "span": [
+            22,
+            32
+          ],
+          "unit": [
+            "litre per minute",
+            "standard litre per minute"
+          ],
+          "entity": [
+            "volumetric flow"
+          ]
+        },
+        {
+          "value": 16.0,
+          "surface": "16 bar",
+          "span": [
+            60,
+            66
+          ],
+          "unit": [
+            "bar"
+          ],
+          "entity": [
+            "pressure"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "domain": "rf",
+      "category": "positive",
+      "text": "An antenna tuned to 2.45 GHz radiates 150 mW across the bench.",
+      "expected": [
+        {
+          "value": 2.45,
+          "surface": "2.45 GHz",
+          "span": [
+            20,
+            28
+          ],
+          "unit": [
+            "gigahertz"
+          ],
+          "entity": [
+            "frequency"
+          ]
+        },
+        {
+          "value": 150.0,
+          "surface": "150 mW",
+          "span": [
+            38,
+            44
+          ],
+          "unit": [
+            "milliwatt"
+          ],
+          "entity": [
+            "power"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "domain": "computing",
+      "category": "positive",
+      "text": "Sustained sequential writes averaged 3.4 GB/s across the 2 TB array.",
+      "expected": [
+        {
+          "value": 3.4,
+          "surface": "3.4 GB/s",
+          "span": [
+            37,
+            45
+          ],
+          "unit": [
+            "gigabyte per second"
+          ],
+          "entity": [
+            "data transfer rate"
+          ]
+        },
+        {
+          "value": 2.0,
+          "surface": "2 TB",
+          "span": [
+            57,
+            61
+          ],
+          "unit": [
+            "terabyte"
+          ],
+          "entity": [
+            "data storage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "domain": "lighting",
+      "category": "positive",
+      "text": "LED fixtures emitted 1,800 lm while consuming 18 W.",
+      "expected": [
+        {
+          "value": 1800.0,
+          "surface": "1,800 lm",
+          "span": [
+            21,
+            29
+          ],
+          "unit": [
+            "lumen"
+          ],
+          "entity": [
+            "luminous flux"
+          ]
+        },
+        {
+          "value": 18.0,
+          "surface": "18 W",
+          "span": [
+            46,
+            50
+          ],
+          "unit": [
+            "watt"
+          ],
+          "entity": [
+            "power"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "domain": "vibration",
+      "category": "positive",
+      "text": "Frame acceleration stayed between 0.2 g and 0.4 g during spin-up.",
+      "expected": [
+        {
+          "value": 0.3,
+          "surface": "0.2 g and 0.4 g",
+          "span": [
+            34,
+            49
+          ],
+          "unit": [
+            "gram",
+            "standard gravity"
+          ],
+          "entity": [
+            "mass",
+            "acceleration"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Ultrabook chassis measures 31.2 cm by 21.8 cm and weighs 1.18 kg.",
+      "expected": [
+        {
+          "value": 31.2,
+          "surface": "31.2 cm",
+          "span": [
+            27,
+            34
+          ],
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ]
+        },
+        {
+          "value": 21.8,
+          "surface": "21.8 cm",
+          "span": [
+            38,
+            45
+          ],
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ]
+        },
+        {
+          "value": 1.18,
+          "surface": "1.18 kg",
+          "span": [
+            57,
+            64
+          ],
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Portable power station provides 512 Wh output at under 6.8 kg.",
+      "expected": [
+        {
+          "value": 512.0,
+          "surface": "512 Wh",
+          "span": [
+            32,
+            38
+          ],
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ]
+        },
+        {
+          "value": 6.8,
+          "surface": "6.8 kg",
+          "span": [
+            55,
+            61
+          ],
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Monitor bezel clearance requires 27.0 inches diagonally and 144 Hz refresh.",
+      "expected": [
+        {
+          "value": 27.0,
+          "surface": "27.0 inches",
+          "span": [
+            33,
+            44
+          ],
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ]
+        },
+        {
+          "value": 144.0,
+          "surface": "144 Hz",
+          "span": [
+            60,
+            66
+          ],
+          "unit": [
+            "hertz"
+          ],
+          "entity": [
+            "frequency"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Insulated tumbler holds 32 oz and fits cupholders 8.9 cm wide.",
+      "expected": [
+        {
+          "value": 32.0,
+          "surface": "32 oz",
+          "span": [
+            24,
+            29
+          ],
+          "unit": [
+            "ounce"
+          ],
+          "entity": [
+            "mass"
+          ]
+        },
+        {
+          "value": 8.9,
+          "surface": "8.9 cm",
+          "span": [
+            50,
+            56
+          ],
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "domain": "culinary",
+      "category": "positive",
+      "text": "Simmer 750 ml broth with 15 g sea salt for forty-five minutes.",
+      "expected": [
+        {
+          "value": 750.0,
+          "surface": "750 ml",
+          "span": [
+            7,
+            13
+          ],
+          "unit": [
+            "millilitre",
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ]
+        },
+        {
+          "value": 15.0,
+          "surface": "15 g",
+          "span": [
+            25,
+            29
+          ],
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ]
+        },
+        {
+          "value": 45.0,
+          "surface": "forty-five minutes",
+          "span": [
+            43,
+            61
+          ],
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "domain": "culinary",
+      "category": "positive",
+      "text": "Preheat the convection oven to 425 F and bake for 22 minutes.",
+      "expected": [
+        {
+          "value": 425.0,
+          "surface": "425 F",
+          "span": [
+            31,
+            36
+          ],
+          "unit": [
+            "degree fahrenheit"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        },
+        {
+          "value": 22.0,
+          "surface": "22 minutes",
+          "span": [
+            50,
+            60
+          ],
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "domain": "logistics",
+      "category": "positive",
+      "text": "Freight pallet totals 480 lb across 1.92 m² floor footprint.",
+      "expected": [
+        {
+          "value": 480.0,
+          "surface": "480 lb",
+          "span": [
+            22,
+            28
+          ],
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ]
+        },
+        {
+          "value": 1.92,
+          "surface": "1.92 m²",
+          "span": [
+            36,
+            43
+          ],
+          "unit": [
+            "square metre"
+          ],
+          "entity": [
+            "area"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "domain": "logistics",
+      "category": "positive",
+      "text": "Diesel locomotive pulled 2,400 tons over 185 miles in four hours.",
+      "expected": [
+        {
+          "value": 2400.0,
+          "surface": "2,400 tons",
+          "span": [
+            25,
+            35
+          ],
+          "unit": [
+            "ton"
+          ],
+          "entity": [
+            "mass"
+          ]
+        },
+        {
+          "value": 185.0,
+          "surface": "185 miles",
+          "span": [
+            41,
+            50
+          ],
+          "unit": [
+            "mile"
+          ],
+          "entity": [
+            "length"
+          ]
+        },
+        {
+          "value": 4.0,
+          "surface": "four hours",
+          "span": [
+            54,
+            64
+          ],
+          "unit": [
+            "hour"
+          ],
+          "entity": [
+            "time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "domain": "medical",
+      "category": "positive",
+      "text": "Administer 250 mg amoxicillin every 8 hours if fever exceeds 38.5 °C.",
+      "expected": [
+        {
+          "value": 250.0,
+          "surface": "250 mg",
+          "span": [
+            11,
+            17
+          ],
+          "unit": [
+            "milligram"
+          ],
+          "entity": [
+            "mass"
+          ]
+        },
+        {
+          "value": 8.0,
+          "surface": "8 hours",
+          "span": [
+            36,
+            43
+          ],
+          "unit": [
+            "hour"
+          ],
+          "entity": [
+            "time"
+          ]
+        },
+        {
+          "value": 38.5,
+          "surface": "38.5 °C",
+          "span": [
+            61,
+            68
+          ],
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "domain": "medical",
+      "category": "positive",
+      "text": "Saline bag infused 1.5 L over 6 hours with systolic pressure near 120 mmHg.",
+      "expected": [
+        {
+          "value": 1.5,
+          "surface": "1.5 L",
+          "span": [
+            19,
+            24
+          ],
+          "unit": [
+            "litre"
+          ],
+          "entity": [
+            "volume"
+          ]
+        },
+        {
+          "value": 6.0,
+          "surface": "6 hours",
+          "span": [
+            30,
+            37
+          ],
+          "unit": [
+            "hour"
+          ],
+          "entity": [
+            "time"
+          ]
+        },
+        {
+          "value": 120.0,
+          "surface": "120 mmHg",
+          "span": [
+            66,
+            74
+          ],
+          "unit": [
+            "millimetre of mercury"
+          ],
+          "entity": [
+            "pressure"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "domain": "financial",
+      "category": "positive",
+      "text": "Operating profit climbed to $1.85B while restructuring cost ($42.5M).",
+      "expected": [
+        {
+          "value": 1850000000.0,
+          "surface": "$1.85B",
+          "span": [
+            28,
+            34
+          ],
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ]
+        },
+        {
+          "value": -42500000.0,
+          "surface": "($42.5M)",
+          "span": [
+            60,
+            68
+          ],
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "domain": "financial",
+      "category": "positive",
+      "text": "European subsidiary remitted €315K after 19% withholding.",
+      "expected": [
+        {
+          "value": 315000.0,
+          "surface": "€315K",
+          "span": [
+            29,
+            34
+          ],
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ]
+        },
+        {
+          "value": 19.0,
+          "surface": "19%",
+          "span": [
+            41,
+            44
+          ],
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "domain": "financial",
+      "category": "positive",
+      "text": "Auditors recorded a (£8,450) variance against £125,000 capital expenditure.",
+      "expected": [
+        {
+          "value": -8450.0,
+          "surface": "(£8,450)",
+          "span": [
+            20,
+            28
+          ],
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ]
+        },
+        {
+          "value": 125000.0,
+          "surface": "£125,000",
+          "span": [
+            46,
+            54
+          ],
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "domain": "financial",
+      "category": "positive",
+      "text": "Mortgage APR declined to 5.625% on a $450K loan.",
+      "expected": [
+        {
+          "value": 5.625,
+          "surface": "5.625%",
+          "span": [
+            25,
+            31
+          ],
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ]
+        },
+        {
+          "value": 450000.0,
+          "surface": "$450K",
+          "span": [
+            37,
+            42
+          ],
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "domain": "financial",
+      "category": "positive",
+      "text": "Shipping surcharge added €14.90 per parcel weighing 2.2 kg.",
+      "expected": [
+        {
+          "value": 14.9,
+          "surface": "€14.90",
+          "span": [
+            25,
+            31
+          ],
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ]
+        },
+        {
+          "value": 2.2,
+          "surface": "2.2 kg",
+          "span": [
+            52,
+            58
+          ],
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "domain": "ranges",
+      "category": "positive",
+      "text": "Tolerance remained 12.5 +/- 0.25 mm across the machined batch.",
+      "expected": [
+        {
+          "value": 12.5,
+          "surface": "12.5 +/- 0.25 mm",
+          "span": [
+            19,
+            35
+          ],
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "domain": "ranges",
+      "category": "positive",
+      "text": "Operating altitude spanned between 1,200 and 1,800 m above sea level.",
+      "expected": [
+        {
+          "value": 1500.0,
+          "surface": "1,200 and 1,800 m",
+          "span": [
+            35,
+            52
+          ],
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "domain": "ranges",
+      "category": "positive",
+      "text": "Nighttime temperatures dropped from -8 to -2 °C before dawn.",
+      "expected": [
+        {
+          "value": -5.0,
+          "surface": "-8 to -2 °C",
+          "span": [
+            36,
+            47
+          ],
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "domain": "spellout",
+      "category": "positive",
+      "text": "Mix two and one-half cups flour with one-quarter teaspoon salt.",
+      "expected": [
+        {
+          "value": 2.5,
+          "surface": "two and one-half cups",
+          "span": [
+            4,
+            25
+          ],
+          "unit": [
+            "cup"
+          ],
+          "entity": [
+            "volume"
+          ]
+        },
+        {
+          "value": 0.25,
+          "surface": "one-quarter teaspoon",
+          "span": [
+            37,
+            57
+          ],
+          "unit": [
+            "teaspoon"
+          ],
+          "entity": [
+            "volume"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "domain": "spellout",
+      "category": "positive",
+      "text": "Contractors laid three hundred fifty metres of fiber optic conduit.",
+      "expected": [
+        {
+          "value": 350.0,
+          "surface": "three hundred fifty metres",
+          "span": [
+            17,
+            43
+          ],
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Cruising speed hit 480 km/h at altitude before descending.",
+      "expected": [
+        {
+          "value": 480.0,
+          "surface": "480 km/h",
+          "span": [
+            19,
+            27
+          ],
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Motor draws 17.0 A at startup under locked-rotor conditions.",
+      "expected": [
+        {
+          "value": 17.0,
+          "surface": "17.0 A",
+          "span": [
+            12,
+            18
+          ],
+          "unit": [
+            "ampere"
+          ],
+          "entity": [
+            "current"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "The primary winding produces 120 at.",
+      "expected": [
+        {
+          "value": 120.0,
+          "surface": "120 at",
+          "span": [
+            29,
+            35
+          ],
+          "unit": [
+            "ampere-turn"
+          ],
+          "entity": [
+            "magnetomotive force"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Apply 45 At magnetomotive force across the air gap.",
+      "expected": [
+        {
+          "value": 45.0,
+          "surface": "45 At",
+          "span": [
+            6,
+            11
+          ],
+          "unit": [
+            "ampere-turn"
+          ],
+          "entity": [
+            "magnetomotive force"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Electrolytic capacitor bank rated at 2.5 F failed endurance testing.",
+      "expected": [
+        {
+          "value": 2.5,
+          "surface": "2.5 F",
+          "span": [
+            37,
+            42
+          ],
+          "unit": [
+            "farad"
+          ],
+          "entity": [
+            "capacitance"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Measured capacitance across pins A and B equaled 0.47 F.",
+      "expected": [
+        {
+          "value": 0.47,
+          "surface": "0.47 F",
+          "span": [
+            49,
+            55
+          ],
+          "unit": [
+            "farad"
+          ],
+          "entity": [
+            "capacitance"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Outside air temperature climbed to 98 F by noon.",
+      "expected": [
+        {
+          "value": 98.0,
+          "surface": "98 F",
+          "span": [
+            35,
+            39
+          ],
+          "unit": [
+            "degree fahrenheit"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Preheated kiln temperature settled near 350 F.",
+      "expected": [
+        {
+          "value": 350.0,
+          "surface": "350 F",
+          "span": [
+            40,
+            45
+          ],
+          "unit": [
+            "degree fahrenheit"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Baggage scale showed the crate weighs 44 pounds.",
+      "expected": [
+        {
+          "value": 44.0,
+          "surface": "44 pounds",
+          "span": [
+            38,
+            47
+          ],
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Admission ticket costs 44 pounds at the gate.",
+      "expected": [
+        {
+          "value": 44.0,
+          "surface": "44 pounds",
+          "span": [
+            23,
+            32
+          ],
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Static electric charge stored on the plate reached 3.2 C.",
+      "expected": [
+        {
+          "value": 3.2,
+          "surface": "3.2 C",
+          "span": [
+            51,
+            56
+          ],
+          "unit": [
+            "coulomb"
+          ],
+          "entity": [
+            "charge"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Room temperature stayed around 21 C throughout winter.",
+      "expected": [
+        {
+          "value": 21.0,
+          "surface": "21 C",
+          "span": [
+            31,
+            35
+          ],
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Adjust azimuth bearing by 15 degrees clockwise.",
+      "expected": [
+        {
+          "value": 15.0,
+          "surface": "15 degrees",
+          "span": [
+            26,
+            36
+          ],
+          "unit": [
+            "degree angle"
+          ],
+          "entity": [
+            "angle"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Shipping container gross cargo equals 12 tons.",
+      "expected": [
+        {
+          "value": 12.0,
+          "surface": "12 tons",
+          "span": [
+            38,
+            45
+          ],
+          "unit": [
+            "ton"
+          ],
+          "entity": [
+            "mass"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Patrol vessel maintained 24 kt cruising speed in calm seas.",
+      "expected": [
+        {
+          "value": 24.0,
+          "surface": "24 kt",
+          "span": [
+            25,
+            30
+          ],
+          "unit": [
+            "knot",
+            "kiloton"
+          ],
+          "entity": [
+            "speed",
+            "energy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 55,
+      "domain": "unicode",
+      "category": "positive",
+      "text": "α-quartz wafer width measured 100 µm at ΔT = 5.0 °C (Москва).",
+      "expected": [
+        {
+          "value": 100.0,
+          "surface": "100 µm",
+          "span": [
+            30,
+            36
+          ],
+          "unit": [
+            "micrometre"
+          ],
+          "entity": [
+            "length"
+          ]
+        },
+        {
+          "value": 5.0,
+          "surface": "5.0 °C",
+          "span": [
+            45,
+            51
+          ],
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 56,
+      "domain": "unicode",
+      "category": "positive",
+      "text": "Force density reached 5.5×10⁻³ N/mm² across the ceramic joint.",
+      "expected": [
+        {
+          "value": 0.0055,
+          "surface": "5.5×10⁻³ N/mm²",
+          "span": [
+            22,
+            36
+          ],
+          "unit": [
+            "newton per square millimetre",
+            "megapascal"
+          ],
+          "entity": [
+            "pressure"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 57,
+      "domain": "unicode",
+      "category": "positive",
+      "text": "Resistance drifted by 2⁴ Ω during the Japanese (日本語) thermal cycle.",
+      "expected": [
+        {
+          "value": 16.0,
+          "surface": "2⁴ Ω",
+          "span": [
+            22,
+            26
+          ],
+          "unit": [
+            "ohm"
+          ],
+          "entity": [
+            "electrical resistance"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 58,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Team standup convenes at 5 pm in Chennai every Tuesday.",
+      "expected": []
+    },
+    {
+      "id": 59,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Maintenance window opens at 6 am sharp.",
+      "expected": []
+    },
+    {
+      "id": 60,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Inspect Junction Box 42A12 along Corridor North.",
+      "expected": []
+    },
+    {
+      "id": 61,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Install bootloader firmware v3.4.2 before rebooting.",
+      "expected": []
+    },
+    {
+      "id": 62,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Our relay squad placed 3rd in the regional finals.",
+      "expected": []
+    },
+    {
+      "id": 63,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Configure X.509 certificates for TLS handshakes.",
+      "expected": []
+    },
+    {
+      "id": 64,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Verify SHA-256 digests against the release manifest.",
+      "expected": []
+    },
+    {
+      "id": 65,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Switch codec output to FLAC instead of MP3.",
+      "expected": []
+    },
+    {
+      "id": 66,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Neither temperature nor pressure changed during observation.",
+      "expected": []
+    },
+    {
+      "id": 67,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Upgrade PCIe lanes before enabling IPv6 routing.",
+      "expected": []
+    },
+    {
+      "id": 68,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Clinical notes mention SARS-CoV-2 antibodies without titers.",
+      "expected": []
+    },
+    {
+      "id": 69,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Reserve Conference Room 7B9 prior to noon.",
+      "expected": []
+    },
+    {
+      "id": 70,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Archive PDF/A documents using UTF-8 metadata.",
+      "expected": []
+    },
+    {
+      "id": 71,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Flight boarding closes at 11 pm local time.",
+      "expected": []
+    },
+    {
+      "id": 72,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Select the 2nd revision from the archived drawer.",
+      "expected": []
+    },
+    {
+      "id": 73,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Deploy kernel x86_64 patches during off-peak hours.",
+      "expected": []
+    },
+    {
+      "id": 74,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Review OAuth2 scopes for headless client tokens.",
+      "expected": []
+    },
+    {
+      "id": 75,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Serial tag RX-90Q identifies the backup chassis.",
+      "expected": []
+    },
+    {
+      "id": 76,
+      "domain": "negative",
+      "category": "negative",
+      "text": "All calibration benchmarks completed cleanly without drift.",
+      "expected": []
+    },
+    {
+      "id": 77,
+      "domain": "negative",
+      "category": "negative",
+      "text": "Enable DNSSEC validation across secondary resolvers.",
+      "expected": []
+    }
+  ]
+}

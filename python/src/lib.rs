@@ -1,0 +1,1058 @@
+//! Python bindings (`quantulum_rs._native`) for `quantulum-rs` using PyO3 (`abi3-py310`).
+
+#![forbid(unsafe_code)]
+
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
+use std::sync::Arc;
+
+use pyo3::exceptions::{PyMemoryError, PyRuntimeError, PyTypeError, PyValueError};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyList, PyTuple};
+use quantulum_rs::{
+    CommonWords, CommonWordsLimits as RustCommonWordsLimits, ContextDataset,
+    ContextDatasetLimits as RustContextDatasetLimits, Dimension as RustDimension,
+    Entity as RustEntity, Quantity as RustQuantity, QuantulumError, QuantulumParser as RustParser,
+    RegistryBuilder, RegistryLimits as RustRegistryLimits, Unit as RustUnit,
+};
+
+const MAX_BATCH_TEXTS: usize = 1_000_000;
+
+fn map_quantulum_err(err: QuantulumError) -> PyErr {
+    match err {
+        QuantulumError::ResourceLimitExceeded { .. } => PyMemoryError::new_err(err.to_string()),
+        QuantulumError::RegistryInit(_) => PyRuntimeError::new_err(err.to_string()),
+        _ => PyValueError::new_err(err.to_string()),
+    }
+}
+
+fn json_val_to_py<'py>(py: Python<'py>, val: &serde_json::Value) -> PyResult<Bound<'py, PyAny>> {
+    match val {
+        serde_json::Value::Null => Ok(py.None().into_bound(py)),
+        serde_json::Value::Bool(b) => Ok(b.into_pyobject(py)?.to_owned().into_any()),
+        serde_json::Value::Number(n) => {
+            if let Some(i) = n.as_i64() {
+                Ok(i.into_pyobject(py)?.into_any())
+            } else if let Some(u) = n.as_u64() {
+                Ok(u.into_pyobject(py)?.into_any())
+            } else if let Some(f) = n.as_f64() {
+                Ok(f.into_pyobject(py)?.into_any())
+            } else {
+                Err(PyValueError::new_err("unsupported JSON number"))
+            }
+        }
+        serde_json::Value::String(s) => Ok(s.into_pyobject(py)?.into_any()),
+        serde_json::Value::Array(arr) => {
+            let list = PyList::empty(py);
+            for item in arr {
+                list.append(json_val_to_py(py, item)?)?;
+            }
+            Ok(list.into_any())
+        }
+        serde_json::Value::Object(map) => {
+            let dict = PyDict::new(py);
+            for (k, v) in map {
+                dict.set_item(k, json_val_to_py(py, v)?)?;
+            }
+            Ok(dict.into_any())
+        }
+    }
+}
+
+fn py_to_json_val(obj: &Bound<'_, PyAny>) -> PyResult<serde_json::Value> {
+    if obj.is_none() {
+        return Ok(serde_json::Value::Null);
+    }
+    if let Ok(b) = obj.extract::<bool>() {
+        return Ok(serde_json::Value::Bool(b));
+    }
+    if let Ok(i) = obj.extract::<i64>() {
+        return Ok(serde_json::Value::Number(i.into()));
+    }
+    if let Ok(f) = obj.extract::<f64>() {
+        return serde_json::Number::from_f64(f)
+            .map(serde_json::Value::Number)
+            .ok_or_else(|| PyValueError::new_err("non-finite float cannot be serialized to JSON"));
+    }
+    if let Ok(s) = obj.extract::<String>() {
+        return Ok(serde_json::Value::String(s));
+    }
+    if let Ok(list) = obj.cast::<PyList>() {
+        let mut out = Vec::with_capacity(list.len());
+        for item in list.iter() {
+            out.push(py_to_json_val(&item)?);
+        }
+        return Ok(serde_json::Value::Array(out));
+    }
+    if let Ok(tuple) = obj.cast::<PyTuple>() {
+        let mut out = Vec::with_capacity(tuple.len());
+        for item in tuple.iter() {
+            out.push(py_to_json_val(&item)?);
+        }
+        return Ok(serde_json::Value::Array(out));
+    }
+    if let Ok(dict) = obj.cast::<PyDict>() {
+        let mut out = serde_json::Map::with_capacity(dict.len());
+        for (k, v) in dict.iter() {
+            let key = k
+                .extract::<String>()
+                .map_err(|_| PyTypeError::new_err("JSON object keys must be str"))?;
+            out.insert(key, py_to_json_val(&v)?);
+        }
+        return Ok(serde_json::Value::Object(out));
+    }
+    Err(PyTypeError::new_err(format!(
+        "unsupported type for JSON conversion: {}",
+        obj.get_type().name()?
+    )))
+}
+
+/// A single `(base, power)` dimensional factor.
+#[pyclass(
+    name = "Dimension",
+    frozen,
+    eq,
+    hash,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct PyDimension {
+    #[pyo3(get)]
+    pub base: String,
+    #[pyo3(get)]
+    pub power: i64,
+    #[pyo3(get)]
+    pub surface: Option<String>,
+}
+
+impl From<&RustDimension> for PyDimension {
+    fn from(d: &RustDimension) -> Self {
+        Self {
+            base: d.base.clone(),
+            power: d.power,
+            surface: d.surface.clone(),
+        }
+    }
+}
+
+impl From<&PyDimension> for RustDimension {
+    fn from(d: &PyDimension) -> Self {
+        Self {
+            base: d.base.clone(),
+            power: d.power,
+            surface: d.surface.clone(),
+        }
+    }
+}
+
+#[pymethods]
+impl PyDimension {
+    #[new]
+    #[pyo3(signature = (base, power=1, surface=None))]
+    fn new(base: String, power: i64, surface: Option<String>) -> Self {
+        Self {
+            base,
+            power,
+            surface,
+        }
+    }
+
+    fn to_dict<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        let dict = PyDict::new(py);
+        dict.set_item("base", &self.base)?;
+        dict.set_item("power", self.power)?;
+        if let Some(ref s) = self.surface {
+            dict.set_item("surface", s)?;
+        }
+        Ok(dict)
+    }
+
+    #[classmethod]
+    fn from_dict(
+        _cls: &Bound<'_, pyo3::types::PyType>,
+        ddict: &Bound<'_, PyDict>,
+    ) -> PyResult<Self> {
+        let base: String = ddict
+            .get_item("base")?
+            .ok_or_else(|| PyValueError::new_err("Dimension dict missing 'base'"))?
+            .extract()?;
+        let power: i64 = ddict
+            .get_item("power")?
+            .ok_or_else(|| PyValueError::new_err("Dimension dict missing 'power'"))?
+            .extract()?;
+        let surface: Option<String> = ddict
+            .get_item("surface")?
+            .map(|v| v.extract())
+            .transpose()?;
+        Ok(Self {
+            base,
+            power,
+            surface,
+        })
+    }
+
+    fn __repr__(&self) -> String {
+        match &self.surface {
+            Some(s) => format!(
+                "Dimension(base={:?}, power={}, surface={:?})",
+                self.base, self.power, s
+            ),
+            None => format!("Dimension(base={:?}, power={})", self.base, self.power),
+        }
+    }
+}
+
+/// Physical or conceptual entity (e.g. `"length"`, `"energy"`).
+#[pyclass(name = "Entity", frozen, from_py_object, module = "quantulum_rs")]
+#[derive(Debug, Clone)]
+pub struct PyEntity {
+    #[pyo3(get)]
+    pub name: String,
+    #[pyo3(get)]
+    pub dimensions: Vec<PyDimension>,
+    #[pyo3(get)]
+    pub uri: Option<String>,
+}
+
+impl From<&RustEntity> for PyEntity {
+    fn from(e: &RustEntity) -> Self {
+        Self {
+            name: e.name.clone(),
+            dimensions: e.dimensions.iter().map(PyDimension::from).collect(),
+            uri: e.uri.clone(),
+        }
+    }
+}
+
+impl From<&PyEntity> for RustEntity {
+    fn from(e: &PyEntity) -> Self {
+        Self {
+            name: e.name.clone(),
+            dimensions: e.dimensions.iter().map(RustDimension::from).collect(),
+            uri: e.uri.clone(),
+        }
+    }
+}
+
+#[pymethods]
+impl PyEntity {
+    #[new]
+    #[pyo3(signature = (name, dimensions=None, uri=None))]
+    fn new(name: String, dimensions: Option<Vec<PyDimension>>, uri: Option<String>) -> Self {
+        Self {
+            name,
+            dimensions: dimensions.unwrap_or_default(),
+            uri,
+        }
+    }
+
+    fn __repr__(&self) -> String {
+        match &self.uri {
+            Some(u) => format!("Entity(name=\"{}\", uri={})", self.name, u),
+            None => format!("Entity(name=\"{}\", uri=None)", self.name),
+        }
+    }
+
+    fn __eq__(&self, other: &Bound<'_, PyAny>) -> bool {
+        if let Ok(o) = other.extract::<PyEntity>() {
+            RustEntity::from(self) == RustEntity::from(&o)
+        } else {
+            false
+        }
+    }
+
+    fn __hash__(&self) -> u64 {
+        let mut h = DefaultHasher::new();
+        self.name.hash(&mut h);
+        for d in &self.dimensions {
+            d.base.hash(&mut h);
+            d.power.hash(&mut h);
+        }
+        h.finish()
+    }
+
+    fn to_dict<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        let json_str = RustEntity::from(self)
+            .to_json()
+            .map_err(map_quantulum_err)?;
+        let val: serde_json::Value =
+            serde_json::from_str(&json_str).map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let any = json_val_to_py(py, &val)?;
+        any.cast_into::<PyDict>()
+            .map_err(|_| PyRuntimeError::new_err("expected dict"))
+    }
+
+    #[classmethod]
+    fn from_dict(
+        _cls: &Bound<'_, pyo3::types::PyType>,
+        ddict: &Bound<'_, PyDict>,
+    ) -> PyResult<Self> {
+        let val = py_to_json_val(ddict.as_any())?;
+        let json_str =
+            serde_json::to_string(&val).map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let ent = RustEntity::from_json(&json_str).map_err(map_quantulum_err)?;
+        Ok(Self::from(&ent))
+    }
+
+    fn to_json(&self) -> PyResult<String> {
+        RustEntity::from(self).to_json().map_err(map_quantulum_err)
+    }
+
+    #[classmethod]
+    fn from_json(_cls: &Bound<'_, pyo3::types::PyType>, json_str: &str) -> PyResult<Self> {
+        let ent = RustEntity::from_json(json_str).map_err(map_quantulum_err)?;
+        Ok(Self::from(&ent))
+    }
+}
+
+/// Measurement unit (e.g. `"kilometre"`, `"degree fahrenheit"`).
+#[pyclass(name = "Unit", frozen, from_py_object, module = "quantulum_rs")]
+#[derive(Debug, Clone)]
+pub struct PyUnit {
+    #[pyo3(get)]
+    pub name: String,
+    #[pyo3(get)]
+    pub entity: PyEntity,
+    #[pyo3(get)]
+    pub surfaces: Vec<String>,
+    #[pyo3(get)]
+    pub uri: Option<String>,
+    #[pyo3(get)]
+    pub symbols: Vec<String>,
+    #[pyo3(get)]
+    pub dimensions: Vec<PyDimension>,
+    #[pyo3(get)]
+    pub currency_code: Option<String>,
+    #[pyo3(get)]
+    pub original_dimensions: Option<Vec<PyDimension>>,
+    #[pyo3(get)]
+    pub lang: String,
+}
+
+impl From<&RustUnit> for PyUnit {
+    fn from(u: &RustUnit) -> Self {
+        Self {
+            name: u.name.clone(),
+            entity: PyEntity::from(&u.entity),
+            surfaces: u.surfaces.clone(),
+            uri: u.uri.clone(),
+            symbols: u.symbols.clone(),
+            dimensions: u.dimensions.iter().map(PyDimension::from).collect(),
+            currency_code: u.currency_code.clone(),
+            original_dimensions: u
+                .original_dimensions
+                .as_ref()
+                .map(|ods| ods.iter().map(PyDimension::from).collect()),
+            lang: u.lang.clone(),
+        }
+    }
+}
+
+impl From<&PyUnit> for RustUnit {
+    fn from(u: &PyUnit) -> Self {
+        Self {
+            name: u.name.clone(),
+            entity: RustEntity::from(&u.entity),
+            surfaces: u.surfaces.clone(),
+            uri: u.uri.clone(),
+            symbols: u.symbols.clone(),
+            dimensions: u.dimensions.iter().map(RustDimension::from).collect(),
+            currency_code: u.currency_code.clone(),
+            original_dimensions: u
+                .original_dimensions
+                .as_ref()
+                .map(|ods| ods.iter().map(RustDimension::from).collect()),
+            lang: u.lang.clone(),
+        }
+    }
+}
+
+#[pymethods]
+impl PyUnit {
+    #[new]
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature = (name, entity, surfaces=None, uri=None, symbols=None, dimensions=None, currency_code=None, original_dimensions=None, lang="en_US"))]
+    fn new(
+        name: String,
+        entity: PyEntity,
+        surfaces: Option<Vec<String>>,
+        uri: Option<String>,
+        symbols: Option<Vec<String>>,
+        dimensions: Option<Vec<PyDimension>>,
+        currency_code: Option<String>,
+        original_dimensions: Option<Vec<PyDimension>>,
+        lang: &str,
+    ) -> Self {
+        Self {
+            name,
+            entity,
+            surfaces: surfaces.unwrap_or_default(),
+            uri,
+            symbols: symbols.unwrap_or_default(),
+            dimensions: dimensions.unwrap_or_default(),
+            currency_code,
+            original_dimensions,
+            lang: lang.to_string(),
+        }
+    }
+
+    #[pyo3(signature = (count=1.0, lang=None))]
+    fn to_spoken(&self, count: f64, lang: Option<&str>) -> PyResult<String> {
+        let target_lang = lang.unwrap_or(&self.lang);
+        if target_lang != "en_US" {
+            return Err(PyValueError::new_err(format!(
+                "unsupported language {target_lang:?}; only \"en_US\" is supported"
+            )));
+        }
+        Ok(RustUnit::from(self).to_spoken(count))
+    }
+
+    fn __repr__(&self) -> String {
+        let uri = self.uri.as_deref().unwrap_or("None");
+        format!(
+            "Unit(name=\"{}\", entity=Entity(\"{}\"), uri={})",
+            self.name, self.entity.name, uri
+        )
+    }
+
+    fn __str__(&self) -> String {
+        RustUnit::from(self).to_spoken(1.0)
+    }
+
+    fn __eq__(&self, other: &Bound<'_, PyAny>) -> bool {
+        if let Ok(o) = other.extract::<PyUnit>() {
+            RustUnit::from(self) == RustUnit::from(&o)
+        } else {
+            false
+        }
+    }
+
+    fn __hash__(&self) -> u64 {
+        let mut h = DefaultHasher::new();
+        self.name.hash(&mut h);
+        self.entity.name.hash(&mut h);
+        for d in &self.entity.dimensions {
+            d.base.hash(&mut h);
+            d.power.hash(&mut h);
+        }
+        for d in &self.dimensions {
+            d.base.hash(&mut h);
+            d.power.hash(&mut h);
+        }
+        h.finish()
+    }
+
+    #[pyo3(signature = (include_entity_dict=false))]
+    fn to_dict<'py>(
+        &self,
+        py: Python<'py>,
+        include_entity_dict: bool,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let json_str = RustUnit::from(self)
+            .to_json(include_entity_dict)
+            .map_err(map_quantulum_err)?;
+        let val: serde_json::Value =
+            serde_json::from_str(&json_str).map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let any = json_val_to_py(py, &val)?;
+        any.cast_into::<PyDict>()
+            .map_err(|_| PyRuntimeError::new_err("expected dict"))
+    }
+
+    #[classmethod]
+    fn from_dict(
+        _cls: &Bound<'_, pyo3::types::PyType>,
+        ddict: &Bound<'_, PyDict>,
+    ) -> PyResult<Self> {
+        let val = py_to_json_val(ddict.as_any())?;
+        let json_str =
+            serde_json::to_string(&val).map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let unit = RustUnit::from_json(&json_str).map_err(map_quantulum_err)?;
+        Ok(Self::from(&unit))
+    }
+
+    #[pyo3(signature = (include_entity_dict=false))]
+    fn to_json(&self, include_entity_dict: bool) -> PyResult<String> {
+        RustUnit::from(self)
+            .to_json(include_entity_dict)
+            .map_err(map_quantulum_err)
+    }
+
+    #[classmethod]
+    fn from_json(_cls: &Bound<'_, pyo3::types::PyType>, json_str: &str) -> PyResult<Self> {
+        let unit = RustUnit::from_json(json_str).map_err(map_quantulum_err)?;
+        Ok(Self::from(&unit))
+    }
+}
+
+/// Extracted measurement quantity.
+#[pyclass(name = "Quantity", frozen, from_py_object, module = "quantulum_rs")]
+#[derive(Debug, Clone)]
+pub struct PyQuantity {
+    #[pyo3(get)]
+    pub value: f64,
+    #[pyo3(get)]
+    pub unit: PyUnit,
+    #[pyo3(get)]
+    pub surface: Option<String>,
+    #[pyo3(get)]
+    pub span: Option<(usize, usize)>,
+    #[pyo3(get)]
+    pub uncertainty: Option<f64>,
+    #[pyo3(get)]
+    pub lang: String,
+}
+
+impl From<&RustQuantity> for PyQuantity {
+    fn from(q: &RustQuantity) -> Self {
+        Self {
+            value: q.value,
+            unit: PyUnit::from(&q.unit),
+            surface: q.surface.clone(),
+            span: q.span,
+            uncertainty: q.uncertainty,
+            lang: q.lang.clone(),
+        }
+    }
+}
+
+impl From<&PyQuantity> for RustQuantity {
+    fn from(q: &PyQuantity) -> Self {
+        Self {
+            value: q.value,
+            unit: RustUnit::from(&q.unit),
+            surface: q.surface.clone(),
+            span: q.span,
+            uncertainty: q.uncertainty,
+            lang: q.lang.clone(),
+        }
+    }
+}
+
+#[pymethods]
+impl PyQuantity {
+    #[new]
+    #[pyo3(signature = (value, unit, surface=None, span=None, uncertainty=None, lang="en_US"))]
+    fn new(
+        value: f64,
+        unit: PyUnit,
+        surface: Option<String>,
+        span: Option<(usize, usize)>,
+        uncertainty: Option<f64>,
+        lang: &str,
+    ) -> Self {
+        Self {
+            value,
+            unit,
+            surface,
+            span,
+            uncertainty,
+            lang: lang.to_string(),
+        }
+    }
+
+    #[pyo3(signature = (value=None, unit=None, surface=None, span=None, uncertainty=None, lang=None))]
+    fn with_vals(
+        &self,
+        value: Option<f64>,
+        unit: Option<PyUnit>,
+        surface: Option<String>,
+        span: Option<(usize, usize)>,
+        uncertainty: Option<f64>,
+        lang: Option<String>,
+    ) -> Self {
+        Self {
+            value: value.unwrap_or(self.value),
+            unit: unit.unwrap_or_else(|| self.unit.clone()),
+            surface: surface.or_else(|| self.surface.clone()),
+            span: span.or(self.span),
+            uncertainty: uncertainty.or(self.uncertainty),
+            lang: lang.unwrap_or_else(|| self.lang.clone()),
+        }
+    }
+
+    #[pyo3(signature = (lang=None))]
+    fn to_spoken(&self, lang: Option<&str>) -> PyResult<String> {
+        let target_lang = lang.unwrap_or(&self.lang);
+        if target_lang != "en_US" {
+            return Err(PyValueError::new_err(format!(
+                "unsupported language {target_lang:?}; only \"en_US\" is supported"
+            )));
+        }
+        Ok(RustQuantity::from(self).to_spoken())
+    }
+
+    fn __repr__(&self) -> String {
+        format!("Quantity({}, \"{}\")", self.value, self.unit.__repr__())
+    }
+
+    fn __str__(&self) -> String {
+        RustQuantity::from(self).to_spoken()
+    }
+
+    fn __eq__(&self, other: &Bound<'_, PyAny>) -> bool {
+        if let Ok(o) = other.extract::<PyQuantity>() {
+            RustQuantity::from(self) == RustQuantity::from(&o)
+        } else {
+            false
+        }
+    }
+
+    #[pyo3(signature = (include_unit_dict=false, include_entity_dict=false))]
+    fn to_dict<'py>(
+        &self,
+        py: Python<'py>,
+        include_unit_dict: bool,
+        include_entity_dict: bool,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let json_str = RustQuantity::from(self)
+            .to_json(include_unit_dict, include_entity_dict)
+            .map_err(map_quantulum_err)?;
+        let val: serde_json::Value =
+            serde_json::from_str(&json_str).map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let any = json_val_to_py(py, &val)?;
+        any.cast_into::<PyDict>()
+            .map_err(|_| PyRuntimeError::new_err("expected dict"))
+    }
+
+    #[classmethod]
+    fn from_dict(
+        _cls: &Bound<'_, pyo3::types::PyType>,
+        ddict: &Bound<'_, PyDict>,
+    ) -> PyResult<Self> {
+        let val = py_to_json_val(ddict.as_any())?;
+        let json_str =
+            serde_json::to_string(&val).map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let q = RustQuantity::from_json(&json_str).map_err(map_quantulum_err)?;
+        Ok(Self::from(&q))
+    }
+
+    #[pyo3(signature = (include_unit_dict=false, include_entity_dict=false))]
+    fn to_json(&self, include_unit_dict: bool, include_entity_dict: bool) -> PyResult<String> {
+        RustQuantity::from(self)
+            .to_json(include_unit_dict, include_entity_dict)
+            .map_err(map_quantulum_err)
+    }
+
+    #[classmethod]
+    fn from_json(_cls: &Bound<'_, pyo3::types::PyType>, json_str: &str) -> PyResult<Self> {
+        let q = RustQuantity::from_json(json_str).map_err(map_quantulum_err)?;
+        Ok(Self::from(&q))
+    }
+}
+
+/// Resource limits for loading custom unit/entity registries.
+#[pyclass(
+    name = "RegistryLimits",
+    frozen,
+    eq,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PyRegistryLimits {
+    #[pyo3(get)]
+    pub max_json_bytes: usize,
+    #[pyo3(get)]
+    pub max_entities: usize,
+    #[pyo3(get)]
+    pub max_units: usize,
+    #[pyo3(get)]
+    pub max_dimensions_per_item: usize,
+    #[pyo3(get)]
+    pub max_prefixes_per_unit: usize,
+    #[pyo3(get)]
+    pub max_graph_depth: usize,
+}
+
+impl From<&PyRegistryLimits> for RustRegistryLimits {
+    fn from(l: &PyRegistryLimits) -> Self {
+        Self {
+            max_json_bytes: l.max_json_bytes,
+            max_entities: l.max_entities,
+            max_units: l.max_units,
+            max_dimensions_per_item: l.max_dimensions_per_item,
+            max_prefixes_per_unit: l.max_prefixes_per_unit,
+            max_graph_depth: l.max_graph_depth,
+        }
+    }
+}
+
+#[pymethods]
+impl PyRegistryLimits {
+    #[new]
+    #[pyo3(signature = (
+        max_json_bytes=10 * 1024 * 1024,
+        max_entities=10_000,
+        max_units=50_000,
+        max_dimensions_per_item=32,
+        max_prefixes_per_unit=64,
+        max_graph_depth=64
+    ))]
+    fn new(
+        max_json_bytes: usize,
+        max_entities: usize,
+        max_units: usize,
+        max_dimensions_per_item: usize,
+        max_prefixes_per_unit: usize,
+        max_graph_depth: usize,
+    ) -> Self {
+        Self {
+            max_json_bytes,
+            max_entities,
+            max_units,
+            max_dimensions_per_item,
+            max_prefixes_per_unit,
+            max_graph_depth,
+        }
+    }
+}
+
+/// Resource limits for loading external `CommonWords` dictionaries.
+#[pyclass(
+    name = "CommonWordsLimits",
+    frozen,
+    eq,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PyCommonWordsLimits {
+    #[pyo3(get)]
+    pub max_bytes: usize,
+    #[pyo3(get)]
+    pub max_words: usize,
+}
+
+impl From<&PyCommonWordsLimits> for RustCommonWordsLimits {
+    fn from(l: &PyCommonWordsLimits) -> Self {
+        Self {
+            max_bytes: l.max_bytes,
+            max_words: l.max_words,
+        }
+    }
+}
+
+#[pymethods]
+impl PyCommonWordsLimits {
+    #[new]
+    #[pyo3(signature = (max_bytes=10 * 1024 * 1024, max_words=500_000))]
+    fn new(max_bytes: usize, max_words: usize) -> Self {
+        Self {
+            max_bytes,
+            max_words,
+        }
+    }
+}
+
+/// Resource limits for loading external `ContextDataset` JSONs.
+#[pyclass(
+    name = "ContextDatasetLimits",
+    frozen,
+    eq,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PyContextDatasetLimits {
+    #[pyo3(get)]
+    pub max_json_bytes: usize,
+    #[pyo3(get)]
+    pub max_entries: usize,
+    #[pyo3(get)]
+    pub max_tokens_per_entry: usize,
+}
+
+impl From<&PyContextDatasetLimits> for RustContextDatasetLimits {
+    fn from(l: &PyContextDatasetLimits) -> Self {
+        Self {
+            max_json_bytes: l.max_json_bytes,
+            max_entries: l.max_entries,
+            max_tokens_per_entry: l.max_tokens_per_entry,
+        }
+    }
+}
+
+#[pymethods]
+impl PyContextDatasetLimits {
+    #[new]
+    #[pyo3(signature = (max_json_bytes=10 * 1024 * 1024, max_entries=50_000, max_tokens_per_entry=2_048))]
+    fn new(max_json_bytes: usize, max_entries: usize, max_tokens_per_entry: usize) -> Self {
+        Self {
+            max_json_bytes,
+            max_entries,
+            max_tokens_per_entry,
+        }
+    }
+}
+
+/// Configurable, immutable, thread-safe (`Send + Sync`) quantity parser.
+#[pyclass(name = "QuantulumParser", frozen, module = "quantulum_rs")]
+pub struct PyQuantulumParser {
+    inner: Arc<RustParser>,
+}
+
+#[pymethods]
+impl PyQuantulumParser {
+    #[new]
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature = (
+        *,
+        lang="en_US",
+        entities_json=None,
+        units_json=None,
+        use_general_units=true,
+        registry_limits=None,
+        common_words=None,
+        common_words_limits=None,
+        context_dataset_json=None,
+        context_limits=None
+    ))]
+    fn new(
+        lang: &str,
+        entities_json: Option<&str>,
+        units_json: Option<&str>,
+        use_general_units: bool,
+        registry_limits: Option<PyRegistryLimits>,
+        common_words: Option<Vec<String>>,
+        common_words_limits: Option<PyCommonWordsLimits>,
+        context_dataset_json: Option<&str>,
+        context_limits: Option<PyContextDatasetLimits>,
+    ) -> PyResult<Self> {
+        if lang != "en_US" {
+            return Err(PyValueError::new_err(format!(
+                "unsupported language {lang:?}; only \"en_US\" is supported"
+            )));
+        }
+
+        let reg_limits = registry_limits
+            .as_ref()
+            .map(RustRegistryLimits::from)
+            .unwrap_or_default();
+
+        let has_custom_reg = entities_json.is_some() || units_json.is_some() || !use_general_units;
+        let mut builder = if has_custom_reg {
+            let mut rb = RegistryBuilder::new(lang)
+                .with_limits(reg_limits)
+                .use_general_entities(use_general_units)
+                .use_language_entities(use_general_units)
+                .use_general_units(use_general_units)
+                .use_language_units(use_general_units);
+            if let Some(ej) = entities_json {
+                rb = rb.with_custom_entities_json(ej);
+            }
+            if let Some(uj) = units_json {
+                rb = rb.with_custom_units_json(uj);
+            }
+            let reg = Arc::new(rb.build().map_err(map_quantulum_err)?);
+            RustParser::builder().registry(reg)
+        } else {
+            RustParser::builder()
+        };
+
+        if let Some(words) = common_words {
+            let cw_limits = common_words_limits
+                .as_ref()
+                .map(RustCommonWordsLimits::from)
+                .unwrap_or_default();
+            let cw_txt = words.join("\n");
+            let cw =
+                CommonWords::from_txt_with_limits(&cw_txt, cw_limits).map_err(map_quantulum_err)?;
+            builder = builder.common_words(cw);
+        }
+
+        if let Some(ctx_json) = context_dataset_json {
+            let ds_limits = context_limits
+                .as_ref()
+                .map(RustContextDatasetLimits::from)
+                .unwrap_or_default();
+            let ds = ContextDataset::from_json_with_limits(ctx_json, ds_limits)
+                .map_err(map_quantulum_err)?;
+            builder = builder.context_dataset(Arc::new(ds));
+        }
+
+        let parser = builder.build().map_err(map_quantulum_err)?;
+        Ok(Self {
+            inner: Arc::new(parser),
+        })
+    }
+
+    /// Parses `text` into a list of [`Quantity`] objects (releasing the Python GIL).
+    fn parse(&self, py: Python<'_>, text: &str) -> PyResult<Vec<PyQuantity>> {
+        let parser = Arc::clone(&self.inner);
+        let quantities = py
+            .detach(|| parser.parse(text))
+            .map_err(map_quantulum_err)?;
+        Ok(quantities.iter().map(PyQuantity::from).collect())
+    }
+
+    /// Parses a sequence of `texts` in order (releasing the Python GIL during Rust parsing).
+    fn parse_many(
+        &self,
+        py: Python<'_>,
+        texts: &Bound<'_, PyAny>,
+    ) -> PyResult<Vec<Vec<PyQuantity>>> {
+        let mut owned: Vec<String> = Vec::new();
+        for item in texts.try_iter()? {
+            if owned.len() >= MAX_BATCH_TEXTS {
+                return Err(PyMemoryError::new_err(format!(
+                    "batch exceeds maximum allowed length of {MAX_BATCH_TEXTS} texts"
+                )));
+            }
+            let s: String = item?.extract()?;
+            owned.push(s);
+        }
+        let parser = Arc::clone(&self.inner);
+        let batch = py
+            .detach(|| -> Result<Vec<Vec<RustQuantity>>, QuantulumError> {
+                let mut out = Vec::with_capacity(owned.len());
+                for t in &owned {
+                    out.push(parser.parse(t)?);
+                }
+                Ok(out)
+            })
+            .map_err(map_quantulum_err)?;
+        Ok(batch
+            .iter()
+            .map(|qs| qs.iter().map(PyQuantity::from).collect())
+            .collect())
+    }
+
+    fn inline_parse(&self, py: Python<'_>, text: &str) -> PyResult<String> {
+        let parser = Arc::clone(&self.inner);
+        py.detach(|| parser.inline_parse(text))
+            .map_err(map_quantulum_err)
+    }
+
+    fn inline_parse_and_replace(&self, py: Python<'_>, text: &str) -> PyResult<String> {
+        let parser = Arc::clone(&self.inner);
+        py.detach(|| parser.inline_parse_and_replace(text))
+            .map_err(map_quantulum_err)
+    }
+
+    fn inline_parse_and_expand(&self, py: Python<'_>, text: &str) -> PyResult<String> {
+        let parser = Arc::clone(&self.inner);
+        py.detach(|| parser.inline_parse_and_expand(text))
+            .map_err(map_quantulum_err)
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "QuantulumParser(lang={:?}, units={})",
+            self.inner.registry().lang,
+            self.inner.registry().units.names.len()
+        )
+    }
+}
+
+/// Extracts `Quantity` objects from English (`en_US`) text, releasing the Python GIL.
+#[pyfunction]
+#[pyo3(signature = (text, lang="en_US"))]
+fn parse(py: Python<'_>, text: &str, lang: &str) -> PyResult<Vec<PyQuantity>> {
+    if lang != "en_US" {
+        return Err(PyValueError::new_err(format!(
+            "unsupported language {lang:?}; only \"en_US\" is supported"
+        )));
+    }
+    let quantities = py
+        .detach(|| quantulum_rs::parse(text))
+        .map_err(map_quantulum_err)?;
+    Ok(quantities.iter().map(PyQuantity::from).collect())
+}
+
+/// Extracts `Quantity` objects for each string in `texts`, preserving input order
+/// and releasing the Python GIL during Rust parsing.
+#[pyfunction]
+#[pyo3(signature = (texts, lang="en_US"))]
+fn parse_many(
+    py: Python<'_>,
+    texts: &Bound<'_, PyAny>,
+    lang: &str,
+) -> PyResult<Vec<Vec<PyQuantity>>> {
+    if lang != "en_US" {
+        return Err(PyValueError::new_err(format!(
+            "unsupported language {lang:?}; only \"en_US\" is supported"
+        )));
+    }
+    let mut owned: Vec<String> = Vec::new();
+    for item in texts.try_iter()? {
+        if owned.len() >= MAX_BATCH_TEXTS {
+            return Err(PyMemoryError::new_err(format!(
+                "batch exceeds maximum allowed length of {MAX_BATCH_TEXTS} texts"
+            )));
+        }
+        let s: String = item?.extract()?;
+        owned.push(s);
+    }
+    let batch = py
+        .detach(|| -> Result<Vec<Vec<RustQuantity>>, QuantulumError> {
+            let mut out = Vec::with_capacity(owned.len());
+            for t in &owned {
+                out.push(quantulum_rs::parse(t)?);
+            }
+            Ok(out)
+        })
+        .map_err(map_quantulum_err)?;
+    Ok(batch
+        .iter()
+        .map(|qs| qs.iter().map(PyQuantity::from).collect())
+        .collect())
+}
+
+/// Inserts `{<spoken>}` annotations after each extracted quantity span.
+#[pyfunction]
+#[pyo3(signature = (text, lang="en_US"))]
+fn inline_parse(py: Python<'_>, text: &str, lang: &str) -> PyResult<String> {
+    if lang != "en_US" {
+        return Err(PyValueError::new_err(format!(
+            "unsupported language {lang:?}; only \"en_US\" is supported"
+        )));
+    }
+    py.detach(|| quantulum_rs::inline_parse(text))
+        .map_err(map_quantulum_err)
+}
+
+/// Replaces each extracted quantity span with its spoken representation.
+#[pyfunction]
+#[pyo3(signature = (text, lang="en_US"))]
+fn inline_parse_and_replace(py: Python<'_>, text: &str, lang: &str) -> PyResult<String> {
+    if lang != "en_US" {
+        return Err(PyValueError::new_err(format!(
+            "unsupported language {lang:?}; only \"en_US\" is supported"
+        )));
+    }
+    py.detach(|| quantulum_rs::inline_parse_and_replace(text))
+        .map_err(map_quantulum_err)
+}
+
+/// Replaces each extracted quantity span with its spoken representation.
+#[pyfunction]
+#[pyo3(signature = (text, lang="en_US"))]
+fn inline_parse_and_expand(py: Python<'_>, text: &str, lang: &str) -> PyResult<String> {
+    if lang != "en_US" {
+        return Err(PyValueError::new_err(format!(
+            "unsupported language {lang:?}; only \"en_US\" is supported"
+        )));
+    }
+    py.detach(|| quantulum_rs::inline_parse_and_expand(text))
+        .map_err(map_quantulum_err)
+}
+
+#[pymodule]
+fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add("__version__", env!("CARGO_PKG_VERSION"))?;
+    m.add_class::<PyDimension>()?;
+    m.add_class::<PyEntity>()?;
+    m.add_class::<PyUnit>()?;
+    m.add_class::<PyQuantity>()?;
+    m.add_class::<PyRegistryLimits>()?;
+    m.add_class::<PyCommonWordsLimits>()?;
+    m.add_class::<PyContextDatasetLimits>()?;
+    m.add_class::<PyQuantulumParser>()?;
+    m.add_function(wrap_pyfunction!(parse, m)?)?;
+    m.add_function(wrap_pyfunction!(parse_many, m)?)?;
+    m.add_function(wrap_pyfunction!(inline_parse, m)?)?;
+    m.add_function(wrap_pyfunction!(inline_parse_and_replace, m)?)?;
+    m.add_function(wrap_pyfunction!(inline_parse_and_expand, m)?)?;
+    Ok(())
+}

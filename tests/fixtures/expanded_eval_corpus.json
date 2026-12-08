@@ -1,0 +1,7625 @@
+{
+  "description": "Stage 6.1 expanded independently authored synthetic evaluation corpus.",
+  "cases": [
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "The laser emitted at 10.0 nm with 2.0 mJ pulse energy.",
+      "expected": [
+        {
+          "value": 10.0,
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "10.0 nm"
+        },
+        {
+          "value": 2.0,
+          "unit": [
+            "millijoule"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "2.0 mJ"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Sample mass was 11.5 mg dissolved in 2.5 ml buffer.",
+      "expected": [
+        {
+          "value": 11.5,
+          "unit": [
+            "milligram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "11.5 mg"
+        },
+        {
+          "value": 2.5,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "2.5 ml"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Chamber pressure stabilized at 13.0 kPa and 3.0 °C.",
+      "expected": [
+        {
+          "value": 13.0,
+          "unit": [
+            "kilopascal"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "13.0 kPa"
+        },
+        {
+          "value": 3.0,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "3.0 °C"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Detector bandwidth reached 14.5 MHz at 3.5 K.",
+      "expected": [
+        {
+          "value": 14.5,
+          "unit": [
+            "megahertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "14.5 MHz"
+        },
+        {
+          "value": 3.5,
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "3.5 K"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Centrifuge ran at 16.0 Hz for 4.0 minutes.",
+      "expected": [
+        {
+          "value": 16.0,
+          "unit": [
+            "hertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "16.0 Hz"
+        },
+        {
+          "value": 4.0,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "4.0 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "The laser emitted at 17.5 nm with 4.5 mJ pulse energy.",
+      "expected": [
+        {
+          "value": 17.5,
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "17.5 nm"
+        },
+        {
+          "value": 4.5,
+          "unit": [
+            "millijoule"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "4.5 mJ"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Sample mass was 19.0 mg dissolved in 5.0 ml buffer.",
+      "expected": [
+        {
+          "value": 19.0,
+          "unit": [
+            "milligram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "19.0 mg"
+        },
+        {
+          "value": 5.0,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "5.0 ml"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Chamber pressure stabilized at 20.5 kPa and 5.5 °C.",
+      "expected": [
+        {
+          "value": 20.5,
+          "unit": [
+            "kilopascal"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "20.5 kPa"
+        },
+        {
+          "value": 5.5,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "5.5 °C"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Detector bandwidth reached 22.0 MHz at 6.0 K.",
+      "expected": [
+        {
+          "value": 22.0,
+          "unit": [
+            "megahertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "22.0 MHz"
+        },
+        {
+          "value": 6.0,
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "6.0 K"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Centrifuge ran at 23.5 Hz for 6.5 minutes.",
+      "expected": [
+        {
+          "value": 23.5,
+          "unit": [
+            "hertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "23.5 Hz"
+        },
+        {
+          "value": 6.5,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "6.5 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "The laser emitted at 25.0 nm with 7.0 mJ pulse energy.",
+      "expected": [
+        {
+          "value": 25.0,
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "25.0 nm"
+        },
+        {
+          "value": 7.0,
+          "unit": [
+            "millijoule"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "7.0 mJ"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Sample mass was 26.5 mg dissolved in 7.5 ml buffer.",
+      "expected": [
+        {
+          "value": 26.5,
+          "unit": [
+            "milligram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "26.5 mg"
+        },
+        {
+          "value": 7.5,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "7.5 ml"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Chamber pressure stabilized at 28.0 kPa and 2.0 °C.",
+      "expected": [
+        {
+          "value": 28.0,
+          "unit": [
+            "kilopascal"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "28.0 kPa"
+        },
+        {
+          "value": 2.0,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "2.0 °C"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Detector bandwidth reached 29.5 MHz at 2.5 K.",
+      "expected": [
+        {
+          "value": 29.5,
+          "unit": [
+            "megahertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "29.5 MHz"
+        },
+        {
+          "value": 2.5,
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "2.5 K"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Centrifuge ran at 31.0 Hz for 3.0 minutes.",
+      "expected": [
+        {
+          "value": 31.0,
+          "unit": [
+            "hertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "31.0 Hz"
+        },
+        {
+          "value": 3.0,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "3.0 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "The laser emitted at 32.5 nm with 3.5 mJ pulse energy.",
+      "expected": [
+        {
+          "value": 32.5,
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "32.5 nm"
+        },
+        {
+          "value": 3.5,
+          "unit": [
+            "millijoule"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "3.5 mJ"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Sample mass was 34.0 mg dissolved in 4.0 ml buffer.",
+      "expected": [
+        {
+          "value": 34.0,
+          "unit": [
+            "milligram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "34.0 mg"
+        },
+        {
+          "value": 4.0,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "4.0 ml"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Chamber pressure stabilized at 35.5 kPa and 4.5 °C.",
+      "expected": [
+        {
+          "value": 35.5,
+          "unit": [
+            "kilopascal"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "35.5 kPa"
+        },
+        {
+          "value": 4.5,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "4.5 °C"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Detector bandwidth reached 37.0 MHz at 5.0 K.",
+      "expected": [
+        {
+          "value": 37.0,
+          "unit": [
+            "megahertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "37.0 MHz"
+        },
+        {
+          "value": 5.0,
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "5.0 K"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Centrifuge ran at 38.5 Hz for 5.5 minutes.",
+      "expected": [
+        {
+          "value": 38.5,
+          "unit": [
+            "hertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "38.5 Hz"
+        },
+        {
+          "value": 5.5,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "5.5 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "The laser emitted at 40.0 nm with 6.0 mJ pulse energy.",
+      "expected": [
+        {
+          "value": 40.0,
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "40.0 nm"
+        },
+        {
+          "value": 6.0,
+          "unit": [
+            "millijoule"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "6.0 mJ"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Sample mass was 41.5 mg dissolved in 6.5 ml buffer.",
+      "expected": [
+        {
+          "value": 41.5,
+          "unit": [
+            "milligram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "41.5 mg"
+        },
+        {
+          "value": 6.5,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "6.5 ml"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Chamber pressure stabilized at 43.0 kPa and 7.0 °C.",
+      "expected": [
+        {
+          "value": 43.0,
+          "unit": [
+            "kilopascal"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "43.0 kPa"
+        },
+        {
+          "value": 7.0,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "7.0 °C"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Detector bandwidth reached 44.5 MHz at 7.5 K.",
+      "expected": [
+        {
+          "value": 44.5,
+          "unit": [
+            "megahertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "44.5 MHz"
+        },
+        {
+          "value": 7.5,
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "7.5 K"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Centrifuge ran at 46.0 Hz for 2.0 minutes.",
+      "expected": [
+        {
+          "value": 46.0,
+          "unit": [
+            "hertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "46.0 Hz"
+        },
+        {
+          "value": 2.0,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "2.0 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "The laser emitted at 47.5 nm with 2.5 mJ pulse energy.",
+      "expected": [
+        {
+          "value": 47.5,
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "47.5 nm"
+        },
+        {
+          "value": 2.5,
+          "unit": [
+            "millijoule"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "2.5 mJ"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Sample mass was 49.0 mg dissolved in 3.0 ml buffer.",
+      "expected": [
+        {
+          "value": 49.0,
+          "unit": [
+            "milligram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "49.0 mg"
+        },
+        {
+          "value": 3.0,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "3.0 ml"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Chamber pressure stabilized at 50.5 kPa and 3.5 °C.",
+      "expected": [
+        {
+          "value": 50.5,
+          "unit": [
+            "kilopascal"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "50.5 kPa"
+        },
+        {
+          "value": 3.5,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "3.5 °C"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Detector bandwidth reached 52.0 MHz at 4.0 K.",
+      "expected": [
+        {
+          "value": 52.0,
+          "unit": [
+            "megahertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "52.0 MHz"
+        },
+        {
+          "value": 4.0,
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "4.0 K"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Centrifuge ran at 53.5 Hz for 4.5 minutes.",
+      "expected": [
+        {
+          "value": 53.5,
+          "unit": [
+            "hertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "53.5 Hz"
+        },
+        {
+          "value": 4.5,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "4.5 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "The laser emitted at 55.0 nm with 5.0 mJ pulse energy.",
+      "expected": [
+        {
+          "value": 55.0,
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "55.0 nm"
+        },
+        {
+          "value": 5.0,
+          "unit": [
+            "millijoule"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "5.0 mJ"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Sample mass was 56.5 mg dissolved in 5.5 ml buffer.",
+      "expected": [
+        {
+          "value": 56.5,
+          "unit": [
+            "milligram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "56.5 mg"
+        },
+        {
+          "value": 5.5,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "5.5 ml"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Chamber pressure stabilized at 58.0 kPa and 6.0 °C.",
+      "expected": [
+        {
+          "value": 58.0,
+          "unit": [
+            "kilopascal"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "58.0 kPa"
+        },
+        {
+          "value": 6.0,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "6.0 °C"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Detector bandwidth reached 59.5 MHz at 6.5 K.",
+      "expected": [
+        {
+          "value": 59.5,
+          "unit": [
+            "megahertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "59.5 MHz"
+        },
+        {
+          "value": 6.5,
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "6.5 K"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Centrifuge ran at 61.0 Hz for 7.0 minutes.",
+      "expected": [
+        {
+          "value": 61.0,
+          "unit": [
+            "hertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "61.0 Hz"
+        },
+        {
+          "value": 7.0,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "7.0 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "The laser emitted at 62.5 nm with 7.5 mJ pulse energy.",
+      "expected": [
+        {
+          "value": 62.5,
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "62.5 nm"
+        },
+        {
+          "value": 7.5,
+          "unit": [
+            "millijoule"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "7.5 mJ"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Sample mass was 64.0 mg dissolved in 2.0 ml buffer.",
+      "expected": [
+        {
+          "value": 64.0,
+          "unit": [
+            "milligram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "64.0 mg"
+        },
+        {
+          "value": 2.0,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "2.0 ml"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Chamber pressure stabilized at 65.5 kPa and 2.5 °C.",
+      "expected": [
+        {
+          "value": 65.5,
+          "unit": [
+            "kilopascal"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "65.5 kPa"
+        },
+        {
+          "value": 2.5,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "2.5 °C"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Detector bandwidth reached 67.0 MHz at 3.0 K.",
+      "expected": [
+        {
+          "value": 67.0,
+          "unit": [
+            "megahertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "67.0 MHz"
+        },
+        {
+          "value": 3.0,
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "3.0 K"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Centrifuge ran at 68.5 Hz for 3.5 minutes.",
+      "expected": [
+        {
+          "value": 68.5,
+          "unit": [
+            "hertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "68.5 Hz"
+        },
+        {
+          "value": 3.5,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "3.5 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "The laser emitted at 70.0 nm with 4.0 mJ pulse energy.",
+      "expected": [
+        {
+          "value": 70.0,
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "70.0 nm"
+        },
+        {
+          "value": 4.0,
+          "unit": [
+            "millijoule"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "4.0 mJ"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Sample mass was 71.5 mg dissolved in 4.5 ml buffer.",
+      "expected": [
+        {
+          "value": 71.5,
+          "unit": [
+            "milligram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "71.5 mg"
+        },
+        {
+          "value": 4.5,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "4.5 ml"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Chamber pressure stabilized at 73.0 kPa and 5.0 °C.",
+      "expected": [
+        {
+          "value": 73.0,
+          "unit": [
+            "kilopascal"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "73.0 kPa"
+        },
+        {
+          "value": 5.0,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "5.0 °C"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Detector bandwidth reached 74.5 MHz at 5.5 K.",
+      "expected": [
+        {
+          "value": 74.5,
+          "unit": [
+            "megahertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "74.5 MHz"
+        },
+        {
+          "value": 5.5,
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "5.5 K"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Centrifuge ran at 76.0 Hz for 6.0 minutes.",
+      "expected": [
+        {
+          "value": 76.0,
+          "unit": [
+            "hertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "76.0 Hz"
+        },
+        {
+          "value": 6.0,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "6.0 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "The laser emitted at 77.5 nm with 6.5 mJ pulse energy.",
+      "expected": [
+        {
+          "value": 77.5,
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "77.5 nm"
+        },
+        {
+          "value": 6.5,
+          "unit": [
+            "millijoule"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "6.5 mJ"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Sample mass was 79.0 mg dissolved in 7.0 ml buffer.",
+      "expected": [
+        {
+          "value": 79.0,
+          "unit": [
+            "milligram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "79.0 mg"
+        },
+        {
+          "value": 7.0,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "7.0 ml"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Chamber pressure stabilized at 80.5 kPa and 7.5 °C.",
+      "expected": [
+        {
+          "value": 80.5,
+          "unit": [
+            "kilopascal"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "80.5 kPa"
+        },
+        {
+          "value": 7.5,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "7.5 °C"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Detector bandwidth reached 82.0 MHz at 2.0 K.",
+      "expected": [
+        {
+          "value": 82.0,
+          "unit": [
+            "megahertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "82.0 MHz"
+        },
+        {
+          "value": 2.0,
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "2.0 K"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Centrifuge ran at 83.5 Hz for 2.5 minutes.",
+      "expected": [
+        {
+          "value": 83.5,
+          "unit": [
+            "hertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "83.5 Hz"
+        },
+        {
+          "value": 2.5,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "2.5 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "The laser emitted at 85.0 nm with 3.0 mJ pulse energy.",
+      "expected": [
+        {
+          "value": 85.0,
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "85.0 nm"
+        },
+        {
+          "value": 3.0,
+          "unit": [
+            "millijoule"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "3.0 mJ"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Sample mass was 86.5 mg dissolved in 3.5 ml buffer.",
+      "expected": [
+        {
+          "value": 86.5,
+          "unit": [
+            "milligram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "86.5 mg"
+        },
+        {
+          "value": 3.5,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "3.5 ml"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Chamber pressure stabilized at 88.0 kPa and 4.0 °C.",
+      "expected": [
+        {
+          "value": 88.0,
+          "unit": [
+            "kilopascal"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "88.0 kPa"
+        },
+        {
+          "value": 4.0,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "4.0 °C"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Detector bandwidth reached 89.5 MHz at 4.5 K.",
+      "expected": [
+        {
+          "value": 89.5,
+          "unit": [
+            "megahertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "89.5 MHz"
+        },
+        {
+          "value": 4.5,
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "4.5 K"
+        }
+      ]
+    },
+    {
+      "domain": "scientific",
+      "category": "positive",
+      "text": "Centrifuge ran at 91.0 Hz for 5.0 minutes.",
+      "expected": [
+        {
+          "value": 91.0,
+          "unit": [
+            "hertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "91.0 Hz"
+        },
+        {
+          "value": 5.0,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "5.0 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Shaft torque measured 15.0 N·m at 5.0 rpm.",
+      "expected": [
+        {
+          "value": 15.0,
+          "unit": [
+            "newton metre"
+          ],
+          "entity": [
+            "torque"
+          ],
+          "surface": "15.0 N·m"
+        },
+        {
+          "value": 5.0,
+          "unit": [
+            "revolutions per minute"
+          ],
+          "entity": [
+            "instance frequency"
+          ],
+          "surface": "5.0 rpm"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Turbine output was 17.0 MW and grid load 6.5 MWh.",
+      "expected": [
+        {
+          "value": 17.0,
+          "unit": [
+            "megawatt"
+          ],
+          "entity": [
+            "power"
+          ],
+          "surface": "17.0 MW"
+        },
+        {
+          "value": 6.5,
+          "unit": [
+            "megawatt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "6.5 MWh"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Pump flow rate reached 19.0 L/min under 8.0 bar.",
+      "expected": [
+        {
+          "value": 19.0,
+          "unit": [
+            "standard litre per minute"
+          ],
+          "entity": [
+            "volumetric flow"
+          ],
+          "surface": "19.0 L/min"
+        },
+        {
+          "value": 8.0,
+          "unit": [
+            "bar"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "8.0 bar"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Cruising at 21.0 km/h over 9.5 km.",
+      "expected": [
+        {
+          "value": 21.0,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "21.0 km/h"
+        },
+        {
+          "value": 9.5,
+          "unit": [
+            "kilometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "9.5 km"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Beam carries 23.0 kN over a 11.0 m bridge.",
+      "expected": [
+        {
+          "value": 23.0,
+          "unit": [
+            "kilonewton"
+          ],
+          "entity": [
+            "force"
+          ],
+          "surface": "23.0 kN"
+        },
+        {
+          "value": 11.0,
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "11.0 m"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Shaft torque measured 25.0 N·m at 12.5 rpm.",
+      "expected": [
+        {
+          "value": 25.0,
+          "unit": [
+            "newton metre"
+          ],
+          "entity": [
+            "torque"
+          ],
+          "surface": "25.0 N·m"
+        },
+        {
+          "value": 12.5,
+          "unit": [
+            "revolutions per minute"
+          ],
+          "entity": [
+            "instance frequency"
+          ],
+          "surface": "12.5 rpm"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Turbine output was 27.0 MW and grid load 14.0 MWh.",
+      "expected": [
+        {
+          "value": 27.0,
+          "unit": [
+            "megawatt"
+          ],
+          "entity": [
+            "power"
+          ],
+          "surface": "27.0 MW"
+        },
+        {
+          "value": 14.0,
+          "unit": [
+            "megawatt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "14.0 MWh"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Pump flow rate reached 29.0 L/min under 15.5 bar.",
+      "expected": [
+        {
+          "value": 29.0,
+          "unit": [
+            "standard litre per minute"
+          ],
+          "entity": [
+            "volumetric flow"
+          ],
+          "surface": "29.0 L/min"
+        },
+        {
+          "value": 15.5,
+          "unit": [
+            "bar"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "15.5 bar"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Cruising at 31.0 km/h over 17.0 km.",
+      "expected": [
+        {
+          "value": 31.0,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "31.0 km/h"
+        },
+        {
+          "value": 17.0,
+          "unit": [
+            "kilometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "17.0 km"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Beam carries 33.0 kN over a 18.5 m bridge.",
+      "expected": [
+        {
+          "value": 33.0,
+          "unit": [
+            "kilonewton"
+          ],
+          "entity": [
+            "force"
+          ],
+          "surface": "33.0 kN"
+        },
+        {
+          "value": 18.5,
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "18.5 m"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Shaft torque measured 35.0 N·m at 20.0 rpm.",
+      "expected": [
+        {
+          "value": 35.0,
+          "unit": [
+            "newton metre"
+          ],
+          "entity": [
+            "torque"
+          ],
+          "surface": "35.0 N·m"
+        },
+        {
+          "value": 20.0,
+          "unit": [
+            "revolutions per minute"
+          ],
+          "entity": [
+            "instance frequency"
+          ],
+          "surface": "20.0 rpm"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Turbine output was 37.0 MW and grid load 21.5 MWh.",
+      "expected": [
+        {
+          "value": 37.0,
+          "unit": [
+            "megawatt"
+          ],
+          "entity": [
+            "power"
+          ],
+          "surface": "37.0 MW"
+        },
+        {
+          "value": 21.5,
+          "unit": [
+            "megawatt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "21.5 MWh"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Pump flow rate reached 39.0 L/min under 23.0 bar.",
+      "expected": [
+        {
+          "value": 39.0,
+          "unit": [
+            "standard litre per minute"
+          ],
+          "entity": [
+            "volumetric flow"
+          ],
+          "surface": "39.0 L/min"
+        },
+        {
+          "value": 23.0,
+          "unit": [
+            "bar"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "23.0 bar"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Cruising at 41.0 km/h over 24.5 km.",
+      "expected": [
+        {
+          "value": 41.0,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "41.0 km/h"
+        },
+        {
+          "value": 24.5,
+          "unit": [
+            "kilometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "24.5 km"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Beam carries 43.0 kN over a 26.0 m bridge.",
+      "expected": [
+        {
+          "value": 43.0,
+          "unit": [
+            "kilonewton"
+          ],
+          "entity": [
+            "force"
+          ],
+          "surface": "43.0 kN"
+        },
+        {
+          "value": 26.0,
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "26.0 m"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Shaft torque measured 45.0 N·m at 5.0 rpm.",
+      "expected": [
+        {
+          "value": 45.0,
+          "unit": [
+            "newton metre"
+          ],
+          "entity": [
+            "torque"
+          ],
+          "surface": "45.0 N·m"
+        },
+        {
+          "value": 5.0,
+          "unit": [
+            "revolutions per minute"
+          ],
+          "entity": [
+            "instance frequency"
+          ],
+          "surface": "5.0 rpm"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Turbine output was 47.0 MW and grid load 6.5 MWh.",
+      "expected": [
+        {
+          "value": 47.0,
+          "unit": [
+            "megawatt"
+          ],
+          "entity": [
+            "power"
+          ],
+          "surface": "47.0 MW"
+        },
+        {
+          "value": 6.5,
+          "unit": [
+            "megawatt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "6.5 MWh"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Pump flow rate reached 49.0 L/min under 8.0 bar.",
+      "expected": [
+        {
+          "value": 49.0,
+          "unit": [
+            "standard litre per minute"
+          ],
+          "entity": [
+            "volumetric flow"
+          ],
+          "surface": "49.0 L/min"
+        },
+        {
+          "value": 8.0,
+          "unit": [
+            "bar"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "8.0 bar"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Cruising at 51.0 km/h over 9.5 km.",
+      "expected": [
+        {
+          "value": 51.0,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "51.0 km/h"
+        },
+        {
+          "value": 9.5,
+          "unit": [
+            "kilometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "9.5 km"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Beam carries 53.0 kN over a 11.0 m bridge.",
+      "expected": [
+        {
+          "value": 53.0,
+          "unit": [
+            "kilonewton"
+          ],
+          "entity": [
+            "force"
+          ],
+          "surface": "53.0 kN"
+        },
+        {
+          "value": 11.0,
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "11.0 m"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Shaft torque measured 55.0 N·m at 12.5 rpm.",
+      "expected": [
+        {
+          "value": 55.0,
+          "unit": [
+            "newton metre"
+          ],
+          "entity": [
+            "torque"
+          ],
+          "surface": "55.0 N·m"
+        },
+        {
+          "value": 12.5,
+          "unit": [
+            "revolutions per minute"
+          ],
+          "entity": [
+            "instance frequency"
+          ],
+          "surface": "12.5 rpm"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Turbine output was 57.0 MW and grid load 14.0 MWh.",
+      "expected": [
+        {
+          "value": 57.0,
+          "unit": [
+            "megawatt"
+          ],
+          "entity": [
+            "power"
+          ],
+          "surface": "57.0 MW"
+        },
+        {
+          "value": 14.0,
+          "unit": [
+            "megawatt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "14.0 MWh"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Pump flow rate reached 59.0 L/min under 15.5 bar.",
+      "expected": [
+        {
+          "value": 59.0,
+          "unit": [
+            "standard litre per minute"
+          ],
+          "entity": [
+            "volumetric flow"
+          ],
+          "surface": "59.0 L/min"
+        },
+        {
+          "value": 15.5,
+          "unit": [
+            "bar"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "15.5 bar"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Cruising at 61.0 km/h over 17.0 km.",
+      "expected": [
+        {
+          "value": 61.0,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "61.0 km/h"
+        },
+        {
+          "value": 17.0,
+          "unit": [
+            "kilometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "17.0 km"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Beam carries 63.0 kN over a 18.5 m bridge.",
+      "expected": [
+        {
+          "value": 63.0,
+          "unit": [
+            "kilonewton"
+          ],
+          "entity": [
+            "force"
+          ],
+          "surface": "63.0 kN"
+        },
+        {
+          "value": 18.5,
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "18.5 m"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Shaft torque measured 65.0 N·m at 20.0 rpm.",
+      "expected": [
+        {
+          "value": 65.0,
+          "unit": [
+            "newton metre"
+          ],
+          "entity": [
+            "torque"
+          ],
+          "surface": "65.0 N·m"
+        },
+        {
+          "value": 20.0,
+          "unit": [
+            "revolutions per minute"
+          ],
+          "entity": [
+            "instance frequency"
+          ],
+          "surface": "20.0 rpm"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Turbine output was 67.0 MW and grid load 21.5 MWh.",
+      "expected": [
+        {
+          "value": 67.0,
+          "unit": [
+            "megawatt"
+          ],
+          "entity": [
+            "power"
+          ],
+          "surface": "67.0 MW"
+        },
+        {
+          "value": 21.5,
+          "unit": [
+            "megawatt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "21.5 MWh"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Pump flow rate reached 69.0 L/min under 23.0 bar.",
+      "expected": [
+        {
+          "value": 69.0,
+          "unit": [
+            "standard litre per minute"
+          ],
+          "entity": [
+            "volumetric flow"
+          ],
+          "surface": "69.0 L/min"
+        },
+        {
+          "value": 23.0,
+          "unit": [
+            "bar"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "23.0 bar"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Cruising at 71.0 km/h over 24.5 km.",
+      "expected": [
+        {
+          "value": 71.0,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "71.0 km/h"
+        },
+        {
+          "value": 24.5,
+          "unit": [
+            "kilometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "24.5 km"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Beam carries 73.0 kN over a 26.0 m bridge.",
+      "expected": [
+        {
+          "value": 73.0,
+          "unit": [
+            "kilonewton"
+          ],
+          "entity": [
+            "force"
+          ],
+          "surface": "73.0 kN"
+        },
+        {
+          "value": 26.0,
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "26.0 m"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Shaft torque measured 75.0 N·m at 5.0 rpm.",
+      "expected": [
+        {
+          "value": 75.0,
+          "unit": [
+            "newton metre"
+          ],
+          "entity": [
+            "torque"
+          ],
+          "surface": "75.0 N·m"
+        },
+        {
+          "value": 5.0,
+          "unit": [
+            "revolutions per minute"
+          ],
+          "entity": [
+            "instance frequency"
+          ],
+          "surface": "5.0 rpm"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Turbine output was 77.0 MW and grid load 6.5 MWh.",
+      "expected": [
+        {
+          "value": 77.0,
+          "unit": [
+            "megawatt"
+          ],
+          "entity": [
+            "power"
+          ],
+          "surface": "77.0 MW"
+        },
+        {
+          "value": 6.5,
+          "unit": [
+            "megawatt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "6.5 MWh"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Pump flow rate reached 79.0 L/min under 8.0 bar.",
+      "expected": [
+        {
+          "value": 79.0,
+          "unit": [
+            "standard litre per minute"
+          ],
+          "entity": [
+            "volumetric flow"
+          ],
+          "surface": "79.0 L/min"
+        },
+        {
+          "value": 8.0,
+          "unit": [
+            "bar"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "8.0 bar"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Cruising at 81.0 km/h over 9.5 km.",
+      "expected": [
+        {
+          "value": 81.0,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "81.0 km/h"
+        },
+        {
+          "value": 9.5,
+          "unit": [
+            "kilometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "9.5 km"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Beam carries 83.0 kN over a 11.0 m bridge.",
+      "expected": [
+        {
+          "value": 83.0,
+          "unit": [
+            "kilonewton"
+          ],
+          "entity": [
+            "force"
+          ],
+          "surface": "83.0 kN"
+        },
+        {
+          "value": 11.0,
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "11.0 m"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Shaft torque measured 85.0 N·m at 12.5 rpm.",
+      "expected": [
+        {
+          "value": 85.0,
+          "unit": [
+            "newton metre"
+          ],
+          "entity": [
+            "torque"
+          ],
+          "surface": "85.0 N·m"
+        },
+        {
+          "value": 12.5,
+          "unit": [
+            "revolutions per minute"
+          ],
+          "entity": [
+            "instance frequency"
+          ],
+          "surface": "12.5 rpm"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Turbine output was 87.0 MW and grid load 14.0 MWh.",
+      "expected": [
+        {
+          "value": 87.0,
+          "unit": [
+            "megawatt"
+          ],
+          "entity": [
+            "power"
+          ],
+          "surface": "87.0 MW"
+        },
+        {
+          "value": 14.0,
+          "unit": [
+            "megawatt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "14.0 MWh"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Pump flow rate reached 89.0 L/min under 15.5 bar.",
+      "expected": [
+        {
+          "value": 89.0,
+          "unit": [
+            "standard litre per minute"
+          ],
+          "entity": [
+            "volumetric flow"
+          ],
+          "surface": "89.0 L/min"
+        },
+        {
+          "value": 15.5,
+          "unit": [
+            "bar"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "15.5 bar"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Cruising at 91.0 km/h over 17.0 km.",
+      "expected": [
+        {
+          "value": 91.0,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "91.0 km/h"
+        },
+        {
+          "value": 17.0,
+          "unit": [
+            "kilometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "17.0 km"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Beam carries 93.0 kN over a 18.5 m bridge.",
+      "expected": [
+        {
+          "value": 93.0,
+          "unit": [
+            "kilonewton"
+          ],
+          "entity": [
+            "force"
+          ],
+          "surface": "93.0 kN"
+        },
+        {
+          "value": 18.5,
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "18.5 m"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Shaft torque measured 95.0 N·m at 20.0 rpm.",
+      "expected": [
+        {
+          "value": 95.0,
+          "unit": [
+            "newton metre"
+          ],
+          "entity": [
+            "torque"
+          ],
+          "surface": "95.0 N·m"
+        },
+        {
+          "value": 20.0,
+          "unit": [
+            "revolutions per minute"
+          ],
+          "entity": [
+            "instance frequency"
+          ],
+          "surface": "20.0 rpm"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Turbine output was 97.0 MW and grid load 21.5 MWh.",
+      "expected": [
+        {
+          "value": 97.0,
+          "unit": [
+            "megawatt"
+          ],
+          "entity": [
+            "power"
+          ],
+          "surface": "97.0 MW"
+        },
+        {
+          "value": 21.5,
+          "unit": [
+            "megawatt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "21.5 MWh"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Pump flow rate reached 99.0 L/min under 23.0 bar.",
+      "expected": [
+        {
+          "value": 99.0,
+          "unit": [
+            "standard litre per minute"
+          ],
+          "entity": [
+            "volumetric flow"
+          ],
+          "surface": "99.0 L/min"
+        },
+        {
+          "value": 23.0,
+          "unit": [
+            "bar"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "23.0 bar"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Cruising at 101.0 km/h over 24.5 km.",
+      "expected": [
+        {
+          "value": 101.0,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "101.0 km/h"
+        },
+        {
+          "value": 24.5,
+          "unit": [
+            "kilometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "24.5 km"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Beam carries 103.0 kN over a 26.0 m bridge.",
+      "expected": [
+        {
+          "value": 103.0,
+          "unit": [
+            "kilonewton"
+          ],
+          "entity": [
+            "force"
+          ],
+          "surface": "103.0 kN"
+        },
+        {
+          "value": 26.0,
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "26.0 m"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Shaft torque measured 105.0 N·m at 5.0 rpm.",
+      "expected": [
+        {
+          "value": 105.0,
+          "unit": [
+            "newton metre"
+          ],
+          "entity": [
+            "torque"
+          ],
+          "surface": "105.0 N·m"
+        },
+        {
+          "value": 5.0,
+          "unit": [
+            "revolutions per minute"
+          ],
+          "entity": [
+            "instance frequency"
+          ],
+          "surface": "5.0 rpm"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Turbine output was 107.0 MW and grid load 6.5 MWh.",
+      "expected": [
+        {
+          "value": 107.0,
+          "unit": [
+            "megawatt"
+          ],
+          "entity": [
+            "power"
+          ],
+          "surface": "107.0 MW"
+        },
+        {
+          "value": 6.5,
+          "unit": [
+            "megawatt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "6.5 MWh"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Pump flow rate reached 109.0 L/min under 8.0 bar.",
+      "expected": [
+        {
+          "value": 109.0,
+          "unit": [
+            "standard litre per minute"
+          ],
+          "entity": [
+            "volumetric flow"
+          ],
+          "surface": "109.0 L/min"
+        },
+        {
+          "value": 8.0,
+          "unit": [
+            "bar"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "8.0 bar"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Cruising at 111.0 km/h over 9.5 km.",
+      "expected": [
+        {
+          "value": 111.0,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "111.0 km/h"
+        },
+        {
+          "value": 9.5,
+          "unit": [
+            "kilometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "9.5 km"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Beam carries 113.0 kN over a 11.0 m bridge.",
+      "expected": [
+        {
+          "value": 113.0,
+          "unit": [
+            "kilonewton"
+          ],
+          "entity": [
+            "force"
+          ],
+          "surface": "113.0 kN"
+        },
+        {
+          "value": 11.0,
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "11.0 m"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Shaft torque measured 115.0 N·m at 12.5 rpm.",
+      "expected": [
+        {
+          "value": 115.0,
+          "unit": [
+            "newton metre"
+          ],
+          "entity": [
+            "torque"
+          ],
+          "surface": "115.0 N·m"
+        },
+        {
+          "value": 12.5,
+          "unit": [
+            "revolutions per minute"
+          ],
+          "entity": [
+            "instance frequency"
+          ],
+          "surface": "12.5 rpm"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Turbine output was 117.0 MW and grid load 14.0 MWh.",
+      "expected": [
+        {
+          "value": 117.0,
+          "unit": [
+            "megawatt"
+          ],
+          "entity": [
+            "power"
+          ],
+          "surface": "117.0 MW"
+        },
+        {
+          "value": 14.0,
+          "unit": [
+            "megawatt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "14.0 MWh"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Pump flow rate reached 119.0 L/min under 15.5 bar.",
+      "expected": [
+        {
+          "value": 119.0,
+          "unit": [
+            "standard litre per minute"
+          ],
+          "entity": [
+            "volumetric flow"
+          ],
+          "surface": "119.0 L/min"
+        },
+        {
+          "value": 15.5,
+          "unit": [
+            "bar"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "15.5 bar"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Cruising at 121.0 km/h over 17.0 km.",
+      "expected": [
+        {
+          "value": 121.0,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "121.0 km/h"
+        },
+        {
+          "value": 17.0,
+          "unit": [
+            "kilometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "17.0 km"
+        }
+      ]
+    },
+    {
+      "domain": "engineering",
+      "category": "positive",
+      "text": "Beam carries 123.0 kN over a 18.5 m bridge.",
+      "expected": [
+        {
+          "value": 123.0,
+          "unit": [
+            "kilonewton"
+          ],
+          "entity": [
+            "force"
+          ],
+          "surface": "123.0 kN"
+        },
+        {
+          "value": 18.5,
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "18.5 m"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Package weight: 1.5 kg, battery capacity 10.0 Wh.",
+      "expected": [
+        {
+          "value": 1.5,
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "1.5 kg"
+        },
+        {
+          "value": 10.0,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "10.0 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Monitor size 2.0 inches, thickness 12.5 mm.",
+      "expected": [
+        {
+          "value": 2.0,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "2.0 inches"
+        },
+        {
+          "value": 12.5,
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "12.5 mm"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "SSD capacity 2.5 GB with 15.0 MB/s read speed.",
+      "expected": [
+        {
+          "value": 2.5,
+          "unit": [
+            "gigabyte"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "2.5 GB"
+        },
+        {
+          "value": 15.0,
+          "unit": [
+            "megabyte per second"
+          ],
+          "entity": [
+            "data transfer rate"
+          ],
+          "surface": "15.0 MB/s"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Bottle holds 3.0 ml and weighs 17.5 g.",
+      "expected": [
+        {
+          "value": 3.0,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "3.0 ml"
+        },
+        {
+          "value": 17.5,
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "17.5 g"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Shipping box is 3.5 cm wide and 20.0 lb total.",
+      "expected": [
+        {
+          "value": 3.5,
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "3.5 cm"
+        },
+        {
+          "value": 20.0,
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "20.0 lb"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Package weight: 4.0 kg, battery capacity 22.5 Wh.",
+      "expected": [
+        {
+          "value": 4.0,
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "4.0 kg"
+        },
+        {
+          "value": 22.5,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "22.5 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Monitor size 4.5 inches, thickness 25.0 mm.",
+      "expected": [
+        {
+          "value": 4.5,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "4.5 inches"
+        },
+        {
+          "value": 25.0,
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "25.0 mm"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "SSD capacity 5.0 GB with 27.5 MB/s read speed.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": [
+            "gigabyte"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "5.0 GB"
+        },
+        {
+          "value": 27.5,
+          "unit": [
+            "megabyte per second"
+          ],
+          "entity": [
+            "data transfer rate"
+          ],
+          "surface": "27.5 MB/s"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Bottle holds 5.5 ml and weighs 30.0 g.",
+      "expected": [
+        {
+          "value": 5.5,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "5.5 ml"
+        },
+        {
+          "value": 30.0,
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "30.0 g"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Shipping box is 6.0 cm wide and 32.5 lb total.",
+      "expected": [
+        {
+          "value": 6.0,
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "6.0 cm"
+        },
+        {
+          "value": 32.5,
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "32.5 lb"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Package weight: 6.5 kg, battery capacity 35.0 Wh.",
+      "expected": [
+        {
+          "value": 6.5,
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "6.5 kg"
+        },
+        {
+          "value": 35.0,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "35.0 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Monitor size 7.0 inches, thickness 37.5 mm.",
+      "expected": [
+        {
+          "value": 7.0,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "7.0 inches"
+        },
+        {
+          "value": 37.5,
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "37.5 mm"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "SSD capacity 7.5 GB with 40.0 MB/s read speed.",
+      "expected": [
+        {
+          "value": 7.5,
+          "unit": [
+            "gigabyte"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "7.5 GB"
+        },
+        {
+          "value": 40.0,
+          "unit": [
+            "megabyte per second"
+          ],
+          "entity": [
+            "data transfer rate"
+          ],
+          "surface": "40.0 MB/s"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Bottle holds 8.0 ml and weighs 42.5 g.",
+      "expected": [
+        {
+          "value": 8.0,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "8.0 ml"
+        },
+        {
+          "value": 42.5,
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "42.5 g"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Shipping box is 8.5 cm wide and 45.0 lb total.",
+      "expected": [
+        {
+          "value": 8.5,
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "8.5 cm"
+        },
+        {
+          "value": 45.0,
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "45.0 lb"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Package weight: 9.0 kg, battery capacity 47.5 Wh.",
+      "expected": [
+        {
+          "value": 9.0,
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "9.0 kg"
+        },
+        {
+          "value": 47.5,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "47.5 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Monitor size 9.5 inches, thickness 50.0 mm.",
+      "expected": [
+        {
+          "value": 9.5,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "9.5 inches"
+        },
+        {
+          "value": 50.0,
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "50.0 mm"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "SSD capacity 10.0 GB with 52.5 MB/s read speed.",
+      "expected": [
+        {
+          "value": 10.0,
+          "unit": [
+            "gigabyte"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "10.0 GB"
+        },
+        {
+          "value": 52.5,
+          "unit": [
+            "megabyte per second"
+          ],
+          "entity": [
+            "data transfer rate"
+          ],
+          "surface": "52.5 MB/s"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Bottle holds 10.5 ml and weighs 55.0 g.",
+      "expected": [
+        {
+          "value": 10.5,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "10.5 ml"
+        },
+        {
+          "value": 55.0,
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "55.0 g"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Shipping box is 11.0 cm wide and 57.5 lb total.",
+      "expected": [
+        {
+          "value": 11.0,
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "11.0 cm"
+        },
+        {
+          "value": 57.5,
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "57.5 lb"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Package weight: 11.5 kg, battery capacity 10.0 Wh.",
+      "expected": [
+        {
+          "value": 11.5,
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "11.5 kg"
+        },
+        {
+          "value": 10.0,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "10.0 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Monitor size 12.0 inches, thickness 12.5 mm.",
+      "expected": [
+        {
+          "value": 12.0,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "12.0 inches"
+        },
+        {
+          "value": 12.5,
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "12.5 mm"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "SSD capacity 12.5 GB with 15.0 MB/s read speed.",
+      "expected": [
+        {
+          "value": 12.5,
+          "unit": [
+            "gigabyte"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "12.5 GB"
+        },
+        {
+          "value": 15.0,
+          "unit": [
+            "megabyte per second"
+          ],
+          "entity": [
+            "data transfer rate"
+          ],
+          "surface": "15.0 MB/s"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Bottle holds 13.0 ml and weighs 17.5 g.",
+      "expected": [
+        {
+          "value": 13.0,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "13.0 ml"
+        },
+        {
+          "value": 17.5,
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "17.5 g"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Shipping box is 13.5 cm wide and 20.0 lb total.",
+      "expected": [
+        {
+          "value": 13.5,
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "13.5 cm"
+        },
+        {
+          "value": 20.0,
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "20.0 lb"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Package weight: 14.0 kg, battery capacity 22.5 Wh.",
+      "expected": [
+        {
+          "value": 14.0,
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "14.0 kg"
+        },
+        {
+          "value": 22.5,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "22.5 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Monitor size 14.5 inches, thickness 25.0 mm.",
+      "expected": [
+        {
+          "value": 14.5,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "14.5 inches"
+        },
+        {
+          "value": 25.0,
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "25.0 mm"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "SSD capacity 15.0 GB with 27.5 MB/s read speed.",
+      "expected": [
+        {
+          "value": 15.0,
+          "unit": [
+            "gigabyte"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "15.0 GB"
+        },
+        {
+          "value": 27.5,
+          "unit": [
+            "megabyte per second"
+          ],
+          "entity": [
+            "data transfer rate"
+          ],
+          "surface": "27.5 MB/s"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Bottle holds 15.5 ml and weighs 30.0 g.",
+      "expected": [
+        {
+          "value": 15.5,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "15.5 ml"
+        },
+        {
+          "value": 30.0,
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "30.0 g"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Shipping box is 16.0 cm wide and 32.5 lb total.",
+      "expected": [
+        {
+          "value": 16.0,
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "16.0 cm"
+        },
+        {
+          "value": 32.5,
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "32.5 lb"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Package weight: 16.5 kg, battery capacity 35.0 Wh.",
+      "expected": [
+        {
+          "value": 16.5,
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "16.5 kg"
+        },
+        {
+          "value": 35.0,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "35.0 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Monitor size 17.0 inches, thickness 37.5 mm.",
+      "expected": [
+        {
+          "value": 17.0,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "17.0 inches"
+        },
+        {
+          "value": 37.5,
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "37.5 mm"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "SSD capacity 17.5 GB with 40.0 MB/s read speed.",
+      "expected": [
+        {
+          "value": 17.5,
+          "unit": [
+            "gigabyte"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "17.5 GB"
+        },
+        {
+          "value": 40.0,
+          "unit": [
+            "megabyte per second"
+          ],
+          "entity": [
+            "data transfer rate"
+          ],
+          "surface": "40.0 MB/s"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Bottle holds 18.0 ml and weighs 42.5 g.",
+      "expected": [
+        {
+          "value": 18.0,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "18.0 ml"
+        },
+        {
+          "value": 42.5,
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "42.5 g"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Shipping box is 18.5 cm wide and 45.0 lb total.",
+      "expected": [
+        {
+          "value": 18.5,
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "18.5 cm"
+        },
+        {
+          "value": 45.0,
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "45.0 lb"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Package weight: 19.0 kg, battery capacity 47.5 Wh.",
+      "expected": [
+        {
+          "value": 19.0,
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "19.0 kg"
+        },
+        {
+          "value": 47.5,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "47.5 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Monitor size 19.5 inches, thickness 50.0 mm.",
+      "expected": [
+        {
+          "value": 19.5,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "19.5 inches"
+        },
+        {
+          "value": 50.0,
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "50.0 mm"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "SSD capacity 20.0 GB with 52.5 MB/s read speed.",
+      "expected": [
+        {
+          "value": 20.0,
+          "unit": [
+            "gigabyte"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "20.0 GB"
+        },
+        {
+          "value": 52.5,
+          "unit": [
+            "megabyte per second"
+          ],
+          "entity": [
+            "data transfer rate"
+          ],
+          "surface": "52.5 MB/s"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Bottle holds 20.5 ml and weighs 55.0 g.",
+      "expected": [
+        {
+          "value": 20.5,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "20.5 ml"
+        },
+        {
+          "value": 55.0,
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "55.0 g"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Shipping box is 21.0 cm wide and 57.5 lb total.",
+      "expected": [
+        {
+          "value": 21.0,
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "21.0 cm"
+        },
+        {
+          "value": 57.5,
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "57.5 lb"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Package weight: 21.5 kg, battery capacity 10.0 Wh.",
+      "expected": [
+        {
+          "value": 21.5,
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "21.5 kg"
+        },
+        {
+          "value": 10.0,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "10.0 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Monitor size 22.0 inches, thickness 12.5 mm.",
+      "expected": [
+        {
+          "value": 22.0,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "22.0 inches"
+        },
+        {
+          "value": 12.5,
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "12.5 mm"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "SSD capacity 22.5 GB with 15.0 MB/s read speed.",
+      "expected": [
+        {
+          "value": 22.5,
+          "unit": [
+            "gigabyte"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "22.5 GB"
+        },
+        {
+          "value": 15.0,
+          "unit": [
+            "megabyte per second"
+          ],
+          "entity": [
+            "data transfer rate"
+          ],
+          "surface": "15.0 MB/s"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Bottle holds 23.0 ml and weighs 17.5 g.",
+      "expected": [
+        {
+          "value": 23.0,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "23.0 ml"
+        },
+        {
+          "value": 17.5,
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "17.5 g"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Shipping box is 23.5 cm wide and 20.0 lb total.",
+      "expected": [
+        {
+          "value": 23.5,
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "23.5 cm"
+        },
+        {
+          "value": 20.0,
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "20.0 lb"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Package weight: 24.0 kg, battery capacity 22.5 Wh.",
+      "expected": [
+        {
+          "value": 24.0,
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "24.0 kg"
+        },
+        {
+          "value": 22.5,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "22.5 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Monitor size 24.5 inches, thickness 25.0 mm.",
+      "expected": [
+        {
+          "value": 24.5,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "24.5 inches"
+        },
+        {
+          "value": 25.0,
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "25.0 mm"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "SSD capacity 25.0 GB with 27.5 MB/s read speed.",
+      "expected": [
+        {
+          "value": 25.0,
+          "unit": [
+            "gigabyte"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "25.0 GB"
+        },
+        {
+          "value": 27.5,
+          "unit": [
+            "megabyte per second"
+          ],
+          "entity": [
+            "data transfer rate"
+          ],
+          "surface": "27.5 MB/s"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Bottle holds 25.5 ml and weighs 30.0 g.",
+      "expected": [
+        {
+          "value": 25.5,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "25.5 ml"
+        },
+        {
+          "value": 30.0,
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "30.0 g"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Shipping box is 26.0 cm wide and 32.5 lb total.",
+      "expected": [
+        {
+          "value": 26.0,
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "26.0 cm"
+        },
+        {
+          "value": 32.5,
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "32.5 lb"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Package weight: 26.5 kg, battery capacity 35.0 Wh.",
+      "expected": [
+        {
+          "value": 26.5,
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "26.5 kg"
+        },
+        {
+          "value": 35.0,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "35.0 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Monitor size 27.0 inches, thickness 37.5 mm.",
+      "expected": [
+        {
+          "value": 27.0,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "27.0 inches"
+        },
+        {
+          "value": 37.5,
+          "unit": [
+            "millimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "37.5 mm"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "SSD capacity 27.5 GB with 40.0 MB/s read speed.",
+      "expected": [
+        {
+          "value": 27.5,
+          "unit": [
+            "gigabyte"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "27.5 GB"
+        },
+        {
+          "value": 40.0,
+          "unit": [
+            "megabyte per second"
+          ],
+          "entity": [
+            "data transfer rate"
+          ],
+          "surface": "40.0 MB/s"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Bottle holds 28.0 ml and weighs 42.5 g.",
+      "expected": [
+        {
+          "value": 28.0,
+          "unit": [
+            "cubic centimetre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "28.0 ml"
+        },
+        {
+          "value": 42.5,
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "42.5 g"
+        }
+      ]
+    },
+    {
+      "domain": "ecommerce",
+      "category": "positive",
+      "text": "Shipping box is 28.5 cm wide and 45.0 lb total.",
+      "expected": [
+        {
+          "value": 28.5,
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "28.5 cm"
+        },
+        {
+          "value": 45.0,
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "45.0 lb"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Quarterly revenue reached $12.5M against ($2.5) operating fee.",
+      "expected": [
+        {
+          "value": 12500000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$12.5M"
+        },
+        {
+          "value": -2.5,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($2.5)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Invoice total is €13.75 with a 2.75% discount.",
+      "expected": [
+        {
+          "value": 13.75,
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "€13.75"
+        },
+        {
+          "value": 2.75,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "2.75%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Annual budget rose to £15.0K with 3.0% interest.",
+      "expected": [
+        {
+          "value": 15000.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "£15.0K"
+        },
+        {
+          "value": 3.0,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "3.0%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Fund valuation hit $16.25B after ($3.25) adjustment.",
+      "expected": [
+        {
+          "value": 16250000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$16.25B"
+        },
+        {
+          "value": -3.25,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($3.25)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Net settlement was $17.5 at 3.5% tax.",
+      "expected": [
+        {
+          "value": 17.5,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$17.5"
+        },
+        {
+          "value": 3.5,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "3.5%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Quarterly revenue reached $18.75M against ($3.75) operating fee.",
+      "expected": [
+        {
+          "value": 18750000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$18.75M"
+        },
+        {
+          "value": -3.75,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($3.75)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Invoice total is €20.0 with a 4.0% discount.",
+      "expected": [
+        {
+          "value": 20.0,
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "€20.0"
+        },
+        {
+          "value": 4.0,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.0%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Annual budget rose to £21.25K with 4.25% interest.",
+      "expected": [
+        {
+          "value": 21250.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "£21.25K"
+        },
+        {
+          "value": 4.25,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.25%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Fund valuation hit $22.5B after ($4.5) adjustment.",
+      "expected": [
+        {
+          "value": 22500000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$22.5B"
+        },
+        {
+          "value": -4.5,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($4.5)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Net settlement was $23.75 at 4.75% tax.",
+      "expected": [
+        {
+          "value": 23.75,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$23.75"
+        },
+        {
+          "value": 4.75,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.75%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Quarterly revenue reached $25.0M against ($2.5) operating fee.",
+      "expected": [
+        {
+          "value": 25000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$25.0M"
+        },
+        {
+          "value": -2.5,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($2.5)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Invoice total is €26.25 with a 2.75% discount.",
+      "expected": [
+        {
+          "value": 26.25,
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "€26.25"
+        },
+        {
+          "value": 2.75,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "2.75%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Annual budget rose to £27.5K with 3.0% interest.",
+      "expected": [
+        {
+          "value": 27500.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "£27.5K"
+        },
+        {
+          "value": 3.0,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "3.0%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Fund valuation hit $28.75B after ($3.25) adjustment.",
+      "expected": [
+        {
+          "value": 28750000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$28.75B"
+        },
+        {
+          "value": -3.25,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($3.25)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Net settlement was $30.0 at 3.5% tax.",
+      "expected": [
+        {
+          "value": 30.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$30.0"
+        },
+        {
+          "value": 3.5,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "3.5%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Quarterly revenue reached $31.25M against ($3.75) operating fee.",
+      "expected": [
+        {
+          "value": 31250000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$31.25M"
+        },
+        {
+          "value": -3.75,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($3.75)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Invoice total is €32.5 with a 4.0% discount.",
+      "expected": [
+        {
+          "value": 32.5,
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "€32.5"
+        },
+        {
+          "value": 4.0,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.0%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Annual budget rose to £33.75K with 4.25% interest.",
+      "expected": [
+        {
+          "value": 33750.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "£33.75K"
+        },
+        {
+          "value": 4.25,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.25%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Fund valuation hit $35.0B after ($4.5) adjustment.",
+      "expected": [
+        {
+          "value": 35000000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$35.0B"
+        },
+        {
+          "value": -4.5,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($4.5)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Net settlement was $36.25 at 4.75% tax.",
+      "expected": [
+        {
+          "value": 36.25,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$36.25"
+        },
+        {
+          "value": 4.75,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.75%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Quarterly revenue reached $37.5M against ($2.5) operating fee.",
+      "expected": [
+        {
+          "value": 37500000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$37.5M"
+        },
+        {
+          "value": -2.5,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($2.5)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Invoice total is €38.75 with a 2.75% discount.",
+      "expected": [
+        {
+          "value": 38.75,
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "€38.75"
+        },
+        {
+          "value": 2.75,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "2.75%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Annual budget rose to £40.0K with 3.0% interest.",
+      "expected": [
+        {
+          "value": 40000.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "£40.0K"
+        },
+        {
+          "value": 3.0,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "3.0%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Fund valuation hit $41.25B after ($3.25) adjustment.",
+      "expected": [
+        {
+          "value": 41250000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$41.25B"
+        },
+        {
+          "value": -3.25,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($3.25)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Net settlement was $42.5 at 3.5% tax.",
+      "expected": [
+        {
+          "value": 42.5,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$42.5"
+        },
+        {
+          "value": 3.5,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "3.5%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Quarterly revenue reached $43.75M against ($3.75) operating fee.",
+      "expected": [
+        {
+          "value": 43750000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$43.75M"
+        },
+        {
+          "value": -3.75,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($3.75)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Invoice total is €45.0 with a 4.0% discount.",
+      "expected": [
+        {
+          "value": 45.0,
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "€45.0"
+        },
+        {
+          "value": 4.0,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.0%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Annual budget rose to £46.25K with 4.25% interest.",
+      "expected": [
+        {
+          "value": 46250.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "£46.25K"
+        },
+        {
+          "value": 4.25,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.25%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Fund valuation hit $47.5B after ($4.5) adjustment.",
+      "expected": [
+        {
+          "value": 47500000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$47.5B"
+        },
+        {
+          "value": -4.5,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($4.5)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Net settlement was $48.75 at 4.75% tax.",
+      "expected": [
+        {
+          "value": 48.75,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$48.75"
+        },
+        {
+          "value": 4.75,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.75%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Quarterly revenue reached $50.0M against ($2.5) operating fee.",
+      "expected": [
+        {
+          "value": 50000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$50.0M"
+        },
+        {
+          "value": -2.5,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($2.5)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Invoice total is €51.25 with a 2.75% discount.",
+      "expected": [
+        {
+          "value": 51.25,
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "€51.25"
+        },
+        {
+          "value": 2.75,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "2.75%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Annual budget rose to £52.5K with 3.0% interest.",
+      "expected": [
+        {
+          "value": 52500.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "£52.5K"
+        },
+        {
+          "value": 3.0,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "3.0%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Fund valuation hit $53.75B after ($3.25) adjustment.",
+      "expected": [
+        {
+          "value": 53750000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$53.75B"
+        },
+        {
+          "value": -3.25,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($3.25)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Net settlement was $55.0 at 3.5% tax.",
+      "expected": [
+        {
+          "value": 55.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$55.0"
+        },
+        {
+          "value": 3.5,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "3.5%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Quarterly revenue reached $56.25M against ($3.75) operating fee.",
+      "expected": [
+        {
+          "value": 56250000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$56.25M"
+        },
+        {
+          "value": -3.75,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($3.75)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Invoice total is €57.5 with a 4.0% discount.",
+      "expected": [
+        {
+          "value": 57.5,
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "€57.5"
+        },
+        {
+          "value": 4.0,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.0%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Annual budget rose to £58.75K with 4.25% interest.",
+      "expected": [
+        {
+          "value": 58750.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "£58.75K"
+        },
+        {
+          "value": 4.25,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.25%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Fund valuation hit $60.0B after ($4.5) adjustment.",
+      "expected": [
+        {
+          "value": 60000000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$60.0B"
+        },
+        {
+          "value": -4.5,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($4.5)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Net settlement was $61.25 at 4.75% tax.",
+      "expected": [
+        {
+          "value": 61.25,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$61.25"
+        },
+        {
+          "value": 4.75,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.75%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Quarterly revenue reached $62.5M against ($2.5) operating fee.",
+      "expected": [
+        {
+          "value": 62500000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$62.5M"
+        },
+        {
+          "value": -2.5,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($2.5)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Invoice total is €63.75 with a 2.75% discount.",
+      "expected": [
+        {
+          "value": 63.75,
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "€63.75"
+        },
+        {
+          "value": 2.75,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "2.75%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Annual budget rose to £65.0K with 3.0% interest.",
+      "expected": [
+        {
+          "value": 65000.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "£65.0K"
+        },
+        {
+          "value": 3.0,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "3.0%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Fund valuation hit $66.25B after ($3.25) adjustment.",
+      "expected": [
+        {
+          "value": 66250000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$66.25B"
+        },
+        {
+          "value": -3.25,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($3.25)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Net settlement was $67.5 at 3.5% tax.",
+      "expected": [
+        {
+          "value": 67.5,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$67.5"
+        },
+        {
+          "value": 3.5,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "3.5%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Quarterly revenue reached $68.75M against ($3.75) operating fee.",
+      "expected": [
+        {
+          "value": 68750000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$68.75M"
+        },
+        {
+          "value": -3.75,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($3.75)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Invoice total is €70.0 with a 4.0% discount.",
+      "expected": [
+        {
+          "value": 70.0,
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "€70.0"
+        },
+        {
+          "value": 4.0,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.0%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Annual budget rose to £71.25K with 4.25% interest.",
+      "expected": [
+        {
+          "value": 71250.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "£71.25K"
+        },
+        {
+          "value": 4.25,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.25%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Fund valuation hit $72.5B after ($4.5) adjustment.",
+      "expected": [
+        {
+          "value": 72500000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$72.5B"
+        },
+        {
+          "value": -4.5,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($4.5)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Net settlement was $73.75 at 4.75% tax.",
+      "expected": [
+        {
+          "value": 73.75,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$73.75"
+        },
+        {
+          "value": 4.75,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4.75%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Quarterly revenue reached $75.0M against ($2.5) operating fee.",
+      "expected": [
+        {
+          "value": 75000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$75.0M"
+        },
+        {
+          "value": -2.5,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($2.5)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Invoice total is €76.25 with a 2.75% discount.",
+      "expected": [
+        {
+          "value": 76.25,
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "€76.25"
+        },
+        {
+          "value": 2.75,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "2.75%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Annual budget rose to £77.5K with 3.0% interest.",
+      "expected": [
+        {
+          "value": 77500.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "£77.5K"
+        },
+        {
+          "value": 3.0,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "3.0%"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Fund valuation hit $78.75B after ($3.25) adjustment.",
+      "expected": [
+        {
+          "value": 78750000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$78.75B"
+        },
+        {
+          "value": -3.25,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "($3.25)"
+        }
+      ]
+    },
+    {
+      "domain": "financial",
+      "category": "positive",
+      "text": "Net settlement was $80.0 at 3.5% tax.",
+      "expected": [
+        {
+          "value": 80.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$80.0"
+        },
+        {
+          "value": 3.5,
+          "unit": [
+            "percentage"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "3.5%"
+        }
+      ]
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Meeting scheduled at 1 pm in Chennai.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Call starts at 2 am tomorrow morning.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Check Room 3A12 near Hall B.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Upgrade to firmware v4.1.0 immediately.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Finished in 5th place during the tournament.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Configure TLS handler for IPv4 routes.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Use UTF-8 encoding with SHA256 verification.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Enable LTE and PCIe controller support.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Refer to COVID-19 and X11 specifications.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Export audio as MP3 for preview.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "No numerical measurements appear in this sentence.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Meeting scheduled at 1 pm in Chennai.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Call starts at 2 am tomorrow morning.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Check Room 3A12 near Hall B.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Upgrade to firmware v4.1.0 immediately.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Finished in 6th place during the tournament.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Configure TLS handler for IPv4 routes.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Use UTF-8 encoding with SHA256 verification.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Enable LTE and PCIe controller support.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Refer to COVID-19 and X11 specifications.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Export audio as MP3 for preview.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "No numerical measurements appear in this sentence.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Meeting scheduled at 1 pm in Chennai.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Call starts at 2 am tomorrow morning.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Check Room 3A12 near Hall B.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Upgrade to firmware v4.1.0 immediately.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Finished in 7th place during the tournament.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Configure TLS handler for IPv4 routes.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Use UTF-8 encoding with SHA256 verification.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Enable LTE and PCIe controller support.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Refer to COVID-19 and X11 specifications.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Export audio as MP3 for preview.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "No numerical measurements appear in this sentence.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Meeting scheduled at 1 pm in Chennai.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Call starts at 2 am tomorrow morning.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Check Room 3A12 near Hall B.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Upgrade to firmware v4.1.0 immediately.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Finished in 8th place during the tournament.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Configure TLS handler for IPv4 routes.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Use UTF-8 encoding with SHA256 verification.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Enable LTE and PCIe controller support.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Refer to COVID-19 and X11 specifications.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Export audio as MP3 for preview.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "No numerical measurements appear in this sentence.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Meeting scheduled at 1 pm in Chennai.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Call starts at 2 am tomorrow morning.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Check Room 3A12 near Hall B.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Upgrade to firmware v4.1.0 immediately.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Finished in 9th place during the tournament.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Configure TLS handler for IPv4 routes.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Use UTF-8 encoding with SHA256 verification.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Enable LTE and PCIe controller support.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Refer to COVID-19 and X11 specifications.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Export audio as MP3 for preview.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "No numerical measurements appear in this sentence.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Meeting scheduled at 1 pm in Chennai.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Call starts at 2 am tomorrow morning.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Check Room 3A12 near Hall B.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Upgrade to firmware v4.1.0 immediately.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Finished in 10th place during the tournament.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Configure TLS handler for IPv4 routes.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Use UTF-8 encoding with SHA256 verification.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Enable LTE and PCIe controller support.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Refer to COVID-19 and X11 specifications.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Export audio as MP3 for preview.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "No numerical measurements appear in this sentence.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Meeting scheduled at 1 pm in Chennai.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Call starts at 2 am tomorrow morning.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Check Room 3A12 near Hall B.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Upgrade to firmware v4.1.0 immediately.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Finished in 1st place during the tournament.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Configure TLS handler for IPv4 routes.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Use UTF-8 encoding with SHA256 verification.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Enable LTE and PCIe controller support.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Refer to COVID-19 and X11 specifications.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Export audio as MP3 for preview.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "No numerical measurements appear in this sentence.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Meeting scheduled at 1 pm in Chennai.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Call starts at 2 am tomorrow morning.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Check Room 3A12 near Hall B.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Upgrade to firmware v4.1.0 immediately.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Finished in 2nd place during the tournament.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Configure TLS handler for IPv4 routes.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Use UTF-8 encoding with SHA256 verification.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Enable LTE and PCIe controller support.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Refer to COVID-19 and X11 specifications.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Export audio as MP3 for preview.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "No numerical measurements appear in this sentence.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Meeting scheduled at 1 pm in Chennai.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Call starts at 2 am tomorrow morning.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Check Room 3A12 near Hall B.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Upgrade to firmware v4.1.0 immediately.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Finished in 3rd place during the tournament.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Configure TLS handler for IPv4 routes.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Use UTF-8 encoding with SHA256 verification.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Enable LTE and PCIe controller support.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Refer to COVID-19 and X11 specifications.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Export audio as MP3 for preview.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "No numerical measurements appear in this sentence.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Meeting scheduled at 1 pm in Chennai.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Call starts at 2 am tomorrow morning.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Check Room 3A12 near Hall B.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Upgrade to firmware v4.1.0 immediately.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Finished in 4th place during the tournament.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Configure TLS handler for IPv4 routes.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Use UTF-8 encoding with SHA256 verification.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Enable LTE and PCIe controller support.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Refer to COVID-19 and X11 specifications.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "Export audio as MP3 for preview.",
+      "expected": []
+    },
+    {
+      "domain": "negative",
+      "category": "negative",
+      "text": "No numerical measurements appear in this sentence.",
+      "expected": []
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "The coil has 2.0 at.",
+      "expected": [
+        {
+          "value": 2.0,
+          "unit": [
+            "ampere-turn"
+          ],
+          "entity": [
+            "magnetomotive force"
+          ],
+          "surface": "2.0 at"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Apply 3.5 At magnetomotive force.",
+      "expected": [
+        {
+          "value": 3.5,
+          "unit": [
+            "ampere-turn"
+          ],
+          "entity": [
+            "magnetomotive force"
+          ],
+          "surface": "3.5 At"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Aircraft flew 5.0 km/h at altitude.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "5.0 km/h"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Board is 6.5 inches long.",
+      "expected": [
+        {
+          "value": 6.5,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "6.5 inches"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Wait 8.0 minutes before testing.",
+      "expected": [
+        {
+          "value": 8.0,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "8.0 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Battery stores 9.5 Wh of energy.",
+      "expected": [
+        {
+          "value": 9.5,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "9.5 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Panel receives 11.0 Wh/m² daily.",
+      "expected": [
+        {
+          "value": 11.0,
+          "unit": [
+            "watt hour per square metre"
+          ],
+          "entity": [
+            "unknown"
+          ],
+          "surface": "11.0 Wh/m²"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Capacitor rated at 12.5 F.",
+      "expected": [
+        {
+          "value": 12.5,
+          "unit": [
+            "farad"
+          ],
+          "entity": [
+            "capacitance"
+          ],
+          "surface": "12.5 F"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Charge measured 14.0 C on plate.",
+      "expected": [
+        {
+          "value": 14.0,
+          "unit": [
+            "coulomb"
+          ],
+          "entity": [
+            "charge"
+          ],
+          "surface": "14.0 C"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Resistor value is 15.5 Ω.",
+      "expected": [
+        {
+          "value": 15.5,
+          "unit": [
+            "ohm"
+          ],
+          "entity": [
+            "electrical resistance"
+          ],
+          "surface": "15.5 Ω"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Motor draws 17.0 A at startup.",
+      "expected": [
+        {
+          "value": 17.0,
+          "unit": [
+            "ampere"
+          ],
+          "entity": [
+            "electric current"
+          ],
+          "surface": "17.0 A"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Signal voltage was 18.5 V.",
+      "expected": [
+        {
+          "value": 18.5,
+          "unit": [
+            "volt"
+          ],
+          "entity": [
+            "electric potential"
+          ],
+          "surface": "18.5 V"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "The coil has 20.0 at.",
+      "expected": [
+        {
+          "value": 20.0,
+          "unit": [
+            "ampere-turn"
+          ],
+          "entity": [
+            "magnetomotive force"
+          ],
+          "surface": "20.0 at"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Apply 21.5 At magnetomotive force.",
+      "expected": [
+        {
+          "value": 21.5,
+          "unit": [
+            "ampere-turn"
+          ],
+          "entity": [
+            "magnetomotive force"
+          ],
+          "surface": "21.5 At"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Aircraft flew 23.0 km/h at altitude.",
+      "expected": [
+        {
+          "value": 23.0,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "23.0 km/h"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Board is 24.5 inches long.",
+      "expected": [
+        {
+          "value": 24.5,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "24.5 inches"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Wait 26.0 minutes before testing.",
+      "expected": [
+        {
+          "value": 26.0,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "26.0 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Battery stores 27.5 Wh of energy.",
+      "expected": [
+        {
+          "value": 27.5,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "27.5 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Panel receives 29.0 Wh/m² daily.",
+      "expected": [
+        {
+          "value": 29.0,
+          "unit": [
+            "watt hour per square metre"
+          ],
+          "entity": [
+            "unknown"
+          ],
+          "surface": "29.0 Wh/m²"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Capacitor rated at 30.5 F.",
+      "expected": [
+        {
+          "value": 30.5,
+          "unit": [
+            "farad"
+          ],
+          "entity": [
+            "capacitance"
+          ],
+          "surface": "30.5 F"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Charge measured 32.0 C on plate.",
+      "expected": [
+        {
+          "value": 32.0,
+          "unit": [
+            "coulomb"
+          ],
+          "entity": [
+            "charge"
+          ],
+          "surface": "32.0 C"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Resistor value is 33.5 Ω.",
+      "expected": [
+        {
+          "value": 33.5,
+          "unit": [
+            "ohm"
+          ],
+          "entity": [
+            "electrical resistance"
+          ],
+          "surface": "33.5 Ω"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Motor draws 35.0 A at startup.",
+      "expected": [
+        {
+          "value": 35.0,
+          "unit": [
+            "ampere"
+          ],
+          "entity": [
+            "electric current"
+          ],
+          "surface": "35.0 A"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Signal voltage was 36.5 V.",
+      "expected": [
+        {
+          "value": 36.5,
+          "unit": [
+            "volt"
+          ],
+          "entity": [
+            "electric potential"
+          ],
+          "surface": "36.5 V"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "The coil has 38.0 at.",
+      "expected": [
+        {
+          "value": 38.0,
+          "unit": [
+            "ampere-turn"
+          ],
+          "entity": [
+            "magnetomotive force"
+          ],
+          "surface": "38.0 at"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Apply 2.0 At magnetomotive force.",
+      "expected": [
+        {
+          "value": 2.0,
+          "unit": [
+            "ampere-turn"
+          ],
+          "entity": [
+            "magnetomotive force"
+          ],
+          "surface": "2.0 At"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Aircraft flew 3.5 km/h at altitude.",
+      "expected": [
+        {
+          "value": 3.5,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "3.5 km/h"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Board is 5.0 inches long.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "5.0 inches"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Wait 6.5 minutes before testing.",
+      "expected": [
+        {
+          "value": 6.5,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "6.5 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Battery stores 8.0 Wh of energy.",
+      "expected": [
+        {
+          "value": 8.0,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "8.0 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Panel receives 9.5 Wh/m² daily.",
+      "expected": [
+        {
+          "value": 9.5,
+          "unit": [
+            "watt hour per square metre"
+          ],
+          "entity": [
+            "unknown"
+          ],
+          "surface": "9.5 Wh/m²"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Capacitor rated at 11.0 F.",
+      "expected": [
+        {
+          "value": 11.0,
+          "unit": [
+            "farad"
+          ],
+          "entity": [
+            "capacitance"
+          ],
+          "surface": "11.0 F"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Charge measured 12.5 C on plate.",
+      "expected": [
+        {
+          "value": 12.5,
+          "unit": [
+            "coulomb"
+          ],
+          "entity": [
+            "charge"
+          ],
+          "surface": "12.5 C"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Resistor value is 14.0 Ω.",
+      "expected": [
+        {
+          "value": 14.0,
+          "unit": [
+            "ohm"
+          ],
+          "entity": [
+            "electrical resistance"
+          ],
+          "surface": "14.0 Ω"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Motor draws 15.5 A at startup.",
+      "expected": [
+        {
+          "value": 15.5,
+          "unit": [
+            "ampere"
+          ],
+          "entity": [
+            "electric current"
+          ],
+          "surface": "15.5 A"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Signal voltage was 17.0 V.",
+      "expected": [
+        {
+          "value": 17.0,
+          "unit": [
+            "volt"
+          ],
+          "entity": [
+            "electric potential"
+          ],
+          "surface": "17.0 V"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "The coil has 18.5 at.",
+      "expected": [
+        {
+          "value": 18.5,
+          "unit": [
+            "ampere-turn"
+          ],
+          "entity": [
+            "magnetomotive force"
+          ],
+          "surface": "18.5 at"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Apply 20.0 At magnetomotive force.",
+      "expected": [
+        {
+          "value": 20.0,
+          "unit": [
+            "ampere-turn"
+          ],
+          "entity": [
+            "magnetomotive force"
+          ],
+          "surface": "20.0 At"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Aircraft flew 21.5 km/h at altitude.",
+      "expected": [
+        {
+          "value": 21.5,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "21.5 km/h"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Board is 23.0 inches long.",
+      "expected": [
+        {
+          "value": 23.0,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "23.0 inches"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Wait 24.5 minutes before testing.",
+      "expected": [
+        {
+          "value": 24.5,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "24.5 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Battery stores 26.0 Wh of energy.",
+      "expected": [
+        {
+          "value": 26.0,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "26.0 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Panel receives 27.5 Wh/m² daily.",
+      "expected": [
+        {
+          "value": 27.5,
+          "unit": [
+            "watt hour per square metre"
+          ],
+          "entity": [
+            "unknown"
+          ],
+          "surface": "27.5 Wh/m²"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Capacitor rated at 29.0 F.",
+      "expected": [
+        {
+          "value": 29.0,
+          "unit": [
+            "farad"
+          ],
+          "entity": [
+            "capacitance"
+          ],
+          "surface": "29.0 F"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Charge measured 30.5 C on plate.",
+      "expected": [
+        {
+          "value": 30.5,
+          "unit": [
+            "coulomb"
+          ],
+          "entity": [
+            "charge"
+          ],
+          "surface": "30.5 C"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Resistor value is 32.0 Ω.",
+      "expected": [
+        {
+          "value": 32.0,
+          "unit": [
+            "ohm"
+          ],
+          "entity": [
+            "electrical resistance"
+          ],
+          "surface": "32.0 Ω"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Motor draws 33.5 A at startup.",
+      "expected": [
+        {
+          "value": 33.5,
+          "unit": [
+            "ampere"
+          ],
+          "entity": [
+            "electric current"
+          ],
+          "surface": "33.5 A"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Signal voltage was 35.0 V.",
+      "expected": [
+        {
+          "value": 35.0,
+          "unit": [
+            "volt"
+          ],
+          "entity": [
+            "electric potential"
+          ],
+          "surface": "35.0 V"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "The coil has 36.5 at.",
+      "expected": [
+        {
+          "value": 36.5,
+          "unit": [
+            "ampere-turn"
+          ],
+          "entity": [
+            "magnetomotive force"
+          ],
+          "surface": "36.5 at"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Apply 38.0 At magnetomotive force.",
+      "expected": [
+        {
+          "value": 38.0,
+          "unit": [
+            "ampere-turn"
+          ],
+          "entity": [
+            "magnetomotive force"
+          ],
+          "surface": "38.0 At"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Aircraft flew 2.0 km/h at altitude.",
+      "expected": [
+        {
+          "value": 2.0,
+          "unit": [
+            "kilometre per hour"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "2.0 km/h"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Board is 3.5 inches long.",
+      "expected": [
+        {
+          "value": 3.5,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "3.5 inches"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Wait 5.0 minutes before testing.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "5.0 minutes"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Battery stores 6.5 Wh of energy.",
+      "expected": [
+        {
+          "value": 6.5,
+          "unit": [
+            "watt hour"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "6.5 Wh"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Panel receives 8.0 Wh/m² daily.",
+      "expected": [
+        {
+          "value": 8.0,
+          "unit": [
+            "watt hour per square metre"
+          ],
+          "entity": [
+            "unknown"
+          ],
+          "surface": "8.0 Wh/m²"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Capacitor rated at 9.5 F.",
+      "expected": [
+        {
+          "value": 9.5,
+          "unit": [
+            "farad"
+          ],
+          "entity": [
+            "capacitance"
+          ],
+          "surface": "9.5 F"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Charge measured 11.0 C on plate.",
+      "expected": [
+        {
+          "value": 11.0,
+          "unit": [
+            "coulomb"
+          ],
+          "entity": [
+            "charge"
+          ],
+          "surface": "11.0 C"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Resistor value is 12.5 Ω.",
+      "expected": [
+        {
+          "value": 12.5,
+          "unit": [
+            "ohm"
+          ],
+          "entity": [
+            "electrical resistance"
+          ],
+          "surface": "12.5 Ω"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Motor draws 14.0 A at startup.",
+      "expected": [
+        {
+          "value": 14.0,
+          "unit": [
+            "ampere"
+          ],
+          "entity": [
+            "electric current"
+          ],
+          "surface": "14.0 A"
+        }
+      ]
+    },
+    {
+      "domain": "ambiguous",
+      "category": "ambiguous",
+      "text": "Signal voltage was 15.5 V.",
+      "expected": [
+        {
+          "value": 15.5,
+          "unit": [
+            "volt"
+          ],
+          "entity": [
+            "electric potential"
+          ],
+          "surface": "15.5 V"
+        }
+      ]
+    }
+  ]
+}

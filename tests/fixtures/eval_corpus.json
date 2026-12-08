@@ -1,0 +1,94 @@
+{
+  "description": "Independently authored, frozen Stage 6 evaluation corpus across 10 domains.",
+  "cases": [
+    {
+      "domain": "scientific",
+      "text": "The laser wavelength was 532 nm and pulse energy 1.2 mJ.",
+      "expected": [
+        {"value": 532.0, "unit": ["nanometre"], "entity": ["length"], "surface": "532 nm"},
+        {"value": 1.2, "unit": ["millijoule"], "entity": ["energy"], "surface": "1.2 mJ"}
+      ]
+    },
+    {
+      "domain": "engineering",
+      "text": "Rated torque is 45 N·m and peak pressure 150 kPa.",
+      "expected": [
+        {"value": 45.0, "unit": ["newton metre"], "entity": ["torque"], "surface": "45 N·m"},
+        {"value": 150.0, "unit": ["kilopascal"], "entity": ["pressure"], "surface": "150 kPa"}
+      ]
+    },
+    {
+      "domain": "product",
+      "text": "Laptop weight: 1.35 kg, screen 15.6 inches, battery 65 Wh.",
+      "expected": [
+        {"value": 1.35, "unit": ["kilogram"], "entity": ["mass"], "surface": "1.35 kg"},
+        {"value": 15.6, "unit": ["inch"], "entity": ["length"], "surface": "15.6 inches"},
+        {"value": 65.0, "unit": ["watt hour", "watt-hour"], "entity": ["energy"], "surface": "65 Wh"}
+      ]
+    },
+    {
+      "domain": "financial",
+      "text": "Q3 revenue reached $4.2B, up from ($120) net loss.",
+      "expected": [
+        {"value": 4200000000.0, "unit": ["dollar"], "entity": ["currency"], "surface": "$4.2B"},
+        {"value": -120.0, "unit": ["dollar"], "entity": ["currency"], "surface": "($120)"}
+      ]
+    },
+    {
+      "domain": "invoices",
+      "text": "Total charge €12.50 for shipping 3.5 kg.",
+      "expected": [
+        {"value": 12.5, "unit": ["euro"], "entity": ["currency"], "surface": "€12.50"},
+        {"value": 3.5, "unit": ["kilogram"], "entity": ["mass"], "surface": "3.5 kg"}
+      ]
+    },
+    {
+      "domain": "medical",
+      "text": "Administer 500 mg twice daily; body temperature 37.2 °C.",
+      "expected": [
+        {"value": 500.0, "unit": ["milligram"], "entity": ["mass"], "surface": "500 mg"},
+        {"value": 37.2, "unit": ["degree Celsius"], "entity": ["temperature"], "surface": "37.2 °C"}
+      ]
+    },
+    {
+      "domain": "transportation",
+      "text": "Cruising speed 450 km/h at altitude 10 km for 2 hours.",
+      "expected": [
+        {"value": 450.0, "unit": ["kilometre per hour"], "entity": ["speed"], "surface": "450 km/h"},
+        {"value": 10.0, "unit": ["kilometre"], "entity": ["length"], "surface": "10 km"},
+        {"value": 2.0, "unit": ["hour"], "entity": ["time"], "surface": "2 hours"}
+      ]
+    },
+    {
+      "domain": "cooking",
+      "text": "Add 250 ml milk and bake at 180 °C for 25 minutes.",
+      "expected": [
+        {"value": 250.0, "unit": ["millilitre"], "entity": ["volume"], "surface": "250 ml"},
+        {"value": 180.0, "unit": ["degree Celsius"], "entity": ["temperature"], "surface": "180 °C"},
+        {"value": 25.0, "unit": ["minute"], "entity": ["time"], "surface": "25 minutes"}
+      ]
+    },
+    {
+      "domain": "everyday_false_positives",
+      "text": "Meet at 5 pm in Room 42A12; 1st place in the 1990s.",
+      "expected": [
+        {"value": 1990.0, "unit": ["dimensionless"], "entity": ["dimensionless"], "surface": "1990"}
+      ]
+    },
+    {
+      "domain": "noisy_ocr",
+      "text": "T0tal: 12.5 kg   Area51   5 +/- 0.1 mm",
+      "expected": [
+        {"value": 12.5, "unit": ["kilogram"], "entity": ["mass"], "surface": "12.5 kg"},
+        {"value": 5.0, "unit": ["millimetre"], "entity": ["length"], "surface": "5 +/- 0.1 mm"}
+      ]
+    },
+    {
+      "domain": "genuinely_ambiguous",
+      "text": "Value: 20 kt",
+      "expected": [
+        {"value": 20.0, "unit": ["kiloton", "kilotonne", "knot"], "entity": ["mass", "speed"], "surface": "20 kt"}
+      ]
+    }
+  ]
+}

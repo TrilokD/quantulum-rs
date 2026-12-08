@@ -1,0 +1,63 @@
+# ROADMAP.md — Staged Implementation Plan & Go/No-Go Recommendation
+
+## Final Recommendation: **CONDITIONAL GO**
+
+Proceeding with `quantulum-rs` is **technically feasible and strategically clear** (no existing Rust port, `quantulum-rs` / `quantulum_rs` available on crates.io and PyPI, pure-Rust core is straightforward). However, it is a **CONDITIONAL GO** due to **one licensing blocker** and **one regex/ReDoS architectural constraint**:
+
+1. **Licensing Condition**: Upstream's heuristic disambiguator (`no_classifier.py`) loads `wiki.json` (CC BY-SA 4.0 Wikipedia prose) at runtime. `quantulum-rs` **must not** embed `wiki.json` or `model.onnx` in the MIT-licensed core crate. Instead, use a clean-room / derived word-association table for the default heuristic, and load `model.onnx` (or external `usage.json`/`wiki.json`) only from user-configured paths.
+2. **Regex Architecture Condition**: Do **not** naively translate `units_regex` into a single `fancy-regex` pattern (risk of regex size/backtrack limits). Use the two-stage `regex` + `aho-corasick` / longest-match scanner described in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+---
+
+## Staged Implementation Roadmap
+
+### Stage 1: Native Rust Foundations (`quantulum-rs` v0.1.0, Edition 2024, MSRV 1.85.0)
+- Initialize single modular native Rust crate (`quantulum-rs`, lib `quantulum_rs`) with `#![forbid(unsafe_code)]`.
+- Implement `Entity`, `Unit`, `Dimension`, `Quantity`, JSON serialization (`serde` / `serde_json`), and Unicode code-point span utilities.
+- Implement immutable, `Send + Sync` `Registry` / `RegistryBuilder` with `en_US` composition, SI/IEC prefix expansion, exact & case-insensitive symbol/surface lookup, currency prefix indexing, dimension indexing, and malformed-input validation.
+- Embed MIT-cleared `units.json`, `entities.json`, `_lang/en_US/units.json`, `_lang/en_US/entities.json` with documented provenance and checksums (excluding `wiki.json`, `usage.json`, `common-words.*`, `model.onnx`).
+- **Acceptance Criteria**: Compiles on stable and Rust `1.85.0`; `fmt`, `clippy -D warnings`, `doc`, and differential fixture tests against Python `quantulum3 0.11.0` pass.
+
+### Stage 2: Normalization, Numeric & Spellout Parsing *(Complete)*
+- Implemented `Registry::shared_en_us()` (`LazyLock<Arc<Registry>>`), iterative 3-color DFS dimension cycle detection, and `RegistryLimits` for external custom layers.
+- Implemented `clean_text`, O(n) `OffsetMap`, `extract_spellout_values` (with `ExactOrFloat` rational accumulation), `substitute_values`, and `extract_numeric_candidates`.
+- Fixed and added regression tests for `Audit-01`, `Audit-02`, `GH #87`, and `GH #40`.
+- **Verification**: 100% pass rate on `numeric_baseline.json` (6 `clean_text`, 45 `spellout`, 22/23 `numeric` + `2^4` documented `GH #87` fix) and reliability/MSRV `1.85.0` checks.
+
+### Stage 3: Measurement Extraction, Dimensions & Post-Processing *(Stage 3A: Unit Scanner & Dimensions Complete)*
+- Implemented deterministic two-stage `UnitScanner` with `(Reverse(len), key)` ordering (`GH #212`, `Audit-03`), compound operator consistency, `MAX_UNIT_POWER` bounds, `reconcile_unit_from_dimensions`, `get_entity_candidates_from_dimensions`, `extract_measurements`, and `Disambiguator` trait boundary.
+### Stage 4: Measurement Post-Processing & Range Reconciliation *(Complete)*
+- Implemented `postprocess_measurements` (`"absolute "`, `k/M/B/T` suffixes, `1990s` decade, `am`/`pm` time filter, `($99.99)` accounting currency, `"in"`/`"my"`/`"time"`/optional `CommonWords` pruning, quote artifacts, ordinals/codes), `reconcile_consecutive_quantities` (`"between ... and ..."`, `"X to Y"`, `"and/or/but"` coordination), and `parse_candidates` pipeline.
+- **Verification**: 33/33 `postprocess_baseline.json` cases + `test_parse_ranges.py` + defect/reliability/MSRV `1.85.0` checks pass.
+
+### Stage 5: Contextual Disambiguation & End-to-End Native Parser *(Complete)*
+- Implemented `HeuristicDisambiguator`, `DocumentTokens` (`±48`-token window), `ContextDataset` (`ContextDatasetLimits`), `QuantulumParser`, `QuantulumParserBuilder`, `parse()`, `midpoint_and_halfwidth` overflow protection, and `CommonWordsLimits`.
+- **Verification**: 5/5 unambiguous end-to-end cases match `0.11.0`; semantic, external `ContextDataset`, zero-score fallback, concurrency, 1,000-quantity stress, and cross-process determinism tests pass on stable and MSRV `1.85.0`.
+
+### Stage 6: Comprehensive Compatibility, Spoken Output & Inline Parsing *(Complete)*
+- Completed full upstream test/fixture inventory (66 Python test methods, 135 JSON fixture entries), implemented `src/speak.rs` (`to_spoken`, `number_to_words_en`) and `inline_parse*` APIs, evaluated frozen 10-domain `eval_corpus.json` (`F1 = 0.9362`), and published [COMPATIBILITY_REPORT.md](COMPATIBILITY_REPORT.md).
+
+### Stage 7: Correctness Closure, Performance Engineering, Fuzzing & Security *(Complete)*
+- Closed Stage 6.1 A1 (`"17.0 A at startup."`), A2 (`"Capacitor rated at 12.5 F."`), `($42.5M)`, `11 pm local time`, and `x86_64`; froze final unseen holdout corpus ([COMPATIBILITY_REPORT.md](COMPATIBILITY_REPORT.md)).
+- Eliminated $O(N^2)$ bottlenecks via Trie `UnitScanner`, `CharIndex` ASCII fast path, bounded `BETWEEN_TAIL_RE` lookback, and incremental spellout cursor ([BENCHMARKS.md](BENCHMARKS.md)).
+- Completed `cargo-audit`, `cargo-deny`, `cargo-llvm-cov` (`93.11%` lines, `94.10%` functions), `1,518,358` cumulative WSL2 `cargo-fuzz` executions (`0` crashes/timeouts), and full `cargo-mutants` coverage across all 7 priority modules (`1,186` unique mutants, `75.30%` viable mutation score) ([SECURITY.md](SECURITY.md)).
+
+### Stage 8: Optional `potion` ONNX Backend, Remaining Mutation Closure & PyO3 Bindings *(Next)*
+
+### Stage 4: Optional `potion` ONNX Backend (`quantulum-potion`)
+- Implement `PotionDisambiguator` behind `potion` feature flag (`ort` + `tokenizers`), loading `model.onnx`, `tokenizer.json`, `labels.json`, `config.json` from a local directory.
+- **Acceptance Criteria**: Differential test against Python `PotionBackend` using the `0.11.0` wheel's `model.onnx` produces identical `choose()` outputs on `quantities.ambiguity.json` and `disambiguation_challenge.json`.
+
+### Stage 5: Spoken Output, Fuzzing & Python Bindings (`quantulum-py`)
+- Implement `to_spoken()`, `inline_parse*` helpers, `cargo-fuzz` / property tests for ReDoS and panic-freedom on arbitrary UTF-8.
+- Implement `quantulum_rs` PyO3 bindings and cross-platform CI (Windows, Linux, macOS).
+- **Acceptance Criteria**: Zero panics under fuzzing; Python wheel builds and passes differential test suite.
+
+---
+
+## Unresolved Questions & Technical Blockers
+
+1. **Heuristic Disambiguator Parity vs. Licensing**: Without `wiki.json` (CC BY-SA 4.0) and `usage.json` (mixed/LLM provenance), a clean-room heuristic table will differ on some ambiguous cases in `quantities.ambiguity.json` compared to Python `backend=None`. Decision needed: ship a clean-room statistical table by default and allow optional external loading of upstream JSONs for exact `0.11.0` parity?
+2. **`inflect` Pluralization Exactness**: Python's `inflect` library has ~3,000 lines of English pluralization rules. Should `quantulum-core` embed a pre-generated `en_US` plural lookup table derived from `units.json` + `common-words.txt` (100% exact for all built-in units, fast, zero runtime complexity) plus a lightweight rule fallback for custom units?
+3. **Upstream Bugs (`plus or minus` and `resolve_exponents` superscripts)**: Should `quantulum-rs` replicate upstream's exact buggy behavior on `"5 plus or minus 0.5 kg"` by default, or fix it behind a strict-compat flag?
+4. **Inaccessible / Unverified**: `scripts/pretrain_potion.py` and `web2-wide.pt` were not executed/downloaded (requires CUDA + HuggingFace parquet downloads), and `test_wikipedia_pages` was deselected (requires live network).

@@ -1,0 +1,16 @@
+[package]
+name = "quantulum-rs-py"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85.0"
+license = "MIT"
+description = "Python bindings for quantulum-rs (native Rust port of quantulum3)"
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.30.1", features = ["abi3-py310", "extension-module"] }
+quantulum-rs = { version = "0.1.0", path = ".." }
+serde_json = "1"
