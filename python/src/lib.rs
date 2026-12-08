@@ -892,22 +892,26 @@ impl PyQuantulumParser {
         py: Python<'_>,
         texts: &Bound<'_, PyAny>,
     ) -> PyResult<Vec<Vec<PyQuantity>>> {
-        let mut owned: Vec<String> = Vec::new();
+        let mut arena = String::new();
+        let mut spans: Vec<(usize, usize)> = Vec::new();
         for item in texts.try_iter()? {
-            if owned.len() >= MAX_BATCH_TEXTS {
+            if spans.len() >= MAX_BATCH_TEXTS {
                 return Err(PyMemoryError::new_err(format!(
                     "batch exceeds maximum allowed length of {MAX_BATCH_TEXTS} texts"
                 )));
             }
-            let s: String = item?.extract()?;
-            owned.push(s);
+            let obj = item?;
+            let s: &str = obj.extract()?;
+            let start = arena.len();
+            arena.push_str(s);
+            spans.push((start, arena.len()));
         }
         let parser = Arc::clone(&self.inner);
         let batch = py
             .detach(|| -> Result<Vec<Vec<RustQuantity>>, QuantulumError> {
-                let mut out = Vec::with_capacity(owned.len());
-                for t in &owned {
-                    out.push(parser.parse(t)?);
+                let mut out = Vec::with_capacity(spans.len());
+                for &(start, end) in &spans {
+                    out.push(parser.parse(&arena[start..end])?);
                 }
                 Ok(out)
             })
@@ -974,21 +978,25 @@ fn parse_many(
             "unsupported language {lang:?}; only \"en_US\" is supported"
         )));
     }
-    let mut owned: Vec<String> = Vec::new();
+    let mut arena = String::new();
+    let mut spans: Vec<(usize, usize)> = Vec::new();
     for item in texts.try_iter()? {
-        if owned.len() >= MAX_BATCH_TEXTS {
+        if spans.len() >= MAX_BATCH_TEXTS {
             return Err(PyMemoryError::new_err(format!(
                 "batch exceeds maximum allowed length of {MAX_BATCH_TEXTS} texts"
             )));
         }
-        let s: String = item?.extract()?;
-        owned.push(s);
+        let obj = item?;
+        let s: &str = obj.extract()?;
+        let start = arena.len();
+        arena.push_str(s);
+        spans.push((start, arena.len()));
     }
     let batch = py
         .detach(|| -> Result<Vec<Vec<RustQuantity>>, QuantulumError> {
-            let mut out = Vec::with_capacity(owned.len());
-            for t in &owned {
-                out.push(quantulum_rs::parse(t)?);
+            let mut out = Vec::with_capacity(spans.len());
+            for &(start, end) in &spans {
+                out.push(quantulum_rs::parse(&arena[start..end])?);
             }
             Ok(out)
         })
