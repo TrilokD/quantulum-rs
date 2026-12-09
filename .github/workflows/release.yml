@@ -7,6 +7,10 @@ on:
         description: "Dry run only (verify packaging & checksums without publishing)"
         type: boolean
         default: true
+      reuse_initial_rust_release:
+        description: "Reuse manually published Rust v0.1.0 crates (initial release only)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,6 +28,8 @@ jobs:
       - uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
       - name: Validate release version
         shell: bash
+        env:
+          REUSE_INITIAL_RUST_RELEASE: ${{ inputs.reuse_initial_rust_release }}
         run: |
           python3 - <<'PYCODE'
           import os, tomllib
@@ -34,10 +40,12 @@ jobs:
           ref = os.environ["GITHUB_REF"]
           if ref.startswith("refs/tags/"):
               assert ref == "refs/tags/v" + versions[0], (ref, versions)
+          if os.environ["REUSE_INITIAL_RUST_RELEASE"] == "true":
+              assert ref == "refs/tags/v0.1.0" and versions[0] == "0.1.0", "Initial Rust reuse is restricted to v0.1.0"
           PYCODE
       - run: cargo test --locked
       - run: cargo package --locked --list
-      - run: cargo publish --locked --dry-run
+      - run: cargo package --locked
 
   build-python-dist:
     name: Build Release Wheels (${{ matrix.label }})
@@ -156,10 +164,27 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: stable
+      - name: Verify manually published quantulum-rs v0.1.0
+        if: inputs.reuse_initial_rust_release
+        run: |
+          python3 - <<'PYCODE'
+          import json, urllib.request
+          request = urllib.request.Request(
+              "https://crates.io/api/v1/crates/quantulum-rs/0.1.0",
+              headers={"User-Agent": "quantulum-rs release workflow (https://github.com/TrilokD/quantulum-rs)"},
+          )
+          with urllib.request.urlopen(request, timeout=30) as response:
+              version = json.load(response)["version"]
+          assert version["crate"] == "quantulum-rs" and version["num"] == "0.1.0"
+          assert version["yanked"] is False, "Published version is yanked"
+          print("Verified existing quantulum-rs v0.1.0; skipping upload")
+          PYCODE
       - name: Exchange OIDC token & publish quantulum-rs
+        if: ${{ !inputs.reuse_initial_rust_release }}
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         id: auth
-      - run: cargo publish --locked --token "${{ steps.auth.outputs.token }}"
+      - if: ${{ !inputs.reuse_initial_rust_release }}
+        run: cargo publish --locked --token "${{ steps.auth.outputs.token }}"
 
   publish-crates-potion:
     name: Publish quantulum-potion to crates.io (OIDC)
@@ -175,10 +200,27 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: stable
+      - name: Verify manually published quantulum-potion v0.1.0
+        if: inputs.reuse_initial_rust_release
+        run: |
+          python3 - <<'PYCODE'
+          import json, urllib.request
+          request = urllib.request.Request(
+              "https://crates.io/api/v1/crates/quantulum-potion/0.1.0",
+              headers={"User-Agent": "quantulum-rs release workflow (https://github.com/TrilokD/quantulum-rs)"},
+          )
+          with urllib.request.urlopen(request, timeout=30) as response:
+              version = json.load(response)["version"]
+          assert version["crate"] == "quantulum-potion" and version["num"] == "0.1.0"
+          assert version["yanked"] is False, "Published version is yanked"
+          print("Verified existing quantulum-potion v0.1.0; skipping upload")
+          PYCODE
       - name: Exchange OIDC token & publish quantulum-potion
+        if: ${{ !inputs.reuse_initial_rust_release }}
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         id: auth
-      - working-directory: crates/quantulum-potion
+      - if: ${{ !inputs.reuse_initial_rust_release }}
+        working-directory: crates/quantulum-potion
         run: cargo publish --locked --token "${{ steps.auth.outputs.token }}"
 
   publish-pypi:
