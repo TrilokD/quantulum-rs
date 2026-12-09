@@ -2,7 +2,14 @@
 
 All notable changes to `quantulum-rs` will be documented in this file.
 
-## [0.1.0] - Unreleased (Stage 1: Native Rust Foundations)
+## [quantulum-potion 0.1.1] - Unreleased
+
+### Fixed
+- Pin `ort` to `=2.0.0-rc.10` to prevent downstream Cargo resolution from selecting incompatible ONNX Runtime release candidates. Version 0.1.0 could resolve rc.15 and fail to compile.
+- Document the requirement for a compatible ONNX Runtime 1.22.x shared library; set `ORT_DYLIB_PATH` to its absolute path when another runtime is installed.
+- Add fresh downstream dependency-resolution checks and an independent neural crate release path. The core Rust and Python packages remain at 0.1.0.
+
+## [0.1.0] - 2026-12-09
 
 ### Audited & Hardened (Stage 10)
 - Completed independent source, FFI, packaging, and benchmark audit across core `quantulum-rs`, `crates/quantulum-potion`, and `python/`.

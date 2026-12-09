@@ -111,3 +111,46 @@ jobs:
       - name: Run live ONNX inference tests
         working-directory: crates/quantulum-potion
         run: cargo test --locked -- --nocapture
+
+  downstream-consumer:
+    name: Fresh consumer (${{ matrix.toolchain }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: [stable, "1.85.0"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ matrix.toolchain }}
+      - name: Resolve and compile without repository lockfiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer=$(mktemp -d)
+          export CONSUMER="$consumer"
+          python3 - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ['CONSUMER'])
+          root = Path(os.environ['GITHUB_WORKSPACE'])
+          (p / 'src').mkdir()
+          (p / 'Cargo.toml').write_text(
+              '[package]\nname = "quantulum-consumer-smoke"\nversion = "0.0.0"\nedition = "2024"\nrust-version = "1.85"\n'
+              '[dependencies]\nquantulum-rs = { path = ' + json.dumps(str(root)) + ' }\n'
+              'quantulum-potion = { path = ' + json.dumps(str(root / 'crates/quantulum-potion')) + ' }\n'
+          )
+          (p / 'src/main.rs').write_text('use quantulum_potion as _;\nfn main() { assert_eq!(quantulum_rs::parse("1500 kg").len(), 1); }\n')
+          PYCODE
+          cd "$consumer"
+          cargo generate-lockfile
+          python3 - <<'PYCODE'
+          import tomllib
+          from pathlib import Path
+          packages = tomllib.loads(Path('Cargo.lock').read_text())['package']
+          for name in ('ort', 'ort-sys'):
+              assert [p['version'] for p in packages if p['name'] == name] == ['2.0.0-rc.10'], name
+          PYCODE
+          cargo run --locked

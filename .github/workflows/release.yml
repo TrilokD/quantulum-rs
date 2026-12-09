@@ -7,6 +7,10 @@ on:
         description: "Dry run only (verify packaging & checksums without publishing)"
         type: boolean
         default: true
+      neural_only:
+        description: "Publish only quantulum-potion (tag v<neural-version>-potion)"
+        type: boolean
+        default: false
       reuse_initial_rust_release:
         description: "Reuse manually published Rust v0.1.0 crates (initial release only)"
         type: boolean
@@ -18,6 +22,7 @@ permissions:
 jobs:
   verify-core-package:
     name: Verify Core Crate Package
+    if: ${{ !inputs.neural_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -49,6 +54,7 @@ jobs:
 
   build-python-dist:
     name: Build Release Wheels (${{ matrix.label }})
+    if: ${{ !inputs.neural_only }}
     strategy:
       fail-fast: false
       matrix:
@@ -104,6 +110,7 @@ jobs:
 
   build-python-sdist:
     name: Build Release Source Distribution
+    if: ${{ !inputs.neural_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -132,6 +139,7 @@ jobs:
   checksums-and-dry-run:
     name: Verify Checksums & Release Artifacts
     needs: [verify-core-package, build-python-dist, build-python-sdist]
+    if: ${{ !inputs.neural_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -153,7 +161,7 @@ jobs:
   publish-crates-core:
     name: Publish quantulum-rs to crates.io (OIDC)
     needs: checksums-and-dry-run
-    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') && inputs.dry_run == false
+    if: ${{ !inputs.neural_only && github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') && inputs.dry_run == false }}
     runs-on: ubuntu-latest
     environment: crates-io
     permissions:
@@ -189,7 +197,7 @@ jobs:
   publish-crates-potion:
     name: Publish quantulum-potion to crates.io (OIDC)
     needs: publish-crates-core
-    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') && inputs.dry_run == false
+    if: ${{ !inputs.neural_only && github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') && inputs.dry_run == false }}
     runs-on: ubuntu-latest
     environment: crates-io
     permissions:
@@ -226,7 +234,7 @@ jobs:
   publish-pypi:
     name: Publish quantulum-rs to PyPI (OIDC)
     needs: checksums-and-dry-run
-    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') && inputs.dry_run == false
+    if: ${{ !inputs.neural_only && github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') && inputs.dry_run == false }}
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -248,7 +256,7 @@ jobs:
   github-release:
     name: Create GitHub Release
     needs: [checksums-and-dry-run, publish-crates-core, publish-crates-potion, publish-pypi]
-    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') && inputs.dry_run == false
+    if: ${{ !inputs.neural_only && github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') && inputs.dry_run == false }}
     runs-on: ubuntu-latest
     environment: github-release
     permissions:
@@ -263,3 +271,91 @@ jobs:
           files: dist/*
           generate_release_notes: true
 
+  verify-neural-package:
+    name: Verify independent neural release
+    if: inputs.neural_only
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: stable
+      - name: Validate version and release scope
+        env:
+          REUSE_INITIAL: ${{ inputs.reuse_initial_rust_release }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          python3 - <<'PYCODE'
+          import os, tomllib
+          from pathlib import Path
+          p = tomllib.loads(Path('crates/quantulum-potion/Cargo.toml').read_text())
+          assert p['dependencies']['ort']['version'] == '=2.0.0-rc.10'
+          assert os.environ['REUSE_INITIAL'] == 'false'
+          if os.environ['DRY_RUN'] == 'false' or os.environ['GITHUB_REF'].startswith('refs/tags/'):
+              assert os.environ['GITHUB_REF'] == 'refs/tags/v' + p['package']['version'] + '-potion'
+          PYCODE
+      - run: cargo test --manifest-path crates/quantulum-potion/Cargo.toml --locked
+      - run: cargo package --manifest-path crates/quantulum-potion/Cargo.toml --locked
+      - name: Compile packaged crate as a fresh consumer
+        shell: bash
+        run: |
+          set -euo pipefail
+          package=$(find crates/quantulum-potion/target/package -maxdepth 1 -name 'quantulum-potion-*.crate' -print -quit)
+          test -n "$package"
+          export PACKAGE=$(realpath "$package")
+          export CONSUMER=$(mktemp -d)
+          tar -xf "$PACKAGE" -C "$CONSUMER"
+          python3 - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ['CONSUMER'])
+          crate = next(root.glob('quantulum-potion-*'))
+          p = root / 'consumer'
+          (p / 'src').mkdir(parents=True)
+          (p / 'Cargo.toml').write_text('[package]\nname = "potion-release-smoke"\nversion = "0.0.0"\nedition = "2024"\nrust-version = "1.85"\n[dependencies]\nquantulum-potion = { path = ' + json.dumps(str(crate)) + ' }\n')
+          (p / 'src/main.rs').write_text('use quantulum_potion as _;\nfn main() {}\n')
+          PYCODE
+          cd "$CONSUMER/consumer"
+          cargo generate-lockfile
+          python3 - <<'PYCODE'
+          import tomllib
+          from pathlib import Path
+          packages = tomllib.loads(Path('Cargo.lock').read_text())['package']
+          for name in ('ort', 'ort-sys'):
+              assert [p['version'] for p in packages if p['name'] == name] == ['2.0.0-rc.10'], name
+          PYCODE
+          cargo check --locked
+
+  publish-neural-only:
+    name: Publish independent quantulum-potion release (OIDC)
+    needs: verify-neural-package
+    if: inputs.neural_only && !inputs.dry_run && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: stable
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        id: auth
+      - run: cargo publish --manifest-path crates/quantulum-potion/Cargo.toml --locked --token "${{ steps.auth.outputs.token }}"
+
+  github-neural-release:
+    name: Create neural-only GitHub release
+    needs: publish-neural-only
+    if: inputs.neural_only && !inputs.dry_run && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: github-release
+    permissions:
+      contents: write
+    steps:
+      - uses: softprops/action-gh-release@bf086daee56da7ada83549cda7cd1bdfa0780815 # v3.0.5
+        with:
+          name: quantulum-potion ${{ github.ref_name }}
+          generate_release_notes: true
+          make_latest: false
