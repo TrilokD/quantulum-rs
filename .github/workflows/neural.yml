@@ -142,7 +142,7 @@ jobs:
               '[dependencies]\nquantulum-rs = { path = ' + json.dumps(str(root)) + ' }\n'
               'quantulum-potion = { path = ' + json.dumps(str(root / 'crates/quantulum-potion')) + ' }\n'
           )
-          (p / 'src/main.rs').write_text('use quantulum_potion as _;\nfn main() { assert_eq!(quantulum_rs::parse("1500 kg").len(), 1); }\n')
+          (p / 'src/main.rs').write_text('use quantulum_potion as _;\nfn main() { assert_eq!(quantulum_rs::parse("1500 kg").unwrap().len(), 1); }\n')
           PYCODE
           cd "$consumer"
           cargo generate-lockfile
