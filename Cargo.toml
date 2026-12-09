@@ -8,7 +8,7 @@ readme = "README.md"
 description = "Unofficial, compatibility-first native Rust port of Python quantulum3 (0.11.0)"
 repository = "https://github.com/TrilokD/quantulum-rs"
 documentation = "https://docs.rs/quantulum-rs"
-keywords = ["nlp", "units", "quantities", "measurements", "information-extraction"]
+keywords = ["nlp", "units", "quantities", "measurements", "text-extraction"]
 categories = ["text-processing", "science"]
 
 [lib]
