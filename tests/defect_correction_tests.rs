@@ -274,3 +274,260 @@ fn stage_8_a_quantities_json_parser_defect_fixes() {
     );
     assert_eq!(r6[0].span, Some((0, 34)));
 }
+
+fn assert_span_surface_invariant(input: &str, quantities: &[quantulum_rs::Quantity]) {
+    let mut prev_end = 0usize;
+    for q in quantities {
+        let (s, e) = q.span.expect("quantity must have span");
+        assert!(
+            s >= prev_end,
+            "overlapping spans in {input:?}: prev_end={prev_end}, next_start={s}"
+        );
+        assert!(s <= e, "inverted span in {input:?}: ({s}, {e})");
+        let sliced: String = input.chars().skip(s).take(e - s).collect();
+        assert_eq!(
+            q.surface.as_deref(),
+            Some(sliced.as_str()),
+            "span slice mismatch for {input:?} at ({s}, {e})"
+        );
+        prev_end = e;
+    }
+}
+
+#[test]
+fn stage_11_b1_issue_8_magnitude_propagation_in_ranges() {
+    for (input, exp_val, exp_unc, exp_surf, exp_span) in [
+        (
+            "1 to 2 million dollars",
+            1_500_000.0,
+            500_000.0,
+            "1 to 2 million dollars",
+            (0, 22),
+        ),
+        (
+            "$1 to $2 million",
+            1_500_000.0,
+            500_000.0,
+            "$1 to $2 million",
+            (0, 16),
+        ),
+        (
+            "between 1 and 2 million dollars",
+            1_500_000.0,
+            500_000.0,
+            "between 1 and 2 million dollars",
+            (0, 31),
+        ),
+        (
+            "1–2 billion dollars",
+            1_500_000_000.0,
+            500_000_000.0,
+            "1–2 billion dollars",
+            (0, 19),
+        ),
+    ] {
+        let res = parse(input).unwrap();
+        assert_eq!(res.len(), 1, "input: {input}");
+        assert!((res[0].value - exp_val).abs() < 1e-6, "input: {input}");
+        assert_eq!(res[0].uncertainty, Some(exp_unc), "input: {input}");
+        assert_eq!(res[0].unit.name, "dollar", "input: {input}");
+        assert_eq!(res[0].unit.entity.name, "currency", "input: {input}");
+        assert_eq!(res[0].surface.as_deref(), Some(exp_surf), "input: {input}");
+        assert_eq!(res[0].span, Some(exp_span), "input: {input}");
+        assert_span_surface_invariant(input, &res);
+    }
+
+    // Explicitly scaled LHS must NOT be multiplied again by RHS scale
+    let scaled = parse("500 thousand to 2 million dollars").unwrap();
+    assert_eq!(scaled.len(), 1);
+    assert!((scaled[0].value - 1_250_000.0).abs() < 1e-6);
+    assert_eq!(scaled[0].uncertainty, Some(750_000.0));
+    assert_span_surface_invariant("500 thousand to 2 million dollars", &scaled);
+
+    // Ordinary unscaled and negative ranges stay untouched
+    let neg = parse("-5 to -2 °C").unwrap();
+    assert_eq!(neg.len(), 1);
+    assert!((neg[0].value - (-3.5)).abs() < 1e-12);
+    assert_eq!(neg[0].uncertainty, Some(1.5));
+    assert_span_surface_invariant("-5 to -2 °C", &neg);
+
+    let plain = parse("1 to 2 dollars").unwrap();
+    assert_eq!(plain.len(), 1);
+    assert!((plain[0].value - 1.5).abs() < 1e-12);
+    assert_eq!(plain[0].uncertainty, Some(0.5));
+    assert_span_surface_invariant("1 to 2 dollars", &plain);
+
+    // Additional scale & scientific notation protection boundaries
+    let hund = parse("1.5 to 2.5 hundred dollars").unwrap();
+    assert_eq!(hund.len(), 1);
+    assert!((hund[0].value - 200.0).abs() < 1e-6);
+    assert_eq!(hund[0].uncertainty, Some(50.0));
+    assert_span_surface_invariant("1.5 to 2.5 hundred dollars", &hund);
+
+    let thou = parse("1 to 2 thousand dollars").unwrap();
+    assert_eq!(thou.len(), 1);
+    assert!((thou[0].value - 1_500.0).abs() < 1e-6);
+    assert_span_surface_invariant("1 to 2 thousand dollars", &thou);
+
+    let tril = parse("1 to 2 trillion dollars").unwrap();
+    assert_eq!(tril.len(), 1);
+    assert!((tril[0].value - 1.5e12).abs() < 1.0);
+    assert_span_surface_invariant("1 to 2 trillion dollars", &tril);
+
+    let sci = parse("1e-3 to 2 million dollars").unwrap();
+    assert_eq!(sci.len(), 1);
+    assert!((sci[0].value - 1_000_000.000_5).abs() < 1e-6);
+    assert_span_surface_invariant("1e-3 to 2 million dollars", &sci);
+
+    let sci_u = parse("1.5×10^-3 to 2 million dollars").unwrap();
+    assert_eq!(sci_u.len(), 1);
+    assert!((sci_u[0].value - 1_000_000.000_75).abs() < 1e-6);
+    assert_span_surface_invariant("1.5×10^-3 to 2 million dollars", &sci_u);
+}
+
+#[test]
+fn stage_11_b2_issue_6_parenthesized_compound_denominators() {
+    let r1 = parse("0.25 W/(m*k)").unwrap();
+    assert_eq!(r1.len(), 1);
+    assert!((r1[0].value - 0.25).abs() < 1e-12);
+    assert_eq!(r1[0].unit.name, "watt per metre per kelvin");
+    assert_eq!(r1[0].unit.entity.name, "thermal conductivity");
+    assert_eq!(r1[0].surface.as_deref(), Some("0.25 W/(m*k)"));
+    assert_eq!(r1[0].span, Some((0, 12)));
+    assert_span_surface_invariant("0.25 W/(m*k)", &r1);
+
+    let r2 = parse("10 W/(m K)").unwrap();
+    assert_eq!(r2.len(), 1);
+    assert!((r2[0].value - 10.0).abs() < 1e-12);
+    assert_eq!(r2[0].unit.name, "watt per metre per kelvin");
+    assert_eq!(r2[0].unit.entity.name, "thermal conductivity");
+    assert_eq!(r2[0].surface.as_deref(), Some("10 W/(m K)"));
+    assert_eq!(r2[0].span, Some((0, 10)));
+    assert_span_surface_invariant("10 W/(m K)", &r2);
+
+    let r3 = parse("5 kg/(m*s^2)").unwrap();
+    assert_eq!(r3.len(), 1);
+    assert!((r3[0].value - 5.0).abs() < 1e-12);
+    assert_eq!(r3[0].unit.name, "kilogram per metre per square second");
+    assert_eq!(
+        r3[0].unit.entity.name,
+        parse("5 kg/m/s^2").unwrap()[0].unit.entity.name
+    );
+    assert_eq!(r3[0].surface.as_deref(), Some("5 kg/(m*s^2)"));
+    assert_eq!(r3[0].span, Some((0, 12)));
+    assert_span_surface_invariant("5 kg/(m*s^2)", &r3);
+
+    // Spaces inside parens, multi-measurement, and unparenthesized preservation
+    let r_ws = parse("0.25 W/( m*k )").unwrap();
+    assert_eq!(r_ws.len(), 1);
+    assert_eq!(r_ws[0].unit.name, "watt per metre per kelvin");
+    assert_span_surface_invariant("0.25 W/( m*k )", &r_ws);
+
+    let multi = parse("0.25 W/(m*k) + 10 W/(m K)").unwrap();
+    assert_eq!(multi.len(), 2);
+    assert_span_surface_invariant("0.25 W/(m*k) + 10 W/(m K)", &multi);
+
+    // Preserve unparenthesized semantics: 10 W/m K keeps existing sticky denominator behavior
+    let unparen = parse("10 W/m K").unwrap();
+    assert_eq!(unparen.len(), 1);
+    assert_eq!(unparen[0].unit.name, "watt per metre per kelvin");
+    assert_span_surface_invariant("10 W/m K", &unparen);
+
+    // Exceeding MAX_COMPOUND_UNITS (1 + 4 = 5) inside parens rolls back denominator cleanly
+    let over_limit = parse("5 kg/(m*s*K*A)").unwrap();
+    assert_eq!(over_limit.len(), 1);
+    assert_eq!(over_limit[0].unit.name, "kilogram");
+    assert_eq!(over_limit[0].surface.as_deref(), Some("5 kg"));
+    assert_span_surface_invariant("5 kg/(m*s*K*A)", &over_limit);
+
+    // Malformed, unmatched, empty, or nested parentheses must roll back safely
+    for bad in [
+        "0.25 W/(",
+        "0.25 W/()",
+        "0.25 W/((m*k))",
+        "0.25 W/(m*k",
+        "0.25 W/(xyz)",
+        "0.25 W/(m*k)x",
+    ] {
+        let res = parse(bad).unwrap();
+        assert_eq!(res.len(), 1, "bad input: {bad}");
+        assert_eq!(res[0].unit.name, "watt", "bad input: {bad}");
+        assert_eq!(
+            res[0].surface.as_deref(),
+            Some("0.25 W"),
+            "bad input: {bad}"
+        );
+        assert_span_surface_invariant(bad, &res);
+    }
+}
+
+#[test]
+fn stage_11_b3_issue_126_repeated_unit_ranges() {
+    for (input, exp_val, exp_unc, exp_unit, exp_surf, exp_span) in [
+        ("2in-100in", 51.0, 49.0, "inch", "2in-100in", (0, 9)),
+        (
+            "2 in - 100 in",
+            51.0,
+            49.0,
+            "inch",
+            "2 in - 100 in",
+            (0, 13),
+        ),
+        (
+            "2 inches to 100 inches",
+            51.0,
+            49.0,
+            "inch",
+            "2 inches to 100 inches",
+            (0, 22),
+        ),
+        ("10 kg–20 kg", 15.0, 5.0, "kilogram", "10 kg–20 kg", (0, 11)),
+    ] {
+        let res = parse(input).unwrap();
+        assert_eq!(res.len(), 1, "input: {input}");
+        assert!((res[0].value - exp_val).abs() < 1e-12, "input: {input}");
+        assert_eq!(res[0].uncertainty, Some(exp_unc), "input: {input}");
+        assert_eq!(res[0].unit.name, exp_unit, "input: {input}");
+        assert_eq!(res[0].surface.as_deref(), Some(exp_surf), "input: {input}");
+        assert_eq!(res[0].span, Some(exp_span), "input: {input}");
+        assert_span_surface_invariant(input, &res);
+    }
+
+    // Incompatible units must NOT be reconciled into a single range
+    let incomp = parse("10 kg - 20 m").unwrap();
+    assert_eq!(incomp.len(), 2);
+    assert_eq!(incomp[0].unit.name, "kilogram");
+    assert_eq!(incomp[1].unit.name, "metre");
+    assert_span_surface_invariant("10 kg - 20 m", &incomp);
+}
+
+#[test]
+fn stage_11_b4_issue_135_idiomatic_once_upon_a_time() {
+    assert!(parse("Once upon a time, she arrived.").unwrap().is_empty());
+    assert!(parse("once upon a time").unwrap().is_empty());
+
+    // Legitimate count & frequency expressions remain supported
+    let freq = parse("four times per week").unwrap();
+    assert_eq!(freq.len(), 1);
+    assert_eq!(freq[0].unit.name, "count per week");
+    assert_span_surface_invariant("four times per week", &freq);
+
+    let rep = parse("She called 3 times.").unwrap();
+    assert_eq!(rep.len(), 1);
+    assert!((rep[0].value - 3.0).abs() < 1e-12);
+    assert_eq!(rep[0].unit.name, "count");
+    assert_span_surface_invariant("She called 3 times.", &rep);
+
+    let one = parse("one time").unwrap();
+    assert_eq!(one.len(), 1);
+    assert_eq!(one[0].unit.name, "count");
+    assert_span_surface_invariant("one time", &one);
+}
+
+#[test]
+fn fuzz_parse_overlapping_prefix_currency_regression() {
+    for input in ["1 $.1 tm$2  o", "1 $.1", "1 $ .1"] {
+        let res = parse(input).unwrap();
+        assert_span_surface_invariant(input, &res);
+    }
+}

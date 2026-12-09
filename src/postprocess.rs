@@ -14,7 +14,9 @@ use crate::error::QuantulumError;
 use crate::measurement::{
     MeasurementCandidate, extract_measurements_with_scanner, reconcile_unit_from_dimensions,
 };
-use crate::numbers::midpoint_and_halfwidth;
+use crate::numbers::{
+    extract_trailing_scale_word, has_explicit_scale_or_exp, midpoint_and_halfwidth,
+};
 use crate::registry::Registry;
 use crate::unit::Unit;
 use crate::unit_scanner::UnitScanner;
@@ -384,8 +386,26 @@ fn postprocess_measurements_with_index(
             } else {
                 None
             };
-            let followed_by_punct_or_eof =
-                next_char.is_none_or(|c| matches!(c, '.' | ',' | '?' | '!'));
+            let followed_by_range_sep = char_idx
+                .slice((m.span.1, (m.span.1 + 8).min(char_idx.char_len())))
+                .ok()
+                .is_some_and(|tail| {
+                    let t = tail.trim_start();
+                    if let Some(first) = t.chars().next() {
+                        if matches!(first, '-' | '–' | '−') {
+                            return t[first.len_utf8()..]
+                                .trim_start()
+                                .starts_with(|c: char| c.is_ascii_digit());
+                        }
+                    }
+                    tail.starts_with(" to ")
+                        && tail[4..]
+                            .trim_start()
+                            .starts_with(|c: char| c.is_ascii_digit())
+                });
+            let followed_by_punct_or_eof = next_char
+                .is_none_or(|c| matches!(c, '.' | ',' | '?' | '!'))
+                || followed_by_range_sep;
 
             if let Some(dims) = m.original_dimensions.as_mut() {
                 let is_trailing_in_or_my = !dims.is_empty()
@@ -526,7 +546,7 @@ fn postprocess_measurements_with_index(
             }
         }
 
-        // 10. Discard meaningless quantities (cardinals, ordinals, codes, "a second")
+        // 10. Discard meaningless quantities (cardinals, ordinals, codes, "a second", "upon a time")
         let lower_surf = m.surface.to_lowercase();
         if matches!(lower_surf.as_str(), "a" | "an" | "one")
             || ORDINAL_RE.is_match(&m.surface)
@@ -534,6 +554,20 @@ fn postprocess_measurements_with_index(
             || A_SECOND_RE.is_match(&m.surface)
         {
             continue;
+        }
+        if lower_surf == "a time"
+            && m.unit_candidates.len() == 1
+            && m.unit_candidates[0].name == "count"
+            && m.span.0 > 0
+        {
+            if let Ok(before) = char_idx.slice((0, m.span.0)) {
+                let prev_word = before
+                    .split(|c: char| !c.is_alphanumeric())
+                    .rfind(|w| !w.is_empty());
+                if prev_word.is_some_and(|w| w.eq_ignore_ascii_case("upon")) {
+                    continue;
+                }
+            }
         }
 
         out.push(m);
@@ -547,14 +581,33 @@ fn is_ranged(
     q2: &MeasurementCandidate,
     orig_text: &str,
     char_idx: &CharIndex<'_>,
-) -> Option<(usize, usize)> {
+) -> Option<((usize, usize), f64)> {
     if q1.span.1 > q2.span.0 {
         return None;
     }
+    let same_unit = q1.unit_candidates.first().map(|u| u.name.as_str())
+        == q2.unit_candidates.first().map(|u| u.name.as_str());
     let connective = char_idx.slice((q1.span.1, q2.span.0)).ok()?.trim();
 
+    // Issue #126: adjacent repeated-unit hyphen/en-dash range where q2 absorbed '-' as sign (e.g. "2in-100in", "10 kg–20 kg")
+    if q1.span.1 == q2.span.0
+        && same_unit
+        && !is_dimensionless(q1)
+        && q1.value >= 0.0
+        && q2.value < 0.0
+        && q2.surface.starts_with(['-', '–', '−'])
+    {
+        return Some(((q1.span.0, q2.span.1), -q2.value));
+    }
+
     if connective.eq_ignore_ascii_case("to") {
-        return Some((q1.span.0, q2.span.1));
+        return Some(((q1.span.0, q2.span.1), q2.value));
+    }
+    if matches!(connective, "-" | "–" | "−")
+        && (same_unit || is_dimensionless(q1))
+        && q2.value >= q1.value
+    {
+        return Some(((q1.span.0, q2.span.1), q2.value));
     }
     if connective.eq_ignore_ascii_case("and") {
         // Bound regex scan to at most 160 chars before q1.span.0 (O(1) instead of O(N)),
@@ -603,7 +656,7 @@ fn is_ranged(
             }
             let start_char = win_start_c + prefix_slice[..mat_start_b].chars().count();
             let _ = orig_text;
-            return Some((start_char, q2.span.1));
+            return Some(((start_char, q2.span.1), q2.value));
         }
     }
     None
@@ -654,15 +707,49 @@ fn reconcile_consecutive_quantities_with_index(
             let q1 = &quantities[i];
             let q2 = &quantities[i + 1];
 
-            if let Some(range_span) = is_ranged(q1, q2, _orig_text, char_idx) {
+            if let Some((range_span, eff_v2)) = is_ranged(q1, q2, _orig_text, char_idx) {
                 let same_unit = q1.unit_candidates.first().map(|u| u.name.as_str())
                     == q2.unit_candidates.first().map(|u| u.name.as_str());
                 if (same_unit || is_dimensionless(q1))
                     && q1.uncertainty.is_none()
                     && q2.uncertainty.is_none()
-                    && q1.value != q2.value
+                    && q1.value != eff_v2
                 {
-                    if let Some((value, uncertainty)) = midpoint_and_halfwidth(q1.value, q2.value) {
+                    let mut eff_v1 = q1.value;
+                    if eff_v1 >= 0.0 {
+                        if let (Ok(n1), Ok(n2)) = (
+                            char_idx.slice(q1.numeric_span),
+                            char_idx.slice(q2.numeric_span),
+                        ) {
+                            let q1_has_suffix = matches!(
+                                char_idx.slice(q1.span).ok().and_then(|s| s.chars().last()),
+                                Some('k' | 'M' | 'B' | 'T')
+                            );
+                            if !q1_has_suffix && !has_explicit_scale_or_exp(n1) {
+                                let rhs_scale = extract_trailing_scale_word(n2).or_else(|| {
+                                    match char_idx
+                                        .slice(q2.span)
+                                        .ok()
+                                        .and_then(|s| s.chars().last())
+                                    {
+                                        Some('k') => Some(1e3),
+                                        Some('M') => Some(1e6),
+                                        Some('B') => Some(1e9),
+                                        Some('T') => Some(1e12),
+                                        _ => None,
+                                    }
+                                });
+                                if let Some(scale) = rhs_scale {
+                                    let scaled = eff_v1 * scale;
+                                    if scaled.is_finite() && eff_v2 >= scaled {
+                                        eff_v1 = scaled;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if let Some((value, uncertainty)) = midpoint_and_halfwidth(eff_v1, eff_v2) {
                         if let Ok(surface) = char_idx.slice(range_span) {
                             let mut merged = q1.clone();
                             merged.value = value;

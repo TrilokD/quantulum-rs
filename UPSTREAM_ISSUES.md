@@ -15,6 +15,10 @@ Reviewed: 41 open issues, 2 open PRs (`#257`, `#213`), 25+ recent closed issues,
 | [GH #40](https://github.com/nielstron/quantulum3/issues/40) | Confirmed upstream defect | **Yes** (verified) | **Medium** | **Fixed in Stage 2** (`defect_correction_tests`) |
 | Audit-03 (`units_regex` ReDoS / size) | Security / resource-exhaustion concern | **Yes** | **High** | **Fixed in Stage 3** (`stage3_reliability_tests`) |
 | Stage 8-A (`245 23 yen` float parse quirk) | Upstream regex / `float('245 23')` drop | **Yes** (verified) | **Low** | **Classified (upstream quirk)** (`defect_correction_tests`) |
+| [GH #8](https://github.com/nielstron/quantulum3/issues/8) (`1 to 2 million dollars`) | Confirmed upstream defect (unscaled LHS in range) | **Yes** (verified) | **High** | **Fixed in Stage 11** (`stage_11_b1`) |
+| [GH #6](https://github.com/nielstron/quantulum3/issues/6) (`0.25 W/(m*k)`) | Confirmed upstream defect (parenthesized denom & trailing `/`) | **Yes** (verified) | **Medium** | **Fixed in Stage 11** (`stage_11_b2`) |
+| [GH #126](https://github.com/nielstron/quantulum3/issues/126) (`2in-100in`) | Confirmed upstream defect (repeated-unit hyphen range) | **Yes** (verified) | **Medium** | **Fixed in Stage 11** (`stage_11_b3`) |
+| [GH #135](https://github.com/nielstron/quantulum3/issues/135) (`Once upon a time`) | Confirmed upstream defect (`"a time"` -> `1 count`) | **Yes** (verified) | **Low** | **Fixed in Stage 11** (`stage_11_b4`) |
 
 ### Detailed Records
 

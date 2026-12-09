@@ -262,6 +262,15 @@ def test_differential_against_quantulum3_0_11_0_and_defect_fixes():
     assert parse("Operating profit was ($42.5M).")[0].value == -42_500_000.0
     assert parse("Deploy kernel x86_64 patches.") == []
 
+    # Stage 11 B1-B4 fixes accessible via Python
+    r_mag = parse("1 to 2 million dollars")
+    assert len(r_mag) == 1 and r_mag[0].value == 1_500_000.0 and r_mag[0].uncertainty == 500_000.0
+    r_paren = parse("0.25 W/(m*k)")
+    assert len(r_paren) == 1 and r_paren[0].unit.name == "watt per metre per kelvin"
+    r_rep = parse("2in-100in")
+    assert len(r_rep) == 1 and r_rep[0].value == 51.0 and r_rep[0].uncertainty == 49.0
+    assert parse("Once upon a time, she arrived.") == []
+
 
 def test_frozen_eval_corpus_through_python_extension():
     corpus_path = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "eval_corpus.json"

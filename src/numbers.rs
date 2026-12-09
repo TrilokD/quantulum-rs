@@ -315,6 +315,34 @@ fn is_disallowed_prefix_char(ch: char) -> bool {
     ch.is_ascii_alphanumeric() || matches!(ch, '_' | '+' | '.' | '-')
 }
 
+/// Extracts a trailing English scale multiplier (`hundred`, `thousand`, `million`, `billion`, `trillion`)
+/// from an original numeric surface string (e.g. `"2 million"` -> `Some(1e6)`).
+pub(crate) fn extract_trailing_scale_word(surface: &str) -> Option<f64> {
+    let last_word = surface
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .rfind(|w| !w.is_empty())?;
+    match last_word.to_ascii_lowercase().as_str() {
+        "hundred" => Some(1e2),
+        "thousand" => Some(1e3),
+        "million" => Some(1e6),
+        "billion" => Some(1e9),
+        "trillion" => Some(1e12),
+        _ => None,
+    }
+}
+
+/// Returns `true` if `surface` already carries an explicit scale word, scientific notation,
+/// or exponentiation operator (`e`, `^`, superscripts, or `*10`).
+pub(crate) fn has_explicit_scale_or_exp(surface: &str) -> bool {
+    if extract_trailing_scale_word(surface).is_some() {
+        return true;
+    }
+    surface.contains('^')
+        || surface
+            .chars()
+            .any(|c| matches!(c, 'e' | 'E' | '×' | '·') || superscript_to_ascii(c).is_some())
+}
+
 fn words_before_byte_pos(text: &str, byte_pos: usize, k: usize) -> Vec<String> {
     if byte_pos == 0 {
         return Vec::new();
@@ -511,9 +539,16 @@ pub fn extract_spellout_values(cleaned_text: &str) -> Vec<SpelloutReplacement> {
         let mut match_start_b = full.start();
         let match_end_b = full.end();
 
-        // Enforce (?<![a-zA-Z0-9+.-]) if prefix_num matched
+        // Enforce (?<![a-zA-Z0-9+.-]) if prefix_num matched, except allow range hyphen after a digit (e.g. "1-2 billion")
         if caps.name("prefix_num").is_some() && match_start_b > 0 {
-            if let Some(prev) = cleaned_text[..match_start_b].chars().next_back() {
+            if cleaned_text[match_start_b..].starts_with('-')
+                && cleaned_text[..match_start_b]
+                    .chars()
+                    .next_back()
+                    .is_some_and(|c| c.is_ascii_digit())
+            {
+                match_start_b += 1;
+            } else if let Some(prev) = cleaned_text[..match_start_b].chars().next_back() {
                 if is_disallowed_prefix_char(prev) {
                     continue;
                 }
@@ -908,11 +943,33 @@ pub(crate) fn extract_numeric_candidates_with_offsets(
                 if is_uncertainty {
                     Some((v1, Some(v2.abs())))
                 } else {
-                    // Range: v2 must be >= v1 (upstream raises ValueError and skips)
-                    if v2 < v1 {
+                    let mut eff_v1 = v1;
+                    if let (Ok(orig_f), Ok(orig_s)) = (
+                        offset_map.norm_byte_span_to_orig_char_span((
+                            caps.name("first").unwrap().start(),
+                            caps.name("first").unwrap().end(),
+                        )),
+                        offset_map.norm_byte_span_to_orig_char_span((sec_m.start(), sec_m.end())),
+                    ) {
+                        if let (Ok(sf), Ok(ss)) = (
+                            offset_map.slice_orig(orig_text, orig_f),
+                            offset_map.slice_orig(orig_text, orig_s),
+                        ) {
+                            if eff_v1 >= 0.0 && !has_explicit_scale_or_exp(sf) {
+                                if let Some(scale) = extract_trailing_scale_word(ss) {
+                                    let scaled = eff_v1 * scale;
+                                    if scaled.is_finite() && v2 >= scaled {
+                                        eff_v1 = scaled;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    // Range: v2 must be >= eff_v1 (upstream raises ValueError and skips)
+                    if v2 < eff_v1 {
                         None
                     } else {
-                        midpoint_and_halfwidth(v1, v2).map(|(m, u)| (m, Some(u)))
+                        midpoint_and_halfwidth(eff_v1, v2).map(|(m, u)| (m, Some(u)))
                     }
                 }
             } else {

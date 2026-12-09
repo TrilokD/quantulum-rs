@@ -50,7 +50,7 @@ Proceeding with `quantulum-rs` is **technically feasible and strategically clear
 
 ### Stage 5–10 Status Summary
 - **Stages 1–9**: Complete (`quantulum-rs` core, `crates/quantulum-potion` ONNX backend, `python/` PyO3 `abi3-py310` bindings, fuzzing, mutation testing, and benchmarks).
-- **Stage 10 (Independent Audit, CI/CD & Release Engineering)**: Complete locally (audit fixes, `.gitattributes`, curated `fuzz/seeds/`, 8 SHA-pinned GitHub Actions workflows, Dependabot, `CONTRIBUTING.md`, `RELEASE.md`, issue/PR templates). Pending manual owner commit/push, GitHub environment/Trusted Publishing configuration, and release execution.
+- **Stage 10–11 (Audit, CI/CD, Release Engineering & Parser Correctness)**: Complete locally (Stage 11 validated the upstream audit and closed GH #8, #6, #126, and #135 with regression tests across Rust and Python). Pending manual owner commit/push, GitHub environment/Trusted Publishing configuration, and release execution.
 
 ---
 

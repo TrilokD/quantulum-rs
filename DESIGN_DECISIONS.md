@@ -112,3 +112,12 @@
   2. Release the GIL via `py.detach(...)` during all parsing calls, validate/copy batch inputs before detaching (`MAX_BATCH_TEXTS = 1_000_000`), and preserve isolated parser instances without mutable globals.
   3. Defer Python distribution of `quantulum-potion` to a separate future optional package rather than bundling ONNX Runtime or model weights in the default `1.09 MiB` `quantulum-rs` wheel.
 - **Trade-offs**: Default Python wheel is lightweight, `100%` self-contained, and zero-`unsafe`; neural disambiguation remains available in Rust via `crates/quantulum-potion`.
+
+## ADR-019: Stage 11 Range Magnitude Propagation, Parenthesized Denominators, Repeated-Unit Ranges & Context Filtering
+- **Context**: The Stage 10 upstream issue audit confirmed four parser bugs affecting both `quantulum3 0.11.0` and `quantulum-rs`: GH #8 (`1 to 2 million dollars`), GH #6 (`0.25 W/(m*k)`), GH #126 (`2in-100in` / `2 in - 100 in`), and GH #135 (`Once upon a time`).
+- **Decision**:
+  1. Propagate RHS scale multipliers (`extract_trailing_scale_word` / magnitude suffixes) to unscaled non-negative LHS endpoints (`!has_explicit_scale_or_exp`) in both `numbers.rs` and `postprocess.rs`, and avoid consuming range hyphens as negative signs on `prefix_num` (`1–2 billion`).
+  2. Support single-level bounded parenthesized denominators `/(...)` in `unit_scanner.rs` (`scan_parenthesized_denom`) with clean rollback on empty, unmatched, or nested parentheses.
+  3. Extract post-unit `-<digits>` RHS candidates in `measurement.rs` and preserve `" in"` before range separators in `postprocess.rs` so repeated-unit ranges reconcile without altering incompatible-unit pairs.
+  4. Suppress `"a time"` (`count`) only when preceded by `"upon"` (`Once upon a time`), preserving `"one time"` and frequency expressions.
+- **Trade-offs**: Zero new dependencies, zero `unsafe` code, and MSRV `1.85.0` preserved.

@@ -277,6 +277,21 @@ impl UnitScanner {
                     slash = true;
                 }
 
+                // Issue #6: parenthesized compound denominators such as `W/(m*k)`, `W/(m K)`, `kg/(m*s^2)`
+                if is_div && text[after_op_b..].starts_with('(') {
+                    if let Some((denom_parts, end_b)) = self.scan_parenthesized_denom(
+                        text,
+                        after_op_b,
+                        MAX_COMPOUND_UNITS - parts.len(),
+                        registry,
+                    ) {
+                        parts.extend(denom_parts);
+                        cursor = end_b;
+                        last_valid = Some((parts.len(), cursor));
+                    }
+                    break;
+                }
+
                 if let Some(part) = self.match_unit_with_exp(text, after_op_b, slash, registry) {
                     cursor = part.byte_span.1;
                     parts.push(part);
@@ -333,6 +348,60 @@ impl UnitScanner {
         }
     }
 
+    /// Scans a single-level parenthesized compound denominator `(u1 op u2 ...)` starting at `'('`.
+    fn scan_parenthesized_denom(
+        &self,
+        text: &str,
+        open_paren_b: usize,
+        max_slots: usize,
+        registry: &UnitRegistry,
+    ) -> Option<(Vec<ScannedUnitPart>, usize)> {
+        if max_slots == 0 || !text[open_paren_b..].starts_with('(') {
+            return None;
+        }
+        let mut cur = open_paren_b + 1;
+        while text[cur..].starts_with(' ') {
+            cur += 1;
+        }
+        if text[cur..].starts_with('(') || text[cur..].starts_with(')') {
+            return None;
+        }
+
+        let mut denom_parts = Vec::new();
+        for _ in 0..max_slots {
+            let part = self.match_unit_with_exp(text, cur, true, registry)?;
+            cur = part.byte_span.1;
+            denom_parts.push(part);
+
+            let mut ws_end = cur;
+            while text[ws_end..].starts_with(' ') {
+                ws_end += 1;
+            }
+            if text[ws_end..].starts_with(')') {
+                let end_b = ws_end + 1;
+                if text[end_b..].chars().next().is_some_and(is_word_char) {
+                    return None;
+                }
+                return Some((denom_parts, end_b));
+            }
+            if text[ws_end..].starts_with('(') {
+                return None;
+            }
+
+            let (op_opt, after_op_b) = self.match_operator(text, cur);
+            match op_opt {
+                Some((_, false)) => {
+                    cur = after_op_b;
+                    if text[cur..].starts_with('(') {
+                        return None;
+                    }
+                }
+                _ => return None,
+            }
+        }
+        None
+    }
+
     /// Matches an operator at `pos`, including spaced division `" / "` (`GH #212`)
     /// or spaced multiplication (`" * "`, `" · "`, `" x "`).
     fn match_operator(&self, text: &str, pos: usize) -> (Option<(&'static str, bool)>, usize) {
@@ -345,8 +414,9 @@ impl UnitScanner {
                 let lead_len = rest.len() - trimmed.len();
                 if let Some(after) = trimmed.strip_prefix(op) {
                     let trail_len = if after.starts_with(' ') { 1 } else { 0 };
-                    // Verify a unit actually follows
-                    if self.peek_unit_start(&text[pos + lead_len + op.len() + trail_len..]) {
+                    let rest_after = &text[pos + lead_len + op.len() + trail_len..];
+                    // Verify a unit (or parenthesized denominator after '/') actually follows
+                    if (is_div && rest_after.starts_with('(')) || self.peek_unit_start(rest_after) {
                         return (Some((op, is_div)), pos + lead_len + op.len() + trail_len);
                     }
                 }

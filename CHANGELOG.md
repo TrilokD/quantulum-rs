@@ -2,6 +2,13 @@
 
 All notable changes to `quantulum-rs` will be documented in this file.
 
+## [Unreleased]
+
+### Fixed & Audited (Stage 11)
+- Corrected Stage 10 audit classifications in `UPSTREAM_ISSUE_AUDIT.md` (`#151` -> `FEATURE_REQUEST`, `#163` -> `NOT_REPRODUCIBLE`, `#3` -> `FEATURE_REQUEST`), rebuilt upstream `HEAD` (`b75b307`) with `common-words.json`, documented `#183` (`82f16e9`) & PR `#213` findings, and verified `quantulum-potion` with live ONNX Runtime.
+- Fixed **GH #8** (`1 to 2 million dollars`, `$1 to $2 million`, `between 1 and 2 million dollars`, `1–2 billion dollars` range magnitude propagation), **GH #6** (`0.25 W/(m*k)`, `10 W/(m K)`, `5 kg/(m*s^2)` bounded parenthesized denominators), **GH #126** (`2in-100in`, `2 in - 100 in`, `2 inches to 100 inches`, `10 kg–20 kg` repeated-unit ranges), and **GH #135** (`Once upon a time` context-sensitive suppression) with regression tests in `tests/defect_correction_tests.rs` and `python/tests/test_quantulum_rs.py`.
+- Updated crate-level documentation in `src/lib.rs` to remove the obsolete Stage 1 introductory note.
+
 ## [quantulum-potion 0.1.1] - Unreleased
 
 ### Fixed

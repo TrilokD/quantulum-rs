@@ -1,7 +1,10 @@
-//! `quantulum_rs` — Unofficial, compatibility-first native Rust port of Python `quantulum3`.
+//! `quantulum_rs` — Unofficial, compatibility-first native Rust port of Python `quantulum3` (`0.11.0`).
 //!
-//! Stage 1 provides the core data model, immutable thread-safe `en_US` unit and entity
-//! registries, JSON serialization, and Unicode code-point span conversion utilities.
+//! Provides the full pure-Rust extraction and disambiguation pipeline: immutable thread-safe
+//! `en_US` registries, O(n) Unicode normalization (`OffsetMap`), numeric/spellout extraction,
+//! Trie-based compound unit scanning, dimensional reconciliation, post-processing and range
+//! reconciliation, deterministic `HeuristicDisambiguator`, English spoken expansion, inline
+//! annotation/replacement, and JSON serialization.
 
 #![forbid(unsafe_code)]
 

@@ -302,23 +302,33 @@ pub fn extract_measurements_with_scanner(
     let (cleaned, clean_map) = clean_text(text);
     let spellouts = extract_spellout_values(&cleaned);
     let (sub_text, offset_map) = substitute_values(&cleaned, &clean_map, &spellouts);
-    let numeric_hits = extract_numeric_candidates_with_offsets(&sub_text, text, &offset_map);
+    let mut numeric_hits = extract_numeric_candidates_with_offsets(&sub_text, text, &offset_map);
 
     let mut results = Vec::new();
     let mut consumed_until_char = 0usize;
+    let mut hit_idx = 0usize;
 
-    for hit in numeric_hits {
+    while hit_idx < numeric_hits.len() {
+        let hit = numeric_hits[hit_idx].clone();
+        hit_idx += 1;
         // Prevent unit exponents (e.g. `2` in `5 m^2`) from emitting separate quantities
         if hit.candidate.span.0 < consumed_until_char {
             continue;
         }
 
-        let scanned = scanner.scan_after_number(
+        let mut scanned = scanner.scan_after_number(
             &sub_text,
             hit.sub_byte_span.0,
             hit.sub_byte_span.1,
             &registry.units,
         );
+        if let Some(p) = &scanned.prefix {
+            let prefix_orig = offset_map.norm_byte_span_to_orig_char_span(p.byte_span)?;
+            if prefix_orig.0 < consumed_until_char {
+                scanned.prefix = None;
+                scanned.start_byte = hit.sub_byte_span.0;
+            }
+        }
 
         if scanned.prefix.is_none() && scanned.parts.is_empty() {
             let dimless = registry
@@ -506,6 +516,39 @@ pub fn extract_measurements_with_scanner(
         }
 
         consumed_until_char = full_orig_span.1;
+
+        // Issue #126: if a measurement with a unit is immediately followed by '-' + digits (e.g. "2in-100in"),
+        // `extract_numeric_candidates_with_offsets` skipped "-100" due to alphanumeric lookbehind ('n').
+        // Extract the right-hand numeric candidate starting right after '-' so range reconciliation can merge them.
+        if sub_text.as_bytes().get(ext_end_byte) == Some(&b'-') {
+            let after_dash_b = ext_end_byte + 1;
+            if after_dash_b < sub_text.len() && sub_text.as_bytes()[after_dash_b].is_ascii_digit() {
+                let sub_hits = extract_numeric_candidates_with_offsets(
+                    &sub_text[after_dash_b..],
+                    &sub_text[after_dash_b..],
+                    &crate::normalize::OffsetMap::identity(&sub_text[after_dash_b..]),
+                );
+                if let Some(mut rhs) = sub_hits.into_iter().next() {
+                    if rhs.sub_byte_span.0 == 0 {
+                        let abs_sub_span = (
+                            after_dash_b + rhs.sub_byte_span.0,
+                            after_dash_b + rhs.sub_byte_span.1,
+                        );
+                        let orig_span =
+                            offset_map.norm_byte_span_to_orig_char_span(abs_sub_span)?;
+                        rhs.sub_byte_span = abs_sub_span;
+                        rhs.candidate.span = orig_span;
+                        rhs.candidate.surface = offset_map.slice_orig(text, orig_span)?.to_string();
+                        if numeric_hits
+                            .get(hit_idx)
+                            .is_none_or(|n| n.sub_byte_span.0 > abs_sub_span.1)
+                        {
+                            numeric_hits.splice(hit_idx..hit_idx, [rhs]);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     Ok(results)
