@@ -403,3 +403,32 @@ def test_stage12_raw_unit_and_granular_source_spans():
     assert q2.unit_span == (4, 8)
     sm = SourceMetadata(raw_unit="km/h", numeric_surface="150", numeric_span=(0, 3), unit_span=(4, 8))
     assert sm.raw_unit == "km/h"
+
+
+def test_stage13_strict_compound_delimiters():
+    from quantulum_rs import QuantulumParser
+
+    default_p = QuantulumParser()
+    strict_p = QuantulumParser(strict_compound_delimiters=True)
+    assert default_p.strict_compound_delimiters is False
+    assert strict_p.strict_compound_delimiters is True
+
+    assert default_p.parse("a gin")[0].unit.name == "gram inch"
+    assert strict_p.parse("a gin") == []
+    assert strict_p.parse("1 PayPal")[0].unit.name == "dimensionless"
+    assert strict_p.parse("1 pplga")[0].unit.name == "dimensionless"
+
+    for text, exp_unit in [
+        ("10km", "kilometre"),
+        ("100kWh", "kilowatt hour"),
+        ("9.8 m/s²", "metre per square second"),
+        ("0.25 W/(m*K)", "watt per metre per kelvin"),
+        ("10 N m", "newton metre"),
+        ("10 N*m", "newton metre"),
+    ]:
+        assert strict_p.parse(text)[0].unit.name == exp_unit
+
+    ann = strict_p.parse_with_metadata("0.25 W/(m*K)")[0]
+    assert ann.raw_unit == "W/(m*K)"
+    assert ann.numeric_span == (0, 4)
+    assert ann.unit_span == (5, 12)

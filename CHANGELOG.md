@@ -4,6 +4,9 @@ All notable changes to `quantulum-rs` will be documented in this file.
 
 ## [Unreleased]
 
+### Added (Stage 13)
+- Implemented **GH #175** via opt-in `strict_compound_delimiters(bool)` on `QuantulumParserBuilder` (and `strict_compound_delimiters=False` on Python `QuantulumParser`), disabling implicit `""` unit concatenation (`1 PayPal`, `1 pplga`, `a gin`) while preserving compact atomic units (`10km`, `100kWh`, `20°C`), explicit compound operators (`*`, `/`, `per`, `·`, `x`, whitespace, parenthesized denominators), `SourceMetadata`, and unchanged default parsing behavior (`tests/stage13_strict_compound_tests.rs`, `python/tests/test_quantulum_rs.py`).
+
 ### Added (Stage 12 & 12.1)
 - Implemented **GH #231** with zero breaking changes to `Quantity` (preserving its 6 public fields, struct-literal construction, `PartialEq`, and `to_json`/`from_json`): added opt-in single-pass `parse_with_metadata`, `QuantulumParser::{parse_many, parse_with_metadata, parse_many_with_metadata}`, `AnnotatedQuantity`, and `SourceMetadata` (`raw_unit`, `numeric_surface`, `numeric_span`, `unit_span`, non-contiguous component spans, `unit_inherited`, `unit_synthetic`) in Rust and Python (`parse_with_metadata`, `parse_many_with_metadata`, `SourceMetadata`, `include_source_metadata=True`).
 - Made metadata collection strictly opt-in (`collect_metadata: bool`) with zero `Vec`/string duplication for single contiguous components, eliminating metadata allocation overhead from ordinary `parse` and `parse_many`.

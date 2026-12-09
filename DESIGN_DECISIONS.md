@@ -130,3 +130,10 @@
   3. Avoid duplicating strings/vectors for single contiguous fragments: `SourceMetadata::{numeric_spans, numeric_surfaces, unit_spans, raw_units}` remain empty unless fragments are non-contiguous or repeated (e.g. `"between 1 and 2 million dollars"`, `"2in-100in"`, `"$5/kg"`), with `numeric_components()` / `unit_components()` providing uniform access.
   4. Keep `Quantity::to_json` upstream-compatible by default and provide `AnnotatedQuantity::{to_json, from_json}` (accepting both extended and legacy JSON payloads).
 - **Trade-offs**: Zero breaking changes to `Quantity` (`size_of::<Quantity>() == 360` bytes) and zero metadata allocation overhead on ordinary `parse` / `parse_many`.
+
+## ADR-021: Stage 13 Opt-In Strict Compound Delimiters (`GH #175`)
+- **Context**: Upstream GH #175 requested an option to disable combining units without an explicit operator (`1 PayPal`, `1 pplga`, `a gin`). Disabling implicit adjacency globally would break `10km`, `100kWh`, `20°C`, or `20 Wh/m²` in default `0.11.0`-compatible parsing.
+- **Decision**:
+  1. Add `strict_compound_delimiters: bool` (default `false`) to `QuantulumParser` / `QuantulumParserBuilder` and Python `QuantulumParser`, threaded as a `bool` to `UnitScanner::scan_after_number_with_options`.
+  2. Keep `idx == 0` adjacency between number and first atomic unit enabled (`10km`, `100kWh`, `20°C`), while gating `idx > 0` implicit concatenation (`""` operator) on `!strict_compound_delimiters && mul_op.is_none()`. Explicit operators (`*`, `/`, `·`, `per`, whitespace, parenthesized denominators) remain enabled in both modes.
+- **Trade-offs**: Zero extra allocations, zero new dependencies, and zero regression on default `parse()` / `parse_many()`.

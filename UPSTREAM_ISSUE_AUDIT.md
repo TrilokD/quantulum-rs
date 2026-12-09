@@ -147,12 +147,13 @@
 
 ### Issue #175 — Add option to disable combining units without clear operator
 - **URL**: https://github.com/nielstron/quantulum3/issues/175
-- **Primary Status**: `FEATURE_REQUEST`
-- **Reproduction Input**: `"1 PayPal"`
+- **Primary Status**: `FIXED_IN_RUST` *(implemented in Stage 13 as opt-in `strict_compound_delimiters` on `QuantulumParserBuilder` and Python `QuantulumParser`; remains `FEATURE_REQUEST` upstream)*
+- **Reproduction Input**: `"1 PayPal"`, `"1 pplga"`, `"a gin"`
 - **Observed Outputs**:
-  - `0.11.0` (with `common-words.json`) & `quantulum_rs`: `[(1.0, 'dimensionless', 'dimensionless', '1', (0, 1))]`.
+  - `0.11.0` (with `common-words.json`) & `quantulum_rs` (default): `1 PayPal` -> `1.0 dimensionless`, `a gin` -> `1.0 gram inch`.
   - `HEAD` (without built `common-words.json`): `[(1.0, 'petayear year petayear litre', 'unknown', '1 PayPal', (0, 8))]`.
-- **Root Cause**: `unit_scanner.rs` / `units_regex` permits empty `""` multiplication operator between unit tokens (`10km`, `Wh`). Disabling implicit adjacency globally breaks `"10km"`, `"Wh"`, etc.; an opt-in strict-delimiter mode on `QuantulumParser` is feasible (Medium complexity, Medium priority).
+  - `quantulum_rs` (`strict_compound_delimiters=True`): `1 PayPal` -> `1.0 dimensionless`, `1 pplga` -> `1.0 dimensionless`, `a gin` -> `[]`, while `10km`, `100kWh`, `9.8 m/s²`, `0.25 W/(m*K)`, `10 N m`, and `10 N*m` remain supported.
+- **Root Cause**: `unit_scanner.rs` / `units_regex` permits empty `""` multiplication operator between unit tokens. Stage 13 gates `idx > 0` implicit concatenation on `!strict_compound_delimiters` while preserving `idx == 0` atomic units (`10km`, `100kWh`, `20°C`) and explicit operators.
 
 ### Issue #168 — Preceding Unit Parsing
 - **URL**: https://github.com/nielstron/quantulum3/issues/168

@@ -224,6 +224,20 @@ impl UnitScanner {
         num_end_b: usize,
         registry: &UnitRegistry,
     ) -> ScannedUnitExpr {
+        self.scan_after_number_with_options(text, num_start_b, num_end_b, registry, false)
+    }
+
+    /// Scans up to `MAX_COMPOUND_UNITS` `(operator, unit + exponent)` pairs starting at `num_end_b`,
+    /// optionally requiring explicit operators between compound unit tokens (`strict_compound_delimiters`).
+    #[must_use]
+    pub fn scan_after_number_with_options(
+        &self,
+        text: &str,
+        num_start_b: usize,
+        num_end_b: usize,
+        registry: &UnitRegistry,
+        strict_compound_delimiters: bool,
+    ) -> ScannedUnitExpr {
         let prefix = self.match_prefix(text, num_start_b, registry);
         let start_byte = prefix.as_ref().map_or(num_start_b, |p| p.byte_span.0);
 
@@ -302,9 +316,9 @@ impl UnitScanner {
                     break;
                 }
             } else {
-                // No explicit operator: allowed at idx == 0 (e.g. "10km") or when
-                // multiplication operator is still unset (e.g. "20 Wh/m²" -> W * h / m²)
-                let allow_implicit = idx == 0 || mul_op.is_none();
+                // No explicit operator: allowed at idx == 0 (e.g. "10km", "100kWh", "20°C"),
+                // or in non-strict mode when multiplication operator is still unset (e.g. "20 Wh/m²").
+                let allow_implicit = idx == 0 || (!strict_compound_delimiters && mul_op.is_none());
                 if allow_implicit {
                     if let Some(part) = self.match_unit_with_exp(text, cursor, slash, registry) {
                         if idx > 0 {

@@ -376,16 +376,17 @@ pub fn extract_measurements_with_scanner(
     registry: &Registry,
     scanner: &UnitScanner,
 ) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
-    extract_measurements_with_scanner_and_metadata(text, registry, scanner, false)
+    extract_measurements_with_scanner_and_options(text, registry, scanner, false, false)
 }
 
 /// Extracts [`MeasurementCandidate`]s using a prebuilt [`UnitScanner`], optionally populating
-/// granular [`SourceMetadata`].
-pub(crate) fn extract_measurements_with_scanner_and_metadata(
+/// granular [`SourceMetadata`] and/or enforcing `strict_compound_delimiters`.
+pub(crate) fn extract_measurements_with_scanner_and_options(
     text: &str,
     registry: &Registry,
     scanner: &UnitScanner,
     collect_metadata: bool,
+    strict_compound_delimiters: bool,
 ) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
     let (cleaned, clean_map) = clean_text(text);
     let spellouts = extract_spellout_values(&cleaned);
@@ -404,11 +405,12 @@ pub(crate) fn extract_measurements_with_scanner_and_metadata(
             continue;
         }
 
-        let mut scanned = scanner.scan_after_number(
+        let mut scanned = scanner.scan_after_number_with_options(
             &sub_text,
             hit.sub_byte_span.0,
             hit.sub_byte_span.1,
             &registry.units,
+            strict_compound_delimiters,
         );
         if let Some(p) = &scanned.prefix {
             let prefix_orig = offset_map.norm_byte_span_to_orig_char_span(p.byte_span)?;

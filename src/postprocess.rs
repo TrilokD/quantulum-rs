@@ -12,7 +12,7 @@ use regex::Regex;
 use crate::entity::Entity;
 use crate::error::QuantulumError;
 use crate::measurement::{
-    MeasurementCandidate, extract_measurements_with_scanner_and_metadata,
+    MeasurementCandidate, extract_measurements_with_scanner_and_options,
     reconcile_unit_from_dimensions,
 };
 use crate::numbers::{
@@ -993,7 +993,7 @@ pub fn parse_candidates(
     scanner: &UnitScanner,
     common_words: Option<&CommonWords>,
 ) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
-    parse_candidates_with_options(text, registry, scanner, common_words, false)
+    parse_candidates_with_options(text, registry, scanner, common_words, false, false)
 }
 
 pub(crate) fn parse_candidates_with_options(
@@ -1002,9 +1002,15 @@ pub(crate) fn parse_candidates_with_options(
     scanner: &UnitScanner,
     common_words: Option<&CommonWords>,
     collect_metadata: bool,
+    strict_compound_delimiters: bool,
 ) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
-    let raw =
-        extract_measurements_with_scanner_and_metadata(text, registry, scanner, collect_metadata)?;
+    let raw = extract_measurements_with_scanner_and_options(
+        text,
+        registry,
+        scanner,
+        collect_metadata,
+        strict_compound_delimiters,
+    )?;
     if raw.is_empty() {
         return Ok(Vec::new());
     }

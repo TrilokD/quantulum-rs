@@ -207,6 +207,19 @@ fn bench_workloads(c: &mut Criterion) {
         b.iter(|| black_box(parser.parse_with_metadata(black_box(&multi_doc)).unwrap()))
     });
 
+    // 17. Default vs strict compound-delimiter parsing
+    let strict_parser = QuantulumParser::builder()
+        .strict_compound_delimiters(true)
+        .build()
+        .unwrap();
+    let strict_sample = "1 PayPal, a gin, 10km, 100kWh, 9.8 m/s², 0.25 W/(m*K), 10 N m, 10 N*m";
+    c.bench_function("17a_default_compound_and_words", |b| {
+        b.iter(|| black_box(parser.parse(black_box(strict_sample)).unwrap()))
+    });
+    c.bench_function("17b_strict_compound_and_words", |b| {
+        b.iter(|| black_box(strict_parser.parse(black_box(strict_sample)).unwrap()))
+    });
+
     // Batch scaling via Criterion (100 and 1,000 texts cycling 10-text shared corpus)
     let corpus = build_shared_corpus();
     let mut group = c.benchmark_group("batch_parse");

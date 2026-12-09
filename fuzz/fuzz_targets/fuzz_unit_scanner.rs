@@ -48,5 +48,15 @@ fuzz_target!(|input: ScanInput| {
     let res2 = scanner.scan_after_number(&input.text, num_s, num_e, &reg.units);
     assert_eq!(res.start_byte, res2.start_byte);
     assert_eq!(res.end_byte, res2.end_byte);
+
+    let strict = scanner.scan_after_number_with_options(&input.text, num_s, num_e, &reg.units, true);
+    assert!(strict.parts.len() <= MAX_COMPOUND_UNITS);
+    assert!(strict.start_byte <= num_s && strict.end_byte >= num_e && strict.end_byte <= input.text.len());
+    assert!(input.text.is_char_boundary(strict.start_byte));
+    assert!(input.text.is_char_boundary(strict.end_byte));
+    for p in &strict.parts {
+        assert!(p.power.abs() <= MAX_UNIT_POWER);
+        assert!(p.byte_span.0 <= p.byte_span.1 && p.byte_span.1 <= input.text.len());
+    }
     assert_eq!(res.parts.len(), res2.parts.len());
 });

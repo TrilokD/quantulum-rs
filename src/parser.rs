@@ -75,6 +75,7 @@ pub struct QuantulumParser {
     scanner: UnitScanner,
     common_words: CommonWords,
     disambiguator: Arc<dyn Disambiguator>,
+    strict_compound_delimiters: bool,
 }
 
 impl std::fmt::Debug for QuantulumParser {
@@ -103,7 +104,14 @@ impl QuantulumParser {
             scanner,
             common_words: CommonWords::empty(),
             disambiguator: Arc::new(HeuristicDisambiguator::new()),
+            strict_compound_delimiters: false,
         }
+    }
+
+    /// Returns whether strict compound-unit delimiter mode is enabled (`GH #175`).
+    #[must_use]
+    pub fn strict_compound_delimiters(&self) -> bool {
+        self.strict_compound_delimiters
     }
 
     /// Returns a [`QuantulumParserBuilder`] for configuring registry, word list,
@@ -178,6 +186,7 @@ impl QuantulumParser {
             &self.scanner,
             Some(&self.common_words),
             collect_metadata,
+            self.strict_compound_delimiters,
         )?;
         if candidates.is_empty() {
             return Ok(());
@@ -319,6 +328,7 @@ pub struct QuantulumParserBuilder {
     registry: Option<Arc<Registry>>,
     common_words: Option<CommonWords>,
     disambiguator: Option<Arc<dyn Disambiguator>>,
+    strict_compound_delimiters: bool,
 }
 
 impl QuantulumParserBuilder {
@@ -352,6 +362,14 @@ impl QuantulumParserBuilder {
         self
     }
 
+    /// Configures whether compound units require explicit delimiters (`*`, `/`, `per`,
+    /// whitespace, etc.) instead of implicit adjacency between unit tokens (`GH #175`).
+    #[must_use]
+    pub fn strict_compound_delimiters(mut self, enabled: bool) -> Self {
+        self.strict_compound_delimiters = enabled;
+        self
+    }
+
     /// Builds an immutable, thread-safe [`QuantulumParser`].
     pub fn build(self) -> Result<QuantulumParser, QuantulumError> {
         let registry = match self.registry {
@@ -366,6 +384,7 @@ impl QuantulumParserBuilder {
             disambiguator: self
                 .disambiguator
                 .unwrap_or_else(|| Arc::new(HeuristicDisambiguator::new())),
+            strict_compound_delimiters: self.strict_compound_delimiters,
         })
     }
 }

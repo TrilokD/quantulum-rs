@@ -1,0 +1,10 @@
+1 PayPal
+1 pplga
+a gin
+10km
+100kWh
+9.8 m/s²
+0.25 W/(m*K)
+10 N m
+10 N*m
+10 N·m

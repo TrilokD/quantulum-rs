@@ -1054,7 +1054,8 @@ impl PyQuantulumParser {
         common_words=None,
         common_words_limits=None,
         context_dataset_json=None,
-        context_limits=None
+        context_limits=None,
+        strict_compound_delimiters=false
     ))]
     fn new(
         lang: &str,
@@ -1066,6 +1067,7 @@ impl PyQuantulumParser {
         common_words_limits: Option<PyCommonWordsLimits>,
         context_dataset_json: Option<&str>,
         context_limits: Option<PyContextDatasetLimits>,
+        strict_compound_delimiters: bool,
     ) -> PyResult<Self> {
         if lang != "en_US" {
             return Err(PyValueError::new_err(format!(
@@ -1119,10 +1121,16 @@ impl PyQuantulumParser {
             builder = builder.context_dataset(Arc::new(ds));
         }
 
+        let builder = builder.strict_compound_delimiters(strict_compound_delimiters);
         let parser = builder.build().map_err(map_quantulum_err)?;
         Ok(Self {
             inner: Arc::new(parser),
         })
+    }
+
+    #[getter]
+    fn strict_compound_delimiters(&self) -> bool {
+        self.inner.strict_compound_delimiters()
     }
 
     /// Parses `text` into a list of [`Quantity`] objects (releasing the Python GIL).
