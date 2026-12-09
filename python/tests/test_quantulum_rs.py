@@ -297,3 +297,109 @@ def test_frozen_eval_corpus_through_python_extension():
                 fn += 1
         fp += sum(1 for u in matched if not u)
     assert tp == 23 and fp == 0 and fn == 0
+
+
+def test_stage12_raw_unit_and_granular_source_spans():
+    from quantulum_rs import Quantity, QuantulumParser, SourceMetadata, parse_many, parse_many_with_metadata, parse_with_metadata
+
+    # Ordinary parse() and parse_many() omit metadata for zero overhead
+    plain = parse("150 km/h")[0]
+    assert plain.raw_unit is None
+    assert plain.numeric_surface is None
+    assert plain.numeric_span is None
+    assert plain.unit_span is None
+    assert plain.source_metadata is None
+    assert parse_many(["150 km/h"])[0][0].source_metadata is None
+
+    def assert_slices(text: str, q):
+        if q.span is not None:
+            s, e = q.span
+            assert text[s:e] == q.surface
+        if q.numeric_span is not None:
+            ns, ne = q.numeric_span
+            assert text[ns:ne] == q.numeric_surface
+        if q.unit_span is not None:
+            us, ue = q.unit_span
+            assert text[us:ue] == q.raw_unit
+        if q.source_metadata is not None:
+            m = q.source_metadata
+            assert len(m.numeric_spans) == len(m.numeric_surfaces)
+            for (ns, ne), nsurf in zip(m.numeric_spans, m.numeric_surfaces):
+                assert text[ns:ne] == nsurf
+            assert len(m.unit_spans) == len(m.raw_units)
+            for (us, ue), usurf in zip(m.unit_spans, m.raw_units):
+                assert text[us:ue] == usurf
+
+    contiguous_cases = [
+        ("150 km/h", "150", "km/h"),
+        ("10kg", "10", "kg"),
+        ("$250", "250", "$"),
+        ("€1,500", "1,500", "€"),
+        ("42.5 kilometres", "42.5", "kilometres"),
+        ("one and one half miles", "one and one half", "miles"),
+        ("10^-12 barns", "10^-12", "barns"),
+        ("0.25 W/(m*k)", "0.25", "W/(m*k)"),
+        ("5 ± 0.2 kg", "5 ± 0.2", "kg"),
+        ("Café 🚀 €1,500", "1,500", "€"),
+    ]
+    for text, exp_num, exp_unit in contiguous_cases:
+        qs = parse_with_metadata(text)
+        assert len(qs) == 1, text
+        q = qs[0]
+        assert q.numeric_surface == exp_num
+        assert q.raw_unit == exp_unit
+        assert q.numeric_span is not None
+        assert q.unit_span is not None
+        assert_slices(text, q)
+
+    # Batch opt-in metadata
+    batch = parse_many_with_metadata(["150 km/h", "$250"])
+    assert batch[0][0].raw_unit == "km/h"
+    assert batch[1][0].raw_unit == "$"
+    p = QuantulumParser()
+    assert p.parse_with_metadata("150 km/h")[0].raw_unit == "km/h"
+    assert p.parse_many_with_metadata(["150 km/h"])[0][0].raw_unit == "km/h"
+
+    # Non-contiguous ranges and inherited/synthetic/absent metadata
+    for r_text in ["between 1 and 2 million dollars", "2in-100in"]:
+        q = parse_with_metadata(r_text)[0]
+        assert q.numeric_span is None
+        assert q.numeric_surface is None
+        assert q.unit_span is not None
+        assert len(q.source_metadata.numeric_spans) == 2
+        assert_slices(r_text, q)
+
+    coord = parse_with_metadata("10 and 20 kg")
+    assert len(coord) == 2
+    assert coord[0].raw_unit == "kg"
+    assert coord[0].source_metadata.unit_inherited is True
+    assert coord[1].source_metadata.unit_inherited is False
+    assert_slices("10 and 20 kg", coord[0])
+
+    syn = parse_with_metadata("absolute 20")[0]
+    assert syn.raw_unit is None and syn.unit_span is None
+    assert syn.source_metadata.unit_synthetic is True
+    assert_slices("absolute 20", syn)
+
+    dimless = parse_with_metadata("Count is 42")[0]
+    assert dimless.raw_unit is None and dimless.unit_span is None
+    assert_slices("Count is 42", dimless)
+
+    split = parse_with_metadata("$5/kg")[0]
+    assert split.unit_span is None and split.raw_unit is None
+    assert split.source_metadata.raw_units == ["$", "kg"]
+    assert_slices("$5/kg", split)
+
+    # Default serialization omits source_metadata; opt-in includes & round-trips it
+    q = parse_with_metadata("150 km/h")[0]
+    assert "source_metadata" not in q.to_dict()
+    d_ext = q.to_dict(include_unit_dict=True, include_entity_dict=True, include_source_metadata=True)
+    assert d_ext["raw_unit"] == "km/h"
+    assert "source_metadata" in d_ext
+    q2 = Quantity.from_json(q.to_json(include_unit_dict=True, include_entity_dict=True, include_source_metadata=True))
+    assert q2 == q
+    assert q2.raw_unit == "km/h"
+    assert q2.numeric_span == (0, 3)
+    assert q2.unit_span == (4, 8)
+    sm = SourceMetadata(raw_unit="km/h", numeric_surface="150", numeric_span=(0, 3), unit_span=(4, 8))
+    assert sm.raw_unit == "km/h"

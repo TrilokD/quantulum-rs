@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::dimension::Dimension;
 use crate::entity::Entity;
 use crate::error::QuantulumError;
-use crate::quantity::Quantity;
+use crate::quantity::{AnnotatedQuantity, Quantity, SourceMetadata};
 use crate::unit::Unit;
 
 #[derive(Serialize)]
@@ -73,6 +73,43 @@ struct QuantityFullOwned {
     uncertainty: Option<f64>,
     #[serde(default = "default_lang")]
     lang: String,
+}
+
+#[derive(Deserialize)]
+struct AnnotatedQuantityFullOwned {
+    value: f64,
+    unit: Unit,
+    #[serde(default)]
+    surface: Option<String>,
+    #[serde(default)]
+    span: Option<(usize, usize)>,
+    #[serde(default)]
+    uncertainty: Option<f64>,
+    #[serde(default = "default_lang")]
+    lang: String,
+    #[serde(default)]
+    source_metadata: Option<SourceMetadata>,
+}
+
+#[derive(Serialize)]
+struct QuantityExtendedRef<'a, U: Serialize> {
+    value: f64,
+    unit: U,
+    entity: &'a str,
+    surface: &'a Option<String>,
+    span: Option<(usize, usize)>,
+    uncertainty: Option<f64>,
+    lang: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    raw_unit: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    numeric_surface: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    numeric_span: Option<(usize, usize)>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unit_span: Option<(usize, usize)>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source_metadata: &'a Option<SourceMetadata>,
 }
 
 fn default_lang() -> String {
@@ -219,6 +256,125 @@ impl Quantity {
             span: raw.span,
             uncertainty: raw.uncertainty,
             lang: raw.lang,
+        })
+    }
+}
+
+impl AnnotatedQuantity {
+    /// Serializes this [`AnnotatedQuantity`] to extended JSON including `raw_unit`,
+    /// `numeric_surface`, `numeric_span`, `unit_span`, and `source_metadata`.
+    pub fn to_json(
+        &self,
+        include_unit_dict: bool,
+        include_entity_dict: bool,
+    ) -> Result<String, QuantulumError> {
+        let q = &self.quantity;
+        if !q.value.is_finite() {
+            return Err(QuantulumError::NonFiniteFloat {
+                field: "value",
+                value: q.value,
+            });
+        }
+        if let Some(u) = q.uncertainty {
+            if !u.is_finite() {
+                return Err(QuantulumError::NonFiniteFloat {
+                    field: "uncertainty",
+                    value: u,
+                });
+            }
+        }
+        let raw_unit = self.raw_unit();
+        let numeric_surface = self.numeric_surface();
+        let numeric_span = self.numeric_span();
+        let unit_span = self.unit_span();
+        let source_metadata = Some(self.source_metadata.clone());
+
+        if !include_unit_dict {
+            let repr = QuantityExtendedRef {
+                value: q.value,
+                unit: &q.unit.name,
+                entity: &q.unit.entity.name,
+                surface: &q.surface,
+                span: q.span,
+                uncertainty: q.uncertainty,
+                lang: &q.lang,
+                raw_unit,
+                numeric_surface,
+                numeric_span,
+                unit_span,
+                source_metadata: &source_metadata,
+            };
+            Ok(serde_json::to_string(&repr)?)
+        } else if include_entity_dict {
+            let unit_repr = UnitNestedRef {
+                name: &q.unit.name,
+                surfaces: &q.unit.surfaces,
+                entity: &q.unit.entity,
+                uri: &q.unit.uri,
+                symbols: &q.unit.symbols,
+                dimensions: &q.unit.dimensions,
+                original_dimensions: &q.unit.original_dimensions,
+                currency_code: &q.unit.currency_code,
+                lang: &q.unit.lang,
+            };
+            let repr = QuantityExtendedRef {
+                value: q.value,
+                unit: unit_repr,
+                entity: &q.unit.entity.name,
+                surface: &q.surface,
+                span: q.span,
+                uncertainty: q.uncertainty,
+                lang: &q.lang,
+                raw_unit,
+                numeric_surface,
+                numeric_span,
+                unit_span,
+                source_metadata: &source_metadata,
+            };
+            Ok(serde_json::to_string(&repr)?)
+        } else {
+            let unit_repr = UnitSimplifiedRef {
+                name: &q.unit.name,
+                surfaces: &q.unit.surfaces,
+                entity: &q.unit.entity.name,
+                uri: &q.unit.uri,
+                symbols: &q.unit.symbols,
+                dimensions: &q.unit.dimensions,
+                original_dimensions: &q.unit.original_dimensions,
+                currency_code: &q.unit.currency_code,
+                lang: &q.unit.lang,
+            };
+            let repr = QuantityExtendedRef {
+                value: q.value,
+                unit: unit_repr,
+                entity: &q.unit.entity.name,
+                surface: &q.surface,
+                span: q.span,
+                uncertainty: q.uncertainty,
+                lang: &q.lang,
+                raw_unit,
+                numeric_surface,
+                numeric_span,
+                unit_span,
+                source_metadata: &source_metadata,
+            };
+            Ok(serde_json::to_string(&repr)?)
+        }
+    }
+
+    /// Deserializes an [`AnnotatedQuantity`] from extended JSON or legacy nested `Quantity` JSON.
+    pub fn from_json(json_str: &str) -> Result<Self, QuantulumError> {
+        let raw: AnnotatedQuantityFullOwned = serde_json::from_str(json_str)?;
+        Ok(Self {
+            quantity: Quantity {
+                value: raw.value,
+                unit: raw.unit,
+                surface: raw.surface,
+                span: raw.span,
+                uncertainty: raw.uncertainty,
+                lang: raw.lang,
+            },
+            source_metadata: raw.source_metadata.unwrap_or_default(),
         })
     }
 }

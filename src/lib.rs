@@ -43,13 +43,13 @@ pub use numbers::{
 };
 pub use parser::{
     QuantulumParser, QuantulumParserBuilder, inline_parse, inline_parse_and_expand,
-    inline_parse_and_replace, parse,
+    inline_parse_and_replace, parse, parse_with_metadata,
 };
 pub use postprocess::{
     CommonWords, CommonWordsLimits, parse_candidates, postprocess_measurements,
     reconcile_consecutive_quantities,
 };
-pub use quantity::Quantity;
+pub use quantity::{AnnotatedQuantity, Quantity, SourceMetadata};
 pub use registry::{
     EntityRegistry, METRIC_PREFIXES, Registry, RegistryBuilder, RegistryLimits, UnitRegistry,
     pluralize_en_us,

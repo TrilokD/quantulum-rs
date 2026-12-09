@@ -50,7 +50,7 @@ Proceeding with `quantulum-rs` is **technically feasible and strategically clear
 
 ### Stage 5–10 Status Summary
 - **Stages 1–9**: Complete (`quantulum-rs` core, `crates/quantulum-potion` ONNX backend, `python/` PyO3 `abi3-py310` bindings, fuzzing, mutation testing, and benchmarks).
-- **Stage 10–11 (Audit, CI/CD, Release Engineering & Parser Correctness)**: Complete locally (Stage 11 validated the upstream audit and closed GH #8, #6, #126, and #135 with regression tests across Rust and Python). Pending manual owner commit/push, GitHub environment/Trusted Publishing configuration, and release execution.
+- **Stage 10–12.1 (Audit, CI/CD, Parser Correctness & Opt-In Granular Source Metadata)**: Complete locally (Stage 11 closed GH #8, #6, #126, and #135; Stage 12/12.1 implemented GH #231 via opt-in `AnnotatedQuantity` / `parse_with_metadata` / `parse_many_with_metadata` across Rust and Python while preserving `Quantity` struct-literal compatibility and zero metadata overhead on ordinary `parse`). Pending manual owner commit/push, GitHub environment/Trusted Publishing configuration, and release execution.
 
 ---
 

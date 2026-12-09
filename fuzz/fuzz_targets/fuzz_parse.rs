@@ -1,7 +1,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use quantulum_rs::{parse, slice_char_span};
+use quantulum_rs::{parse, parse_with_metadata, slice_char_span};
 
 fuzz_target!(|data: &str| {
     if data.len() > 8192 {
@@ -16,13 +16,47 @@ fuzz_target!(|data: &str| {
                 assert!(u.is_finite(), "non-finite uncertainty: {:?}", u);
             }
             if let Some((s, e)) = q.span {
-                assert!(s <= e && e <= char_len, "invalid span ({s}, {e}) for len {char_len}");
-                assert!(s >= prev_end, "overlapping spans: prev_end={prev_end}, next_start={s}");
+                assert!(
+                    s <= e && e <= char_len,
+                    "invalid span ({s}, {e}) for len {char_len}"
+                );
+                assert!(
+                    s >= prev_end,
+                    "overlapping spans: prev_end={prev_end}, next_start={s}"
+                );
                 prev_end = e;
-                let _ = slice_char_span(data, (s, e)).expect("valid UTF-8 char span slice");
+                let sliced = slice_char_span(data, (s, e)).expect("valid UTF-8 char span slice");
+                assert_eq!(q.surface.as_deref(), Some(sliced));
             }
         }
         let qs2 = parse(data).expect("deterministic re-parse");
         assert_eq!(qs, qs2);
+
+        let aqs = parse_with_metadata(data).expect("parse_with_metadata must match parse");
+        assert_eq!(aqs.len(), qs.len());
+        for (aq, q) in aqs.iter().zip(&qs) {
+            assert_eq!(&aq.quantity, q);
+            if let Some((ns, ne)) = aq.numeric_span() {
+                assert!(ns <= ne && ne <= char_len);
+                let sliced = slice_char_span(data, (ns, ne)).expect("valid numeric_span slice");
+                assert_eq!(aq.numeric_surface(), Some(sliced));
+            }
+            if let Some((us, ue)) = aq.unit_span() {
+                assert!(us <= ue && ue <= char_len);
+                let sliced = slice_char_span(data, (us, ue)).expect("valid unit_span slice");
+                assert_eq!(aq.raw_unit(), Some(sliced));
+            }
+            let meta = aq.source_metadata();
+            assert_eq!(meta.numeric_spans.len(), meta.numeric_surfaces.len());
+            for (&sp, surf) in meta.numeric_spans.iter().zip(&meta.numeric_surfaces) {
+                assert!(sp.0 <= sp.1 && sp.1 <= char_len);
+                assert_eq!(slice_char_span(data, sp).expect("valid num comp"), surf);
+            }
+            assert_eq!(meta.unit_spans.len(), meta.raw_units.len());
+            for (&sp, surf) in meta.unit_spans.iter().zip(&meta.raw_units) {
+                assert!(sp.0 <= sp.1 && sp.1 <= char_len);
+                assert_eq!(slice_char_span(data, sp).expect("valid unit comp"), surf);
+            }
+        }
     }
 });

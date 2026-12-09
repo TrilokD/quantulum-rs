@@ -90,7 +90,7 @@ Reviewed: 41 open issues, 2 open PRs (`#257`, `#213`), 25+ recent closed issues,
 ## 3. Architectural Limitations & Feature Requests (Deferred / Out of Scope for Core)
 
 - **GH #226** (`intake (g/day)` — units without numbers): Architectural limitation (`0.11.0` returns `[]`).
-- **GH #231** (`2 M/L` raw unit & separate value/unit spans): Architectural limitation (`0.11.0` returns `metre per litre`).
+- **GH #231** (`2 M/L` raw unit & separate value/unit spans): **Implemented in `quantulum-rs` (Stage 12)** via additive `raw_unit`, `numeric_surface`, `numeric_span`, `unit_span`, and `SourceMetadata` in Rust and Python (`0.11.0` still returns only `metre per litre` and a single `span`).
 - **GH #207** (nested Wikipedia coordination ranges), **GH #205** (`several`/`couple` as ranges), **GH #134** (`4 years and 6 months` compound magnitudes), **GH #133 / #3** (`pint` unit conversion): Feature requests; out of scope for `0.11.0` parity.
 - **PR #257** (open PR for currency prefixes, scales, European formats): Post-`0.11.0` feature work; monitor but do not target in Stage 1–3 `0.11.0` baseline.
 

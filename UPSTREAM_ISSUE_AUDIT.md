@@ -59,11 +59,10 @@
 
 ### Issue #231 — How to get the raw unit ?
 - **URL**: https://github.com/nielstron/quantulum3/issues/231
-- **Primary Status**: `FEATURE_REQUEST`
+- **Primary Status**: `FIXED_IN_RUST` *(implemented in Stage 12 as additive `raw_unit`, `numeric_surface`, `numeric_span`, `unit_span`, and `SourceMetadata` across Rust and Python; remains `FEATURE_REQUEST` upstream)*
 - **Reproduction Input**: `"solubility is 2 M/L"`
-- **Observed Outputs**: All 4 backends return `[(2.0, 'metre per litre', 'fuel economy', '2 M/L', (14, 19))]`.
-- **Root Cause**: Upstream `Unit.name` normalizes via `name_from_dimensions` (`quantulum3/_lang/en_US/parser.py:472`) and `Quantity` exposes a single `span`. Note: `quantulum-rs` internally stores `original_dimensions` (with per-part `surface`) and `MeasurementCandidate.numeric_span` / `unit_span`, though Python `Quantity` currently mirrors upstream's single `span`.
-- **Proposed Fix / Complexity**: Low (expose `unit.original_dimensions` surfaces / optional `numeric_span`, `unit_span` on `Quantity` in `quantulum-rs` without breaking upstream API). Priority: Medium.
+- **Observed Outputs**: Upstream `0.11.0`, `HEAD`, and `PotionBackend` return `[(2.0, 'metre per litre', 'fuel economy', '2 M/L', (14, 19))]` with no `raw_unit` or separate spans. `quantulum_rs` now exposes `raw_unit == "M/L"`, `numeric_surface == "2"`, `numeric_span == (14, 15)`, and `unit_span == (16, 19)` in both Rust and Python.
+- **Root Cause**: Upstream `Unit.name` normalizes via `name_from_dimensions` (`quantulum3/_lang/en_US/parser.py:472`) and `Quantity` exposes a single `span`. `quantulum-rs` Stage 12 preserves raw fragments and multi-component `SourceMetadata` through `measurement.rs` and `postprocess.rs` without reconstructing from normalized names.
 
 ### Issue #230 — Returned span is nondeterministic in some cases
 - **URL**: https://github.com/nielstron/quantulum3/issues/230

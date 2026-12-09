@@ -10,10 +10,12 @@ use pyo3::exceptions::{PyMemoryError, PyRuntimeError, PyTypeError, PyValueError}
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple};
 use quantulum_rs::{
-    CommonWords, CommonWordsLimits as RustCommonWordsLimits, ContextDataset,
+    AnnotatedQuantity as RustAnnotatedQuantity, CommonWords,
+    CommonWordsLimits as RustCommonWordsLimits, ContextDataset,
     ContextDatasetLimits as RustContextDatasetLimits, Dimension as RustDimension,
     Entity as RustEntity, Quantity as RustQuantity, QuantulumError, QuantulumParser as RustParser,
-    RegistryBuilder, RegistryLimits as RustRegistryLimits, Unit as RustUnit,
+    RegistryBuilder, RegistryLimits as RustRegistryLimits, SourceMetadata as RustSourceMetadata,
+    Unit as RustUnit,
 };
 
 const MAX_BATCH_TEXTS: usize = 1_000_000;
@@ -485,6 +487,122 @@ impl PyUnit {
     }
 }
 
+/// Granular numeric and unit source-text metadata for a `Quantity`.
+#[pyclass(
+    name = "SourceMetadata",
+    frozen,
+    eq,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PySourceMetadata {
+    #[pyo3(get)]
+    pub raw_unit: Option<String>,
+    #[pyo3(get)]
+    pub numeric_surface: Option<String>,
+    #[pyo3(get)]
+    pub numeric_span: Option<(usize, usize)>,
+    #[pyo3(get)]
+    pub unit_span: Option<(usize, usize)>,
+    #[pyo3(get)]
+    pub numeric_spans: Vec<(usize, usize)>,
+    #[pyo3(get)]
+    pub numeric_surfaces: Vec<String>,
+    #[pyo3(get)]
+    pub unit_spans: Vec<(usize, usize)>,
+    #[pyo3(get)]
+    pub raw_units: Vec<String>,
+    #[pyo3(get)]
+    pub unit_inherited: bool,
+    #[pyo3(get)]
+    pub unit_synthetic: bool,
+}
+
+impl From<&RustSourceMetadata> for PySourceMetadata {
+    fn from(m: &RustSourceMetadata) -> Self {
+        Self {
+            raw_unit: m.raw_unit.clone(),
+            numeric_surface: m.numeric_surface.clone(),
+            numeric_span: m.numeric_span,
+            unit_span: m.unit_span,
+            numeric_spans: m.numeric_spans.clone(),
+            numeric_surfaces: m.numeric_surfaces.clone(),
+            unit_spans: m.unit_spans.clone(),
+            raw_units: m.raw_units.clone(),
+            unit_inherited: m.unit_inherited,
+            unit_synthetic: m.unit_synthetic,
+        }
+    }
+}
+
+impl From<&PySourceMetadata> for RustSourceMetadata {
+    fn from(m: &PySourceMetadata) -> Self {
+        Self {
+            raw_unit: m.raw_unit.clone(),
+            numeric_surface: m.numeric_surface.clone(),
+            numeric_span: m.numeric_span,
+            unit_span: m.unit_span,
+            numeric_spans: m.numeric_spans.clone(),
+            numeric_surfaces: m.numeric_surfaces.clone(),
+            unit_spans: m.unit_spans.clone(),
+            raw_units: m.raw_units.clone(),
+            unit_inherited: m.unit_inherited,
+            unit_synthetic: m.unit_synthetic,
+        }
+    }
+}
+
+#[pymethods]
+impl PySourceMetadata {
+    #[new]
+    #[pyo3(signature = (
+        raw_unit=None,
+        numeric_surface=None,
+        numeric_span=None,
+        unit_span=None,
+        numeric_spans=vec![],
+        numeric_surfaces=vec![],
+        unit_spans=vec![],
+        raw_units=vec![],
+        unit_inherited=false,
+        unit_synthetic=false,
+    ))]
+    #[allow(clippy::too_many_arguments)]
+    fn new(
+        raw_unit: Option<String>,
+        numeric_surface: Option<String>,
+        numeric_span: Option<(usize, usize)>,
+        unit_span: Option<(usize, usize)>,
+        numeric_spans: Vec<(usize, usize)>,
+        numeric_surfaces: Vec<String>,
+        unit_spans: Vec<(usize, usize)>,
+        raw_units: Vec<String>,
+        unit_inherited: bool,
+        unit_synthetic: bool,
+    ) -> Self {
+        Self {
+            raw_unit,
+            numeric_surface,
+            numeric_span,
+            unit_span,
+            numeric_spans,
+            numeric_surfaces,
+            unit_spans,
+            raw_units,
+            unit_inherited,
+            unit_synthetic,
+        }
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "SourceMetadata(raw_unit={:?}, numeric_surface={:?}, numeric_span={:?}, unit_span={:?})",
+            self.raw_unit, self.numeric_surface, self.numeric_span, self.unit_span
+        )
+    }
+}
+
 /// Extracted measurement quantity.
 #[pyclass(name = "Quantity", frozen, from_py_object, module = "quantulum_rs")]
 #[derive(Debug, Clone)]
@@ -501,6 +619,16 @@ pub struct PyQuantity {
     pub uncertainty: Option<f64>,
     #[pyo3(get)]
     pub lang: String,
+    #[pyo3(get)]
+    pub raw_unit: Option<String>,
+    #[pyo3(get)]
+    pub numeric_surface: Option<String>,
+    #[pyo3(get)]
+    pub numeric_span: Option<(usize, usize)>,
+    #[pyo3(get)]
+    pub unit_span: Option<(usize, usize)>,
+    #[pyo3(get)]
+    pub source_metadata: Option<PySourceMetadata>,
 }
 
 impl From<&RustQuantity> for PyQuantity {
@@ -512,6 +640,31 @@ impl From<&RustQuantity> for PyQuantity {
             span: q.span,
             uncertainty: q.uncertainty,
             lang: q.lang.clone(),
+            raw_unit: None,
+            numeric_surface: None,
+            numeric_span: None,
+            unit_span: None,
+            source_metadata: None,
+        }
+    }
+}
+
+impl From<&RustAnnotatedQuantity> for PyQuantity {
+    fn from(aq: &RustAnnotatedQuantity) -> Self {
+        let q = &aq.quantity;
+        let meta = &aq.source_metadata;
+        Self {
+            value: q.value,
+            unit: PyUnit::from(&q.unit),
+            surface: q.surface.clone(),
+            span: q.span,
+            uncertainty: q.uncertainty,
+            lang: q.lang.clone(),
+            raw_unit: meta.raw_unit.clone(),
+            numeric_surface: meta.numeric_surface.clone(),
+            numeric_span: meta.numeric_span,
+            unit_span: meta.unit_span,
+            source_metadata: Some(PySourceMetadata::from(meta)),
         }
     }
 }
@@ -529,10 +682,45 @@ impl From<&PyQuantity> for RustQuantity {
     }
 }
 
+impl PyQuantity {
+    fn to_annotated_rust(&self) -> RustAnnotatedQuantity {
+        let meta = self
+            .source_metadata
+            .as_ref()
+            .map(RustSourceMetadata::from)
+            .unwrap_or_else(|| RustSourceMetadata {
+                raw_unit: self.raw_unit.clone(),
+                numeric_surface: self.numeric_surface.clone(),
+                numeric_span: self.numeric_span,
+                unit_span: self.unit_span,
+                numeric_spans: Vec::new(),
+                numeric_surfaces: Vec::new(),
+                unit_spans: Vec::new(),
+                raw_units: Vec::new(),
+                unit_inherited: false,
+                unit_synthetic: false,
+            });
+        RustAnnotatedQuantity::new(RustQuantity::from(self), meta)
+    }
+}
+
 #[pymethods]
 impl PyQuantity {
     #[new]
-    #[pyo3(signature = (value, unit, surface=None, span=None, uncertainty=None, lang="en_US"))]
+    #[pyo3(signature = (
+        value,
+        unit,
+        surface=None,
+        span=None,
+        uncertainty=None,
+        lang="en_US",
+        raw_unit=None,
+        numeric_surface=None,
+        numeric_span=None,
+        unit_span=None,
+        source_metadata=None,
+    ))]
+    #[allow(clippy::too_many_arguments)]
     fn new(
         value: f64,
         unit: PyUnit,
@@ -540,6 +728,11 @@ impl PyQuantity {
         span: Option<(usize, usize)>,
         uncertainty: Option<f64>,
         lang: &str,
+        raw_unit: Option<String>,
+        numeric_surface: Option<String>,
+        numeric_span: Option<(usize, usize)>,
+        unit_span: Option<(usize, usize)>,
+        source_metadata: Option<PySourceMetadata>,
     ) -> Self {
         Self {
             value,
@@ -548,10 +741,30 @@ impl PyQuantity {
             span,
             uncertainty,
             lang: lang.to_string(),
+            raw_unit: raw_unit.or_else(|| source_metadata.as_ref().and_then(|m| m.raw_unit.clone())),
+            numeric_surface: numeric_surface
+                .or_else(|| source_metadata.as_ref().and_then(|m| m.numeric_surface.clone())),
+            numeric_span: numeric_span
+                .or_else(|| source_metadata.as_ref().and_then(|m| m.numeric_span)),
+            unit_span: unit_span.or_else(|| source_metadata.as_ref().and_then(|m| m.unit_span)),
+            source_metadata,
         }
     }
 
-    #[pyo3(signature = (value=None, unit=None, surface=None, span=None, uncertainty=None, lang=None))]
+    #[pyo3(signature = (
+        value=None,
+        unit=None,
+        surface=None,
+        span=None,
+        uncertainty=None,
+        lang=None,
+        raw_unit=None,
+        numeric_surface=None,
+        numeric_span=None,
+        unit_span=None,
+        source_metadata=None,
+    ))]
+    #[allow(clippy::too_many_arguments)]
     fn with_vals(
         &self,
         value: Option<f64>,
@@ -560,6 +773,11 @@ impl PyQuantity {
         span: Option<(usize, usize)>,
         uncertainty: Option<f64>,
         lang: Option<String>,
+        raw_unit: Option<String>,
+        numeric_surface: Option<String>,
+        numeric_span: Option<(usize, usize)>,
+        unit_span: Option<(usize, usize)>,
+        source_metadata: Option<PySourceMetadata>,
     ) -> Self {
         Self {
             value: value.unwrap_or(self.value),
@@ -568,6 +786,11 @@ impl PyQuantity {
             span: span.or(self.span),
             uncertainty: uncertainty.or(self.uncertainty),
             lang: lang.unwrap_or_else(|| self.lang.clone()),
+            raw_unit: raw_unit.or_else(|| self.raw_unit.clone()),
+            numeric_surface: numeric_surface.or_else(|| self.numeric_surface.clone()),
+            numeric_span: numeric_span.or(self.numeric_span),
+            unit_span: unit_span.or(self.unit_span),
+            source_metadata: source_metadata.or_else(|| self.source_metadata.clone()),
         }
     }
 
@@ -598,16 +821,21 @@ impl PyQuantity {
         }
     }
 
-    #[pyo3(signature = (include_unit_dict=false, include_entity_dict=false))]
+    #[pyo3(signature = (include_unit_dict=false, include_entity_dict=false, include_source_metadata=false))]
     fn to_dict<'py>(
         &self,
         py: Python<'py>,
         include_unit_dict: bool,
         include_entity_dict: bool,
+        include_source_metadata: bool,
     ) -> PyResult<Bound<'py, PyDict>> {
-        let json_str = RustQuantity::from(self)
-            .to_json(include_unit_dict, include_entity_dict)
-            .map_err(map_quantulum_err)?;
+        let json_str = if include_source_metadata {
+            self.to_annotated_rust()
+                .to_json(include_unit_dict, include_entity_dict)
+        } else {
+            RustQuantity::from(self).to_json(include_unit_dict, include_entity_dict)
+        }
+        .map_err(map_quantulum_err)?;
         let val: serde_json::Value =
             serde_json::from_str(&json_str).map_err(|e| PyValueError::new_err(e.to_string()))?;
         let any = json_val_to_py(py, &val)?;
@@ -620,24 +848,44 @@ impl PyQuantity {
         _cls: &Bound<'_, pyo3::types::PyType>,
         ddict: &Bound<'_, PyDict>,
     ) -> PyResult<Self> {
+        let has_meta = ddict.contains("source_metadata")?;
         let val = py_to_json_val(ddict.as_any())?;
         let json_str =
             serde_json::to_string(&val).map_err(|e| PyValueError::new_err(e.to_string()))?;
-        let q = RustQuantity::from_json(&json_str).map_err(map_quantulum_err)?;
-        Ok(Self::from(&q))
+        if has_meta {
+            let aq = RustAnnotatedQuantity::from_json(&json_str).map_err(map_quantulum_err)?;
+            Ok(Self::from(&aq))
+        } else {
+            let q = RustQuantity::from_json(&json_str).map_err(map_quantulum_err)?;
+            Ok(Self::from(&q))
+        }
     }
 
-    #[pyo3(signature = (include_unit_dict=false, include_entity_dict=false))]
-    fn to_json(&self, include_unit_dict: bool, include_entity_dict: bool) -> PyResult<String> {
-        RustQuantity::from(self)
-            .to_json(include_unit_dict, include_entity_dict)
-            .map_err(map_quantulum_err)
+    #[pyo3(signature = (include_unit_dict=false, include_entity_dict=false, include_source_metadata=false))]
+    fn to_json(
+        &self,
+        include_unit_dict: bool,
+        include_entity_dict: bool,
+        include_source_metadata: bool,
+    ) -> PyResult<String> {
+        if include_source_metadata {
+            self.to_annotated_rust()
+                .to_json(include_unit_dict, include_entity_dict)
+        } else {
+            RustQuantity::from(self).to_json(include_unit_dict, include_entity_dict)
+        }
+        .map_err(map_quantulum_err)
     }
 
     #[classmethod]
     fn from_json(_cls: &Bound<'_, pyo3::types::PyType>, json_str: &str) -> PyResult<Self> {
-        let q = RustQuantity::from_json(json_str).map_err(map_quantulum_err)?;
-        Ok(Self::from(&q))
+        if json_str.contains("\"source_metadata\"") {
+            let aq = RustAnnotatedQuantity::from_json(json_str).map_err(map_quantulum_err)?;
+            Ok(Self::from(&aq))
+        } else {
+            let q = RustQuantity::from_json(json_str).map_err(map_quantulum_err)?;
+            Ok(Self::from(&q))
+        }
     }
 }
 
@@ -922,6 +1170,51 @@ impl PyQuantulumParser {
             .collect())
     }
 
+    /// Parses `text` in a single pass with granular `SourceMetadata` populated.
+    fn parse_with_metadata(&self, py: Python<'_>, text: &str) -> PyResult<Vec<PyQuantity>> {
+        let parser = Arc::clone(&self.inner);
+        let quantities = py
+            .detach(|| parser.parse_with_metadata(text))
+            .map_err(map_quantulum_err)?;
+        Ok(quantities.iter().map(PyQuantity::from).collect())
+    }
+
+    /// Parses a sequence of `texts` in order with granular `SourceMetadata` populated.
+    fn parse_many_with_metadata(
+        &self,
+        py: Python<'_>,
+        texts: &Bound<'_, PyAny>,
+    ) -> PyResult<Vec<Vec<PyQuantity>>> {
+        let mut arena = String::new();
+        let mut spans: Vec<(usize, usize)> = Vec::new();
+        for item in texts.try_iter()? {
+            if spans.len() >= MAX_BATCH_TEXTS {
+                return Err(PyMemoryError::new_err(format!(
+                    "batch exceeds maximum allowed length of {MAX_BATCH_TEXTS} texts"
+                )));
+            }
+            let obj = item?;
+            let s: &str = obj.extract()?;
+            let start = arena.len();
+            arena.push_str(s);
+            spans.push((start, arena.len()));
+        }
+        let parser = Arc::clone(&self.inner);
+        let batch = py
+            .detach(|| -> Result<Vec<Vec<RustAnnotatedQuantity>>, QuantulumError> {
+                let mut out = Vec::with_capacity(spans.len());
+                for &(start, end) in &spans {
+                    out.push(parser.parse_with_metadata(&arena[start..end])?);
+                }
+                Ok(out)
+            })
+            .map_err(map_quantulum_err)?;
+        Ok(batch
+            .iter()
+            .map(|qs| qs.iter().map(PyQuantity::from).collect())
+            .collect())
+    }
+
     fn inline_parse(&self, py: Python<'_>, text: &str) -> PyResult<String> {
         let parser = Arc::clone(&self.inner);
         py.detach(|| parser.inline_parse(text))
@@ -1007,6 +1300,63 @@ fn parse_many(
         .collect())
 }
 
+/// Extracts `Quantity` objects with granular `SourceMetadata` from English (`en_US`) text.
+#[pyfunction]
+#[pyo3(signature = (text, lang="en_US"))]
+fn parse_with_metadata(py: Python<'_>, text: &str, lang: &str) -> PyResult<Vec<PyQuantity>> {
+    if lang != "en_US" {
+        return Err(PyValueError::new_err(format!(
+            "unsupported language {lang:?}; only \"en_US\" is supported"
+        )));
+    }
+    let quantities = py
+        .detach(|| quantulum_rs::parse_with_metadata(text))
+        .map_err(map_quantulum_err)?;
+    Ok(quantities.iter().map(PyQuantity::from).collect())
+}
+
+/// Extracts `Quantity` objects with granular `SourceMetadata` for each string in `texts`.
+#[pyfunction]
+#[pyo3(signature = (texts, lang="en_US"))]
+fn parse_many_with_metadata(
+    py: Python<'_>,
+    texts: &Bound<'_, PyAny>,
+    lang: &str,
+) -> PyResult<Vec<Vec<PyQuantity>>> {
+    if lang != "en_US" {
+        return Err(PyValueError::new_err(format!(
+            "unsupported language {lang:?}; only \"en_US\" is supported"
+        )));
+    }
+    let mut arena = String::new();
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    for item in texts.try_iter()? {
+        if spans.len() >= MAX_BATCH_TEXTS {
+            return Err(PyMemoryError::new_err(format!(
+                "batch exceeds maximum allowed length of {MAX_BATCH_TEXTS} texts"
+            )));
+        }
+        let obj = item?;
+        let s: &str = obj.extract()?;
+        let start = arena.len();
+        arena.push_str(s);
+        spans.push((start, arena.len()));
+    }
+    let batch = py
+        .detach(|| -> Result<Vec<Vec<RustAnnotatedQuantity>>, QuantulumError> {
+            let mut out = Vec::with_capacity(spans.len());
+            for &(start, end) in &spans {
+                out.push(quantulum_rs::parse_with_metadata(&arena[start..end])?);
+            }
+            Ok(out)
+        })
+        .map_err(map_quantulum_err)?;
+    Ok(batch
+        .iter()
+        .map(|qs| qs.iter().map(PyQuantity::from).collect())
+        .collect())
+}
+
 /// Inserts `{<spoken>}` annotations after each extracted quantity span.
 #[pyfunction]
 #[pyo3(signature = (text, lang="en_US"))]
@@ -1052,6 +1402,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyDimension>()?;
     m.add_class::<PyEntity>()?;
     m.add_class::<PyUnit>()?;
+    m.add_class::<PySourceMetadata>()?;
     m.add_class::<PyQuantity>()?;
     m.add_class::<PyRegistryLimits>()?;
     m.add_class::<PyCommonWordsLimits>()?;
@@ -1059,6 +1410,8 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyQuantulumParser>()?;
     m.add_function(wrap_pyfunction!(parse, m)?)?;
     m.add_function(wrap_pyfunction!(parse_many, m)?)?;
+    m.add_function(wrap_pyfunction!(parse_with_metadata, m)?)?;
+    m.add_function(wrap_pyfunction!(parse_many_with_metadata, m)?)?;
     m.add_function(wrap_pyfunction!(inline_parse, m)?)?;
     m.add_function(wrap_pyfunction!(inline_parse_and_replace, m)?)?;
     m.add_function(wrap_pyfunction!(inline_parse_and_expand, m)?)?;

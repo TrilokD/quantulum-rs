@@ -6,8 +6,8 @@ use crate::disambiguate::{ContextDataset, DocumentTokens, HeuristicDisambiguator
 use crate::error::QuantulumError;
 use crate::measurement::{Disambiguator, reconcile_unit_from_dimensions};
 use crate::normalize::OffsetMap;
-use crate::postprocess::{CommonWords, parse_candidates};
-use crate::quantity::Quantity;
+use crate::postprocess::{CommonWords, parse_candidates_with_options};
+use crate::quantity::{AnnotatedQuantity, Quantity};
 use crate::registry::Registry;
 use crate::unit::Unit;
 use crate::unit_scanner::UnitScanner;
@@ -31,6 +31,15 @@ pub fn parse(text: &str) -> Result<Vec<Quantity>, QuantulumError> {
         .as_ref()
         .map_err(|msg| QuantulumError::RegistryInit(msg.clone()))?;
     parser.parse(text)
+}
+
+/// Extracts [`AnnotatedQuantity`] objects (including granular [`crate::SourceMetadata`])
+/// from English (`en_US`) text in a single pass using the shared default registry.
+pub fn parse_with_metadata(text: &str) -> Result<Vec<AnnotatedQuantity>, QuantulumError> {
+    let parser = DEFAULT_PARSER
+        .as_ref()
+        .map_err(|e| QuantulumError::RegistryInit(e.clone()))?;
+    parser.parse_with_metadata(text)
 }
 
 /// Parses `text` and inserts `{<spoken>}` annotations after each quantity span,
@@ -114,14 +123,64 @@ impl QuantulumParser {
     /// normalization -> numeric extraction -> unit scanning -> dimensional reconciliation ->
     /// post-processing -> consecutive range/coordination -> contextual disambiguation.
     pub fn parse(&self, text: &str) -> Result<Vec<Quantity>, QuantulumError> {
-        let candidates = parse_candidates(
+        let mut out = Vec::new();
+        self.parse_internal(text, false, |quantity, _| out.push(quantity))?;
+        Ok(out)
+    }
+
+    /// Parses `text` in a single pass and returns [`AnnotatedQuantity`] values with
+    /// granular [`crate::SourceMetadata`].
+    pub fn parse_with_metadata(
+        &self,
+        text: &str,
+    ) -> Result<Vec<AnnotatedQuantity>, QuantulumError> {
+        let mut out = Vec::new();
+        self.parse_internal(text, true, |quantity, meta| {
+            out.push(AnnotatedQuantity::new(
+                quantity,
+                meta.expect("metadata collected"),
+            ));
+        })?;
+        Ok(out)
+    }
+
+    /// Parses a slice of texts in order without metadata allocation overhead.
+    pub fn parse_many<S: AsRef<str>>(
+        &self,
+        texts: &[S],
+    ) -> Result<Vec<Vec<Quantity>>, QuantulumError> {
+        texts.iter().map(|t| self.parse(t.as_ref())).collect()
+    }
+
+    /// Parses a slice of texts in order with granular [`crate::SourceMetadata`].
+    pub fn parse_many_with_metadata<S: AsRef<str>>(
+        &self,
+        texts: &[S],
+    ) -> Result<Vec<Vec<AnnotatedQuantity>>, QuantulumError> {
+        texts
+            .iter()
+            .map(|t| self.parse_with_metadata(t.as_ref()))
+            .collect()
+    }
+
+    fn parse_internal<F>(
+        &self,
+        text: &str,
+        collect_metadata: bool,
+        mut sink: F,
+    ) -> Result<(), QuantulumError>
+    where
+        F: FnMut(Quantity, Option<crate::quantity::SourceMetadata>),
+    {
+        let candidates = parse_candidates_with_options(
             text,
             &self.registry,
             &self.scanner,
             Some(&self.common_words),
+            collect_metadata,
         )?;
         if candidates.is_empty() {
-            return Ok(Vec::new());
+            return Ok(());
         }
 
         // Tokenize document once only if any candidate actually requires disambiguation
@@ -130,7 +189,6 @@ impl QuantulumParser {
             .any(|c| c.unit_candidates.len() > 1 || c.entity_candidates.len() > 1);
         let doc_tokens = needs_disambig.then(|| DocumentTokens::new(text));
 
-        let mut out = Vec::with_capacity(candidates.len());
         for cand in candidates {
             let window: Vec<&str> = doc_tokens
                 .as_ref()
@@ -185,17 +243,18 @@ impl QuantulumParser {
                 unit.entity = (**chosen_ent).clone();
             }
 
-            out.push(Quantity {
+            let quantity = Quantity {
                 value: cand.value,
                 unit,
                 surface: Some(cand.surface),
                 span: Some(cand.span),
                 uncertainty: cand.uncertainty,
                 lang: self.registry.lang.clone(),
-            });
+            };
+            sink(quantity, cand.source_metadata);
         }
 
-        Ok(out)
+        Ok(())
     }
 
     /// Parses `text` and inserts `{<spoken>}` annotations after each quantity span.

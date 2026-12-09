@@ -121,3 +121,12 @@
   3. Extract post-unit `-<digits>` RHS candidates in `measurement.rs` and preserve `" in"` before range separators in `postprocess.rs` so repeated-unit ranges reconcile without altering incompatible-unit pairs.
   4. Suppress `"a time"` (`count`) only when preceded by `"upon"` (`Once upon a time`), preserving `"one time"` and frequency expressions.
 - **Trade-offs**: Zero new dependencies, zero `unsafe` code, and MSRV `1.85.0` preserved.
+
+## ADR-020: Stage 12 / 12.1 Opt-In Granular Source Metadata (`AnnotatedQuantity`, `SourceMetadata`, GH #231)
+- **Context**: Upstream GH #231 requested access to the raw unit string and separate numeric/unit spans (`"2 M/L"` -> `"M/L"` instead of only `"metre per litre"`). Adding any field (even `pub(crate)`) to `Quantity` breaks downstream struct-literal construction, and unconditionally allocating metadata strings/vectors in ordinary `parse()` adds ~7–11% latency overhead on multi-quantity documents.
+- **Decision**:
+  1. Preserve `Quantity` unchanged with its original 6 `pub` fields (`value`, `unit`, `surface`, `span`, `uncertainty`, `lang`), `PartialEq`, `to_json`, and `from_json`. Introduce [`AnnotatedQuantity`](src/quantity.rs) (`quantity: Quantity`, `source_metadata: SourceMetadata`) returned by single-pass opt-in APIs `parse_with_metadata` and `QuantulumParser::{parse_with_metadata, parse_many_with_metadata}` (and mirrored in Python via `parse_with_metadata` / `parse_many_with_metadata`).
+  2. Parameterize `extract_measurements_with_scanner_and_metadata(..., collect_metadata: bool)` and `parse_candidates_with_options(..., collect_metadata: bool)` so ordinary `parse` / `parse_many` perform zero metadata string or `Vec` allocations.
+  3. Avoid duplicating strings/vectors for single contiguous fragments: `SourceMetadata::{numeric_spans, numeric_surfaces, unit_spans, raw_units}` remain empty unless fragments are non-contiguous or repeated (e.g. `"between 1 and 2 million dollars"`, `"2in-100in"`, `"$5/kg"`), with `numeric_components()` / `unit_components()` providing uniform access.
+  4. Keep `Quantity::to_json` upstream-compatible by default and provide `AnnotatedQuantity::{to_json, from_json}` (accepting both extended and legacy JSON payloads).
+- **Trade-offs**: Zero breaking changes to `Quantity` (`size_of::<Quantity>() == 360` bytes) and zero metadata allocation overhead on ordinary `parse` / `parse_many`.

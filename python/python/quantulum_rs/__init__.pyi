@@ -65,6 +65,31 @@ class Unit:
     def from_json(cls, json_str: str) -> Unit: ...
     def __hash__(self) -> int: ...
 
+class SourceMetadata:
+    raw_unit: Optional[str]
+    numeric_surface: Optional[str]
+    numeric_span: Optional[Tuple[int, int]]
+    unit_span: Optional[Tuple[int, int]]
+    numeric_spans: list[Tuple[int, int]]
+    numeric_surfaces: list[str]
+    unit_spans: list[Tuple[int, int]]
+    raw_units: list[str]
+    unit_inherited: bool
+    unit_synthetic: bool
+    def __init__(
+        self,
+        raw_unit: Optional[str] = None,
+        numeric_surface: Optional[str] = None,
+        numeric_span: Optional[Tuple[int, int]] = None,
+        unit_span: Optional[Tuple[int, int]] = None,
+        numeric_spans: list[Tuple[int, int]] = ...,
+        numeric_surfaces: list[str] = ...,
+        unit_spans: list[Tuple[int, int]] = ...,
+        raw_units: list[str] = ...,
+        unit_inherited: bool = False,
+        unit_synthetic: bool = False,
+    ) -> None: ...
+
 class Quantity:
     value: float
     unit: Unit
@@ -72,6 +97,11 @@ class Quantity:
     span: Optional[Tuple[int, int]]
     uncertainty: Optional[float]
     lang: str
+    raw_unit: Optional[str]
+    numeric_surface: Optional[str]
+    numeric_span: Optional[Tuple[int, int]]
+    unit_span: Optional[Tuple[int, int]]
+    source_metadata: Optional[SourceMetadata]
     def __init__(
         self,
         value: float,
@@ -80,6 +110,11 @@ class Quantity:
         span: Optional[Tuple[int, int]] = None,
         uncertainty: Optional[float] = None,
         lang: str = "en_US",
+        raw_unit: Optional[str] = None,
+        numeric_surface: Optional[str] = None,
+        numeric_span: Optional[Tuple[int, int]] = None,
+        unit_span: Optional[Tuple[int, int]] = None,
+        source_metadata: Optional[SourceMetadata] = None,
     ) -> None: ...
     def with_vals(
         self,
@@ -89,12 +124,18 @@ class Quantity:
         span: Optional[Tuple[int, int]] = None,
         uncertainty: Optional[float] = None,
         lang: Optional[str] = None,
+        raw_unit: Optional[str] = None,
+        numeric_surface: Optional[str] = None,
+        numeric_span: Optional[Tuple[int, int]] = None,
+        unit_span: Optional[Tuple[int, int]] = None,
+        source_metadata: Optional[SourceMetadata] = None,
     ) -> Quantity: ...
     def to_spoken(self, lang: Optional[str] = None) -> str: ...
     def to_dict(
         self,
         include_unit_dict: bool = False,
         include_entity_dict: bool = False,
+        include_source_metadata: bool = False,
     ) -> dict[str, Any]: ...
     @classmethod
     def from_dict(cls, ddict: dict[str, Any]) -> Quantity: ...
@@ -102,6 +143,7 @@ class Quantity:
         self,
         include_unit_dict: bool = False,
         include_entity_dict: bool = False,
+        include_source_metadata: bool = False,
     ) -> str: ...
     @classmethod
     def from_json(cls, json_str: str) -> Quantity: ...
@@ -159,12 +201,16 @@ class QuantulumParser:
     ) -> None: ...
     def parse(self, text: str) -> list[Quantity]: ...
     def parse_many(self, texts: Iterable[str]) -> list[list[Quantity]]: ...
+    def parse_with_metadata(self, text: str) -> list[Quantity]: ...
+    def parse_many_with_metadata(self, texts: Iterable[str]) -> list[list[Quantity]]: ...
     def inline_parse(self, text: str) -> str: ...
     def inline_parse_and_replace(self, text: str) -> str: ...
     def inline_parse_and_expand(self, text: str) -> str: ...
 
 def parse(text: str, lang: str = "en_US") -> list[Quantity]: ...
 def parse_many(texts: Iterable[str], lang: str = "en_US") -> list[list[Quantity]]: ...
+def parse_with_metadata(text: str, lang: str = "en_US") -> list[Quantity]: ...
+def parse_many_with_metadata(texts: Iterable[str], lang: str = "en_US") -> list[list[Quantity]]: ...
 def inline_parse(text: str, lang: str = "en_US") -> str: ...
 def inline_parse_and_replace(text: str, lang: str = "en_US") -> str: ...
 def inline_parse_and_expand(text: str, lang: str = "en_US") -> str: ...

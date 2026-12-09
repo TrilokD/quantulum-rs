@@ -182,6 +182,31 @@ fn bench_workloads(c: &mut Criterion) {
         b.iter(|| black_box(Quantity::from_json(black_box(&sample_json)).unwrap()))
     });
 
+    // 16. Opt-in metadata parsing comparison
+    c.bench_function("16a_parse_with_metadata_simple", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse_with_metadata(black_box("The cable is 12.5 km long."))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("16b_parse_with_metadata_ranges", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse_with_metadata(black_box(
+                        "Between 10 and 15 kg, or 5 +/- 0.2 kg and 10 to 20 m.",
+                    ))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("16c_parse_with_metadata_multi_25x", |b| {
+        b.iter(|| black_box(parser.parse_with_metadata(black_box(&multi_doc)).unwrap()))
+    });
+
     // Batch scaling via Criterion (100 and 1,000 texts cycling 10-text shared corpus)
     let corpus = build_shared_corpus();
     let mut group = c.benchmark_group("batch_parse");
@@ -198,6 +223,16 @@ fn bench_workloads(c: &mut Criterion) {
             })
         });
     }
+    group.bench_function("100_texts_with_metadata", |b| {
+        b.iter(|| {
+            let mut total = 0usize;
+            for i in 0..100 {
+                let s = corpus[i % corpus.len()];
+                total += parser.parse_with_metadata(black_box(s)).unwrap().len();
+            }
+            black_box(total)
+        })
+    });
     group.finish();
 }
 

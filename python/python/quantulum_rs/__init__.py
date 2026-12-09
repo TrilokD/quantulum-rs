@@ -9,6 +9,7 @@ from ._native import (
     Quantity,
     QuantulumParser,
     RegistryLimits,
+    SourceMetadata,
     Unit,
     __version__,
     inline_parse,
@@ -16,6 +17,8 @@ from ._native import (
     inline_parse_and_replace,
     parse,
     parse_many,
+    parse_many_with_metadata,
+    parse_with_metadata,
 )
 
 __all__ = [
@@ -26,6 +29,7 @@ __all__ = [
     "Quantity",
     "QuantulumParser",
     "RegistryLimits",
+    "SourceMetadata",
     "Unit",
     "__version__",
     "inline_parse",
@@ -33,5 +37,7 @@ __all__ = [
     "inline_parse_and_replace",
     "parse",
     "parse_many",
+    "parse_many_with_metadata",
+    "parse_with_metadata",
     "parser",
 ]

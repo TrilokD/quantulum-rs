@@ -12,11 +12,13 @@ use regex::Regex;
 use crate::entity::Entity;
 use crate::error::QuantulumError;
 use crate::measurement::{
-    MeasurementCandidate, extract_measurements_with_scanner, reconcile_unit_from_dimensions,
+    MeasurementCandidate, extract_measurements_with_scanner_and_metadata,
+    reconcile_unit_from_dimensions,
 };
 use crate::numbers::{
     extract_trailing_scale_word, has_explicit_scale_or_exp, midpoint_and_halfwidth,
 };
+use crate::quantity::SourceMetadata;
 use crate::registry::Registry;
 use crate::unit::Unit;
 use crate::unit_scanner::UnitScanner;
@@ -154,6 +156,69 @@ static BETWEEN_TAIL_RE: LazyLock<Regex> = LazyLock::new(|| {
         .expect("BETWEEN_TAIL_RE valid")
 });
 
+fn clear_unit_metadata(m: &mut MeasurementCandidate, synthetic: bool) {
+    m.unit_span = None;
+    if let Some(meta) = m.source_metadata.as_mut() {
+        meta.raw_unit = None;
+        meta.unit_span = None;
+        meta.unit_spans.clear();
+        meta.raw_units.clear();
+        if synthetic {
+            meta.unit_synthetic = true;
+        }
+    }
+}
+
+fn sync_truncated_unit_span(m: &mut MeasurementCandidate, char_idx: &CharIndex<'_>) {
+    if m.original_dimensions.as_ref().is_some_and(Vec::is_empty) {
+        clear_unit_metadata(m, false);
+        return;
+    }
+    if let Some((u_start, u_end)) = m.unit_span {
+        let new_end = u_end.min(m.span.1);
+        if u_start < new_end {
+            m.unit_span = Some((u_start, new_end));
+            if let Some(meta) = m.source_metadata.as_mut() {
+                meta.unit_span = Some((u_start, new_end));
+                meta.raw_unit = char_idx.slice((u_start, new_end)).ok().map(str::to_string);
+                if let Some(last_s) = meta.unit_spans.last_mut() {
+                    *last_s = (u_start, new_end);
+                }
+                if let Some(last_r) = meta.raw_units.last_mut() {
+                    *last_r = meta.raw_unit.clone().unwrap_or_default();
+                }
+            }
+        } else {
+            clear_unit_metadata(m, false);
+        }
+    }
+}
+
+fn trim_leading_unit_suffix(m: &mut MeasurementCandidate, suffix: &str, char_idx: &CharIndex<'_>) {
+    if let Some((u_start, u_end)) = m.unit_span {
+        let mut new_start = u_start + suffix.chars().count();
+        while new_start < u_end
+            && char_idx
+                .slice((new_start, new_start + 1))
+                .ok()
+                .is_some_and(|s| s == " ")
+        {
+            new_start += 1;
+        }
+        if new_start < u_end {
+            m.unit_span = Some((new_start, u_end));
+            if let Some(meta) = m.source_metadata.as_mut() {
+                meta.unit_span = Some((new_start, u_end));
+                meta.raw_unit = char_idx.slice((new_start, u_end)).ok().map(str::to_string);
+                meta.unit_spans.clear();
+                meta.raw_units.clear();
+            }
+        } else {
+            clear_unit_metadata(m, false);
+        }
+    }
+}
+
 fn is_dimensionless(m: &MeasurementCandidate) -> bool {
     m.unit_candidates
         .first()
@@ -289,6 +354,7 @@ fn postprocess_measurements_with_index(
                         m.original_dimensions = Some(kelvin.dimensions.clone());
                         m.span = (m.span.0 - abs_chars, m.span.1);
                         m.surface = format!("{abs_prefix}{}", m.surface);
+                        clear_unit_metadata(&mut m, true);
                     }
                 }
             }
@@ -321,6 +387,18 @@ fn postprocess_measurements_with_index(
                                 new_dims.extend_from_slice(&orig_dims[2..]);
                                 m.original_dimensions = Some(new_dims);
                                 dimension_change = true;
+                                if let Some(meta) = m.source_metadata.as_mut() {
+                                    if meta.unit_spans.len() >= 2 {
+                                        meta.unit_spans.pop();
+                                        meta.raw_units.pop();
+                                        if meta.unit_spans.len() == 1 {
+                                            let only_span = meta.unit_spans[0];
+                                            m.unit_span = Some(only_span);
+                                            meta.unit_span = Some(only_span);
+                                            meta.raw_unit = meta.raw_units.first().cloned();
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -344,6 +422,7 @@ fn postprocess_measurements_with_index(
                                     }
                                     m.original_dimensions = Some(orig_dims[1..].to_vec());
                                     dimension_change = true;
+                                    trim_leading_unit_suffix(&mut m, surf0, char_idx);
                                 }
                             }
                         }
@@ -356,7 +435,7 @@ fn postprocess_measurements_with_index(
             dimension_change = true;
             m.surface.pop();
             m.span.1 = m.span.1.saturating_sub(1);
-            m.unit_span = None;
+            clear_unit_metadata(&mut m, false);
         }
 
         // 4. Time expressions "1am", "5.12 pm" misclassified as length (attometre/picometre)
@@ -426,6 +505,7 @@ fn postprocess_measurements_with_index(
                     let new_len = m.surface.len() - 3;
                     m.surface.truncate(new_len);
                     m.span.1 -= 3;
+                    sync_truncated_unit_span(&mut m, char_idx);
                     dimension_change = true;
                     pruned = true;
                 } else if !common_words.is_empty() && dims.len() >= 2 {
@@ -451,6 +531,7 @@ fn postprocess_measurements_with_index(
                                     m.surface.truncate(mat.start());
                                     m.span.1 = m.span.0 + cut_chars;
                                     dims.truncate(start);
+                                    sync_truncated_unit_span(&mut m, char_idx);
                                     dimension_change = true;
                                     pruned = true;
                                     break 'cw;
@@ -480,6 +561,7 @@ fn postprocess_measurements_with_index(
                     .is_some_and(|d| d.surface.as_deref() == Some("\""))
                 {
                     dims.pop();
+                    sync_truncated_unit_span(&mut m, char_idx);
                     dimension_change = true;
                 }
             }
@@ -493,6 +575,7 @@ fn postprocess_measurements_with_index(
                     let new_len = m.surface.len() - 5;
                     m.surface.truncate(new_len);
                     m.span.1 -= 5;
+                    sync_truncated_unit_span(&mut m, char_idx);
                     dimension_change = true;
                 }
             }
@@ -503,7 +586,7 @@ fn postprocess_measurements_with_index(
             let orig_dims = m.original_dimensions.clone().unwrap_or_default();
             if orig_dims.is_empty() {
                 set_dimensionless(&mut m, registry);
-                m.unit_span = None;
+                clear_unit_metadata(&mut m, false);
             } else {
                 let rec = reconcile_unit_from_dimensions(&orig_dims, registry)?;
                 m.unit_candidates = rec.units;
@@ -679,6 +762,101 @@ fn is_coordinated(
         || trimmed.eq_ignore_ascii_case("but")
 }
 
+fn collect_numeric_parts(
+    q: &MeasurementCandidate,
+    char_idx: &CharIndex<'_>,
+    spans: &mut Vec<(usize, usize)>,
+    surfaces: &mut Vec<String>,
+) {
+    if let Some(meta) = &q.source_metadata {
+        if !meta.numeric_spans.is_empty() {
+            spans.extend_from_slice(&meta.numeric_spans);
+            surfaces.extend(meta.numeric_surfaces.iter().cloned());
+            return;
+        }
+    }
+    spans.push(q.numeric_span);
+    surfaces.push(
+        char_idx
+            .slice(q.numeric_span)
+            .map(str::to_string)
+            .unwrap_or_default(),
+    );
+}
+
+fn collect_unit_parts(
+    q: &MeasurementCandidate,
+    char_idx: &CharIndex<'_>,
+    spans: &mut Vec<(usize, usize)>,
+    surfaces: &mut Vec<String>,
+) {
+    if let Some(meta) = &q.source_metadata {
+        if !meta.unit_spans.is_empty() {
+            spans.extend_from_slice(&meta.unit_spans);
+            surfaces.extend(meta.raw_units.iter().cloned());
+            return;
+        }
+    }
+    if let Some(us) = q.unit_span {
+        spans.push(us);
+        surfaces.push(char_idx.slice(us).map(str::to_string).unwrap_or_default());
+    }
+}
+
+fn merge_range_metadata(
+    q1: &MeasurementCandidate,
+    q2: &MeasurementCandidate,
+    char_idx: &CharIndex<'_>,
+) -> SourceMetadata {
+    let mut numeric_spans = Vec::with_capacity(2);
+    let mut numeric_surfaces = Vec::with_capacity(2);
+    collect_numeric_parts(q1, char_idx, &mut numeric_spans, &mut numeric_surfaces);
+    collect_numeric_parts(q2, char_idx, &mut numeric_spans, &mut numeric_surfaces);
+
+    let (unit_spans, raw_units) = if q1.unit_span.is_some()
+        || q1
+            .source_metadata
+            .as_ref()
+            .is_some_and(|m| !m.unit_spans.is_empty())
+    {
+        let mut spans = Vec::with_capacity(2);
+        let mut units = Vec::with_capacity(2);
+        collect_unit_parts(q1, char_idx, &mut spans, &mut units);
+        collect_unit_parts(q2, char_idx, &mut spans, &mut units);
+        (spans, units)
+    } else {
+        (Vec::new(), Vec::new())
+    };
+
+    let unit_span = q2
+        .source_metadata
+        .as_ref()
+        .and_then(|m| m.unit_span)
+        .or(q2.unit_span);
+    let raw_unit = q2
+        .source_metadata
+        .as_ref()
+        .and_then(|m| m.raw_unit.clone())
+        .or_else(|| unit_span.and_then(|us| char_idx.slice(us).ok().map(str::to_string)));
+    let unit_synthetic = q2
+        .source_metadata
+        .as_ref()
+        .is_some_and(|m| m.unit_synthetic);
+
+    SourceMetadata {
+        raw_unit,
+        numeric_surface: None,
+        numeric_span: None,
+        unit_span,
+        numeric_spans,
+        numeric_surfaces,
+        unit_spans,
+        raw_units,
+        unit_inherited: false,
+        unit_synthetic,
+    }
+}
+
 /// Reconciles consecutive ranged (`between X and Y`, `X to Y`) and coordinated
 /// (`X and/or/but Y`) measurements (`handle_consecutive_quantities` equivalent).
 pub fn reconcile_consecutive_quantities(
@@ -707,7 +885,12 @@ fn reconcile_consecutive_quantities_with_index(
             let q1 = &quantities[i];
             let q2 = &quantities[i + 1];
 
-            if let Some((range_span, eff_v2)) = is_ranged(q1, q2, _orig_text, char_idx) {
+            let min_start = results
+                .last()
+                .map_or(0, |prev: &MeasurementCandidate| prev.span.1);
+            if let Some((range_span, eff_v2)) =
+                is_ranged(q1, q2, _orig_text, char_idx).filter(|(span, _)| span.0 >= min_start)
+            {
                 let same_unit = q1.unit_candidates.first().map(|u| u.name.as_str())
                     == q2.unit_candidates.first().map(|u| u.name.as_str());
                 if (same_unit || is_dimensionless(q1))
@@ -761,6 +944,10 @@ fn reconcile_consecutive_quantities_with_index(
                             merged.span = range_span;
                             merged.unit_span = q2.unit_span;
                             merged.surface = surface.to_string();
+                            if q1.source_metadata.is_some() || q2.source_metadata.is_some() {
+                                merged.source_metadata =
+                                    Some(merge_range_metadata(q1, q2, char_idx));
+                            }
                             results.push(merged);
                             i += 2;
                             continue;
@@ -773,6 +960,17 @@ fn reconcile_consecutive_quantities_with_index(
                 updated.entity_candidates = q2.entity_candidates.clone();
                 updated.dimensions = q2.dimensions.clone();
                 updated.original_dimensions = q2.original_dimensions.clone();
+                updated.unit_span = q2.unit_span;
+                if let Some(meta) = updated.source_metadata.as_mut() {
+                    if let Some(q2_meta) = &q2.source_metadata {
+                        meta.unit_span = q2_meta.unit_span;
+                        meta.raw_unit = q2_meta.raw_unit.clone();
+                        meta.unit_spans = q2_meta.unit_spans.clone();
+                        meta.raw_units = q2_meta.raw_units.clone();
+                        meta.unit_synthetic = q2_meta.unit_synthetic;
+                    }
+                    meta.unit_inherited = true;
+                }
                 results.push(updated);
                 i += 1;
                 continue;
@@ -795,7 +993,18 @@ pub fn parse_candidates(
     scanner: &UnitScanner,
     common_words: Option<&CommonWords>,
 ) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
-    let raw = extract_measurements_with_scanner(text, registry, scanner)?;
+    parse_candidates_with_options(text, registry, scanner, common_words, false)
+}
+
+pub(crate) fn parse_candidates_with_options(
+    text: &str,
+    registry: &Registry,
+    scanner: &UnitScanner,
+    common_words: Option<&CommonWords>,
+    collect_metadata: bool,
+) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
+    let raw =
+        extract_measurements_with_scanner_and_metadata(text, registry, scanner, collect_metadata)?;
     if raw.is_empty() {
         return Ok(Vec::new());
     }

@@ -8,13 +8,14 @@ use indexmap::IndexMap;
 use crate::dimension::{Dimension, key_from_dimensions};
 use crate::entity::Entity;
 use crate::error::QuantulumError;
-use crate::normalize::clean_text;
+use crate::normalize::{OffsetMap, clean_text};
 use crate::numbers::{
     extract_numeric_candidates_with_offsets, extract_spellout_values, substitute_values,
 };
+use crate::quantity::SourceMetadata;
 use crate::registry::Registry;
 use crate::unit::Unit;
-use crate::unit_scanner::UnitScanner;
+use crate::unit_scanner::{ScannedUnitExpr, UnitScanner};
 
 /// Boundary trait for contextual disambiguation (Stage 5).
 pub trait Disambiguator: Send + Sync {
@@ -82,6 +83,82 @@ pub struct MeasurementCandidate {
     pub dimensions: Vec<Dimension>,
     /// Untampered compound dimensions from the scanned expression, if any.
     pub original_dimensions: Option<Vec<Dimension>>,
+    /// Granular numeric and unit source metadata in original input coordinates.
+    pub source_metadata: Option<SourceMetadata>,
+}
+
+fn compute_unit_span_only(
+    offset_map: &OffsetMap,
+    scanned: &ScannedUnitExpr,
+) -> Result<Option<(usize, usize)>, QuantulumError> {
+    match (&scanned.prefix, scanned.parts.is_empty()) {
+        (Some(p), true) => Ok(Some(
+            offset_map.norm_byte_span_to_orig_char_span(p.byte_span)?,
+        )),
+        (None, false) => {
+            let u_start = scanned.parts.first().unwrap().byte_span.0;
+            let u_end = scanned
+                .end_byte
+                .max(scanned.parts.last().unwrap().byte_span.1);
+            Ok(Some(
+                offset_map.norm_byte_span_to_orig_char_span((u_start, u_end))?,
+            ))
+        }
+        (Some(_), false) | (None, true) => Ok(None),
+    }
+}
+
+fn build_unit_source_metadata(
+    text: &str,
+    offset_map: &OffsetMap,
+    hit_span: (usize, usize),
+    num_surface: String,
+    scanned: &ScannedUnitExpr,
+) -> Result<(Option<(usize, usize)>, SourceMetadata), QuantulumError> {
+    let (unit_span, raw_unit, unit_spans, raw_units) =
+        match (&scanned.prefix, scanned.parts.is_empty()) {
+            (Some(p), true) => {
+                let span = offset_map.norm_byte_span_to_orig_char_span(p.byte_span)?;
+                let surf = offset_map.slice_orig(text, span)?.to_string();
+                (Some(span), Some(surf), Vec::new(), Vec::new())
+            }
+            (None, false) => {
+                let u_start = scanned.parts.first().unwrap().byte_span.0;
+                let u_end = scanned
+                    .end_byte
+                    .max(scanned.parts.last().unwrap().byte_span.1);
+                let span = offset_map.norm_byte_span_to_orig_char_span((u_start, u_end))?;
+                let surf = offset_map.slice_orig(text, span)?.to_string();
+                (Some(span), Some(surf), Vec::new(), Vec::new())
+            }
+            (Some(p), false) => {
+                let p_span = offset_map.norm_byte_span_to_orig_char_span(p.byte_span)?;
+                let p_surf = offset_map.slice_orig(text, p_span)?.to_string();
+                let s_start = scanned.parts.first().unwrap().byte_span.0;
+                let s_end = scanned
+                    .end_byte
+                    .max(scanned.parts.last().unwrap().byte_span.1);
+                let s_span = offset_map.norm_byte_span_to_orig_char_span((s_start, s_end))?;
+                let s_surf = offset_map.slice_orig(text, s_span)?.to_string();
+                // Prefix and suffix sit on opposite sides of the number -> non-contiguous.
+                (None, None, vec![p_span, s_span], vec![p_surf, s_surf])
+            }
+            (None, true) => (None, None, Vec::new(), Vec::new()),
+        };
+
+    let meta = SourceMetadata {
+        raw_unit,
+        numeric_surface: Some(num_surface),
+        numeric_span: Some(hit_span),
+        unit_span,
+        numeric_spans: Vec::new(),
+        numeric_surfaces: Vec::new(),
+        unit_spans,
+        raw_units,
+        unit_inherited: false,
+        unit_synthetic: false,
+    };
+    Ok((unit_span, meta))
 }
 
 /// Builds a human-readable English unit name from dimensions (`name_from_dimensions`).
@@ -299,6 +376,17 @@ pub fn extract_measurements_with_scanner(
     registry: &Registry,
     scanner: &UnitScanner,
 ) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
+    extract_measurements_with_scanner_and_metadata(text, registry, scanner, false)
+}
+
+/// Extracts [`MeasurementCandidate`]s using a prebuilt [`UnitScanner`], optionally populating
+/// granular [`SourceMetadata`].
+pub(crate) fn extract_measurements_with_scanner_and_metadata(
+    text: &str,
+    registry: &Registry,
+    scanner: &UnitScanner,
+    collect_metadata: bool,
+) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
     let (cleaned, clean_map) = clean_text(text);
     let spellouts = extract_spellout_values(&cleaned);
     let (sub_text, offset_map) = substitute_values(&cleaned, &clean_map, &spellouts);
@@ -343,17 +431,35 @@ pub fn extract_measurements_with_scanner(
                 });
             let ent = Arc::new(dimless.entity.clone());
             let dims = dimless.dimensions.clone();
+            let num_surface = hit.candidate.surface;
+            let meta = if collect_metadata {
+                Some(SourceMetadata {
+                    raw_unit: None,
+                    numeric_surface: Some(num_surface.clone()),
+                    numeric_span: Some(hit.candidate.span),
+                    unit_span: None,
+                    numeric_spans: Vec::new(),
+                    numeric_surfaces: Vec::new(),
+                    unit_spans: Vec::new(),
+                    raw_units: Vec::new(),
+                    unit_inherited: false,
+                    unit_synthetic: false,
+                })
+            } else {
+                None
+            };
             results.push(MeasurementCandidate {
                 value: hit.candidate.value,
                 uncertainty: hit.candidate.uncertainty,
                 numeric_span: hit.candidate.span,
                 unit_span: None,
                 span: hit.candidate.span,
-                surface: hit.candidate.surface,
+                surface: num_surface,
                 unit_candidates: vec![dimless],
                 entity_candidates: vec![ent],
                 dimensions: dims,
                 original_dimensions: None,
+                source_metadata: meta,
             });
             consumed_until_char = hit.candidate.span.1;
             continue;
@@ -386,6 +492,19 @@ pub fn extract_measurements_with_scanner(
             all_parts.push(p);
         }
 
+        let (unit_span_opt, source_meta) = if collect_metadata {
+            let (us, sm) = build_unit_source_metadata(
+                text,
+                &offset_map,
+                hit.candidate.span,
+                hit.candidate.surface,
+                &scanned,
+            )?;
+            (us, Some(sm))
+        } else {
+            (compute_unit_span_only(&offset_map, &scanned)?, None)
+        };
+
         // If every part is unambiguous (len == 1), reconcile directly.
         // If any part is ambiguous (len > 1), preserve all candidate Units!
         let has_ambiguous_part = all_parts.iter().any(|p| p.candidates.len() > 1);
@@ -398,18 +517,18 @@ pub fn extract_measurements_with_scanner(
                 part.unit_surface.clone(),
             )];
             let rec = reconcile_unit_from_dimensions(&orig_dims, registry)?;
-            let unit_span = offset_map.norm_byte_span_to_orig_char_span(part.byte_span)?;
             results.push(MeasurementCandidate {
                 value: hit.candidate.value,
                 uncertainty: hit.candidate.uncertainty,
                 numeric_span: hit.candidate.span,
-                unit_span: Some(unit_span),
+                unit_span: unit_span_opt,
                 span: full_orig_span,
                 surface,
                 unit_candidates: rec.units,
                 entity_candidates: rec.entities,
                 dimensions: rec.dimensions,
                 original_dimensions: Some(orig_dims),
+                source_metadata: source_meta.clone(),
             });
         } else if !has_ambiguous_part {
             let orig_dims: Vec<Dimension> = all_parts
@@ -423,25 +542,22 @@ pub fn extract_measurements_with_scanner(
                 })
                 .collect();
             let rec = reconcile_unit_from_dimensions(&orig_dims, registry)?;
-            let u_start = all_parts.first().unwrap().byte_span.0;
-            let u_end = all_parts.last().unwrap().byte_span.1;
-            let unit_span = offset_map.norm_byte_span_to_orig_char_span((u_start, u_end))?;
             results.push(MeasurementCandidate {
                 value: hit.candidate.value,
                 uncertainty: hit.candidate.uncertainty,
                 numeric_span: hit.candidate.span,
-                unit_span: Some(unit_span),
+                unit_span: unit_span_opt,
                 span: full_orig_span,
                 surface,
                 unit_candidates: rec.units,
                 entity_candidates: rec.entities,
                 dimensions: rec.dimensions,
                 original_dimensions: Some(orig_dims),
+                source_metadata: source_meta.clone(),
             });
         } else if all_parts.len() == 1 {
             // Single ambiguous unit token: preserve all candidate Units & Entities
             let part = all_parts[0];
-            let unit_span = offset_map.norm_byte_span_to_orig_char_span(part.byte_span)?;
             let entities: Vec<Arc<Entity>> = part
                 .candidates
                 .iter()
@@ -456,21 +572,18 @@ pub fn extract_measurements_with_scanner(
                 value: hit.candidate.value,
                 uncertainty: hit.candidate.uncertainty,
                 numeric_span: hit.candidate.span,
-                unit_span: Some(unit_span),
+                unit_span: unit_span_opt,
                 span: full_orig_span,
                 surface,
                 unit_candidates: part.candidates.clone(),
                 entity_candidates: entities,
                 dimensions: orig_dims.clone(),
                 original_dimensions: Some(orig_dims),
+                source_metadata: source_meta.clone(),
             });
         } else {
             // Compound expression with >= 1 ambiguous part: preserve cartesian/candidate units
             // using the first-order deterministic combinations (capped for safety)
-            let u_start = all_parts.first().unwrap().byte_span.0;
-            let u_end = all_parts.last().unwrap().byte_span.1;
-            let unit_span = offset_map.norm_byte_span_to_orig_char_span((u_start, u_end))?;
-
             let mut combos: Vec<Vec<Dimension>> = vec![Vec::new()];
             for p in &all_parts {
                 let mut next = Vec::new();
@@ -505,13 +618,14 @@ pub fn extract_measurements_with_scanner(
                 value: hit.candidate.value,
                 uncertainty: hit.candidate.uncertainty,
                 numeric_span: hit.candidate.span,
-                unit_span: Some(unit_span),
+                unit_span: unit_span_opt,
                 span: full_orig_span,
                 surface,
                 unit_candidates: all_units,
                 entity_candidates: all_entities,
                 dimensions: canonical,
                 original_dimensions: Some(first_orig),
+                source_metadata: source_meta.clone(),
             });
         }
 
