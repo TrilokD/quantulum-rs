@@ -50,7 +50,7 @@ Proceeding with `quantulum-rs` is **technically feasible and strategically clear
 
 ### Stage 5–10 Status Summary
 - **Stages 1–9**: Complete (`quantulum-rs` core, `crates/quantulum-potion` ONNX backend, `python/` PyO3 `abi3-py310` bindings, fuzzing, mutation testing, and benchmarks).
-- **Stage 10–17.1 (Audit, CI/CD, Parser Correctness, Source Metadata, Strict Delimiters, Unit Preferences & `v0.2.0` Release)**: Complete and published (`v0.2.0` released and consumer-verified across `quantulum-rs` and `quantulum-potion` on crates.io, and `quantulum-rs` on PyPI; Stage 11 closed GH #8, #6, #126, and #135; Stage 12/12.1 implemented GH #231; Stage 13 implemented GH #175; Stage 14 implemented GH #151 via opt-in `UnitPreferences`; Stage 15–16 validated and prepared `v0.2.0` in [RELEASE_VALIDATION_V0.2.0.md](RELEASE_VALIDATION_V0.2.0.md)).
+- **Stage 10–18 (Audit, CI/CD, Parser Correctness, Source Metadata, Strict Delimiters, Unit Preferences, `v0.2.0` Release & Stage 18 Informal-Text Hardening)**: `v0.2.0` is published and consumer-verified across `quantulum-rs` and `quantulum-potion` on crates.io, and `quantulum-rs` on PyPI. Stage 18 (`Unreleased`) hardened `src/postprocess.rs` for uppercase/dotted AM/PM clock times, 2-digit decades, idiomatic `"a time"`, prose `"at"`, and dotted initialisms (`21 U.S.C.`).
 
 ---
 

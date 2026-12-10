@@ -4,6 +4,13 @@ All notable changes to `quantulum-rs` will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Stage 18 — Informal Text & False-Positive Hardening)
+- Extended `is_clock_time_expression` in `src/postprocess.rs` to filter uppercase `AM`/`PM`, dotted `a.m.`/`p.m.`/`A.M.`/`P.M.`, and colon-prefixed `10:30 AM` clock-time expressions (`"10 AM"`, `"6 p.m."`, `"11 A.M."`, `"Meet me at 10 AM."`, `"10:30 AM"`) while preserving legitimate `"150 am"` (`attometre`) and `"6 p."` (`penny`).
+- Extended decade filtering (`is_two_digit_decade`) in `src/postprocess.rs` for 2-digit decades/ages preceded by apostrophes or context cues (`"In the 60s it was popular."` -> `60.0 dimensionless`), while preserving standalone `"60s"` (`60.0 second`).
+- Generalized `"a time"` (`count`) idiomatic suppression (`"There was a time when it took 5 minutes."` -> `5.0 minute`) while preserving `"3 counts"` and `"one time"`.
+- Generalized trailing lowercase `" at"` (`ampere-turn`) prose pruning (`"nine at halftime"` -> `9.0 dimensionless`) while preserving `"5 at."`, `"5 at"` at EOF, and `"5 At magnetomotive force"`.
+- Added dotted initialism pruning in `src/postprocess.rs` (`"21 U.S.C."`, `"500 B.C."`, `"1066 A.D."` -> `dimensionless`) while preserving `"21 U"` (`atomic mass unit`) and `"26 y.o."`.
+
 ## [0.2.0] - 2026-12-10
 
 All three distributions (`quantulum-rs` core, `quantulum-potion` neural backend, and `quantulum-rs` PyPI Python bindings) are synchronized at `0.2.0`.

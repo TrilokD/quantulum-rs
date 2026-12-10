@@ -115,4 +115,6 @@ Reviewed: 41 open issues, 2 open PRs (`#257`, `#213`), 25+ recent closed issues,
   - **Rust solution (Stage 6.1)**: Perform one-step derived-entity dimension expansion and cancellation in `get_entity_candidates_from_dimensions`, resolving `Wh`/`MWh`/`watt hours` to `"energy"` while leaving `5 Wh/m²` distinct from both `"energy"` and `"irradiance"`.
 - **Audit-07 (Stage 7.2 — `10..12 am/pm` time filter)**:
   - **Affected**: `quantulum3 0.11.0` (`TIME_NUM_RE` uses `^\d(\.\d\d)?$`, so `"11 pm"` -> `11.0 picometre`).
-  - **Rust solution (Stage 7.2)**: Updated `TIME_NUM_RE` to `^(?:\d|1[0-2])(\.\d\d)?$` so `10..12 am/pm` clock times are filtered while `>12 pm` (`25 pm`) remains `picometre`.
+  - **Rust solution (Stage 7.2 & Stage 18)**: Updated `TIME_NUM_RE` to `^(?:\d|1[0-2])(\.\d\d)?$` and generalized `is_clock_time_expression` in `src/postprocess.rs` to handle uppercase `AM`/`PM`, dotted `a.m.`/`p.m.`, and colon-prefixed `10:30 AM` while preserving `>12 pm` (`25 pm`) and `"150 am"` (`attometre`).
+- **Stage 18 Informal Text & False-Positive Hardening (GH #135 / PR #271)**:
+  - Fixed `"In the 60s it was popular."` (`is_two_digit_decade` -> `60.0 dimensionless`, preserving `"60s"` -> `60.0 second`), `"There was a time when it took 5 minutes."` (suppressing idiomatic `"a time"` `count` while preserving `"one time"` / `"3 counts"`), `"nine at halftime"` (pruning lowercase `" at"` in prose while preserving `"5 at"` / `"5 at."`), and `"21 U.S.C."` (pruning dotted `[A-Z]` initialisms while preserving `"21 U"` `atomic mass unit`).

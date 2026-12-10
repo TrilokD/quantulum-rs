@@ -200,13 +200,13 @@
 
 ### Issue #135 — Some quirks when parsing a general text...
 - **URL**: https://github.com/nielstron/quantulum3/issues/135
-- **Primary Status**: `Partially fixed` *(Stage 11 B4 fixed `"Once upon a time"` -> `[]`, `"forty five minutes"` -> `45.0 minute`, `"2.15pm"` -> `[]`, `"11.30 pm"` -> `[]`; remaining gaps verified in `v0.2.0`)*
-- **Reproduction Inputs & `v0.2.0` Outputs**:
-  - `"Once upon a time, there was a thing."` -> `[]` (fixed)
-  - `"There was a time when it took 5 minutes."` -> `[(1.0, 'count', 'dimensionless', 'a time'), (5.0, 'minute', 'time', '5 minutes')]` (idiomatic `"a time"` still emitted outside `"once upon a time"`)
-  - `"10 AM"` -> `[(10.0, 'attometre', '10 AM')]`; `"6 p.m."` -> `[(6.0, 'penny', '6 p')]` (uppercase `AM`/`PM` and dotted `a.m.`/`p.m.` not filtered as clock time)
-  - `"In the 60s it was popular."` -> `[(60.0, 'second', 'time', '60s')]` (2-digit decade after `"the"` not filtered; 4-digit `1960s` is filtered)
-- **Root Cause**: `src/postprocess.rs` restricts `once upon a time` suppression to that exact phrase, checks lowercase `"am"`/`"pm"` without `"AM"`/`"PM"`/`"a.m."`/`"p.m."`, and restricts decade filtering to `1000..=2999`.
+- **Primary Status**: `FIXED_IN_RUST` *(Stage 11 B4 fixed `"Once upon a time"`, `"forty five minutes"`, `"2.15pm"`, `"11.30 pm"`; Stage 18 fixed `"There was a time..."`, `"10 AM"`, `"6 p.m."`, `"11 A.M."`, `"In the 60s..."`, `"nine at halftime"`, and `"21 U.S.C."`)*
+- **Reproduction Inputs & Stage 18 Outputs**:
+  - `"Once upon a time, there was a thing."` -> `[]`; `"There was a time when it took 5 minutes."` -> `[5.0 minute]`
+  - `"10 AM"`, `"6 p.m."`, `"11 A.M."`, `"Meet me at 10 AM."`, `"10:30 AM"` -> `[]` (preserves `"150 am"` `attometre`, `"6 p."` `penny`)
+  - `"In the 60s it was popular."` -> `[60.0 dimensionless '60']` (preserves `"60s"` `second`)
+  - `"nine at halftime"` -> `[9.0 dimensionless 'nine']` (preserves `"5 at"` `ampere-turn`)
+  - `"21 U.S.C."` -> `[21.0 dimensionless '21']` (preserves `"21 U"` `atomic mass unit`)
 
 ### Issue #134 — Compound statements of the same entity but different magnitudes are parsed separately
 - **URL**: https://github.com/nielstron/quantulum3/issues/134

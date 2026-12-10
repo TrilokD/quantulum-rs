@@ -141,8 +141,23 @@ fn suffix_multiplier(s: &str) -> Option<f64> {
 
 static DECADE_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[1-2]\d\d0s$").expect("DECADE_RE valid"));
+static TWO_DIGIT_DECADE_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[1-9]0s$").expect("TWO_DIGIT_DECADE_RE valid"));
+static TWO_DIGIT_DECADE_CTX_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)(?:['’‘]|\b(?:the|early|mid|late|high|low|upper|lower|my|his|her|their|our|your|its)[\s-])$",
+    )
+    .expect("TWO_DIGIT_DECADE_CTX_RE valid")
+});
 static TIME_NUM_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^(?:\d|1[0-2])(\.\d\d)?$").expect("TIME_NUM_RE valid"));
+static DOTTED_AM_PM_TAIL_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^\.\s?m(?:\.|$|[^a-z0-9_])").expect("DOTTED_AM_PM_TAIL_RE valid")
+});
+static COLON_AM_PM_TAIL_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^:[0-5]\d\s*(?:[ap]m(?:$|[^a-z0-9_])|[ap]\.\s?m(?:\.|$|[^a-z0-9_]))")
+        .expect("COLON_AM_PM_TAIL_RE valid")
+});
 static ORDINAL_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"1st|2nd|3rd|[04-9]th").expect("ORDINAL_RE valid"));
 static CODE_RE: LazyLock<Regex> =
@@ -155,6 +170,137 @@ static BETWEEN_TAIL_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\bbetween\s+(?:(?:[^\W\d_]+|approx\.|ca\.)\s+){0,2}$")
         .expect("BETWEEN_TAIL_RE valid")
 });
+
+fn has_context_word(char_idx: &CharIndex<'_>, span: (usize, usize), words: &[&str]) -> bool {
+    let before_start = span.0.saturating_sub(64);
+    let after_end = (span.1 + 64).min(char_idx.char_len());
+    let contains_any = |s: &str| {
+        s.split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .any(|w| words.iter().any(|target| w.eq_ignore_ascii_case(target)))
+    };
+    char_idx
+        .slice((before_start, span.0))
+        .is_ok_and(contains_any)
+        || char_idx.slice((span.1, after_end)).is_ok_and(contains_any)
+}
+
+fn is_clock_time_expression(m: &MeasurementCandidate, char_idx: &CharIndex<'_>) -> bool {
+    if is_dimensionless(m)
+        && m.surface.len() <= 2
+        && TIME_NUM_RE.is_match(m.surface.trim())
+        && m.span.1 < char_idx.char_len()
+        && char_idx
+            .slice((m.span.1, (m.span.1 + 16).min(char_idx.char_len())))
+            .is_ok_and(|tail| COLON_AM_PM_TAIL_RE.is_match(tail))
+    {
+        return true;
+    }
+
+    if m.dimensions.len() != 1 {
+        return false;
+    }
+    let Some(first_surf) = m
+        .original_dimensions
+        .as_ref()
+        .and_then(|d| d.first())
+        .and_then(|d| d.surface.as_deref())
+    else {
+        return false;
+    };
+
+    let is_am_pm_unit = m.entity_candidates.iter().all(|e| e.name == "length")
+        && (first_surf.eq_ignore_ascii_case("am") || first_surf.eq_ignore_ascii_case("pm"));
+    let is_dotted_am_pm = matches!(first_surf, "a" | "A" | "p" | "P")
+        && m.span.1 < char_idx.char_len()
+        && char_idx
+            .slice((m.span.1, (m.span.1 + 5).min(char_idx.char_len())))
+            .is_ok_and(|tail| DOTTED_AM_PM_TAIL_RE.is_match(tail));
+
+    if !is_am_pm_unit && !is_dotted_am_pm {
+        return false;
+    }
+
+    let num_matches = char_idx
+        .slice(m.numeric_span)
+        .is_ok_and(|num_surf| TIME_NUM_RE.is_match(num_surf.trim()));
+    let preceded_by_colon = m.span.0 > 0
+        && char_idx
+            .slice((m.span.0 - 1, m.span.0))
+            .is_ok_and(|prev| prev == ":");
+    if !(num_matches || preceded_by_colon) {
+        return false;
+    }
+
+    if is_am_pm_unit
+        && !preceded_by_colon
+        && has_context_word(
+            char_idx,
+            m.span,
+            &[
+                "wavelength",
+                "attometre",
+                "attometres",
+                "attometer",
+                "attometers",
+                "picometre",
+                "picometres",
+                "picometer",
+                "picometers",
+                "femtometre",
+                "femtometres",
+                "nanometre",
+                "nanometres",
+                "radius",
+                "diameter",
+                "spacing",
+                "thickness",
+                "distance",
+                "length",
+            ],
+        )
+    {
+        return false;
+    }
+
+    true
+}
+
+fn is_two_digit_decade(m: &MeasurementCandidate, char_idx: &CharIndex<'_>) -> bool {
+    if m.surface.len() != 3 || !m.surface.ends_with("0s") || m.span.0 == 0 {
+        return false;
+    }
+    if !TWO_DIGIT_DECADE_RE.is_match(&m.surface) {
+        return false;
+    }
+    let start = m.span.0.saturating_sub(16);
+    if !char_idx
+        .slice((start, m.span.0))
+        .is_ok_and(|prefix| TWO_DIGIT_DECADE_CTX_RE.is_match(prefix))
+    {
+        return false;
+    }
+    if m.span.1 < char_idx.char_len() {
+        let tail_end = (m.span.1 + 24).min(char_idx.char_len());
+        if let Ok(tail) = char_idx.slice((m.span.1, tail_end)) {
+            if let Some(next_word) = tail
+                .split(|c: char| !c.is_alphanumeric())
+                .find(|w| !w.is_empty())
+            {
+                if [
+                    "interval", "timeout", "delay", "wait", "cooldown", "window", "duration",
+                    "timer", "period", "limit", "pause", "sleep", "backoff", "ttl", "mark",
+                ]
+                .iter()
+                .any(|d| next_word.eq_ignore_ascii_case(d))
+                {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}
 
 fn clear_unit_metadata(m: &mut MeasurementCandidate, synthetic: bool) {
     m.unit_span = None;
@@ -429,8 +575,8 @@ fn postprocess_measurements_with_index(
                     }
                 }
             }
-        } else if DECADE_RE.is_match(&m.surface) {
-            // 3. Decade filter ("1990s" -> "1990" dimensionless)
+        } else if DECADE_RE.is_match(&m.surface) || is_two_digit_decade(&m, char_idx) {
+            // 3. Decade filter ("1990s" -> "1990", "the 60s" -> "60" dimensionless)
             m.original_dimensions = Some(Vec::new());
             dimension_change = true;
             m.surface.pop();
@@ -438,20 +584,9 @@ fn postprocess_measurements_with_index(
             clear_unit_metadata(&mut m, false);
         }
 
-        // 4. Time expressions "1am", "5.12 pm" misclassified as length (attometre/picometre)
-        if m.dimensions.len() == 1
-            && m.entity_candidates.iter().all(|e| e.name == "length")
-            && m.original_dimensions
-                .as_ref()
-                .and_then(|d| d.first())
-                .and_then(|d| d.surface.as_deref())
-                .is_some_and(|s| s == "am" || s == "pm")
-        {
-            if let Ok(num_surf) = char_idx.slice(m.numeric_span) {
-                if TIME_NUM_RE.is_match(num_surf.trim()) {
-                    continue;
-                }
-            }
+        // 4. Time expressions "1am", "10 AM", "5.12 pm", "6 p.m.", "11 A.M."
+        if is_clock_time_expression(&m, char_idx) {
+            continue;
         }
 
         // 6. Common-word pruning ("in", "my", "time", and optional CommonWords)
@@ -487,6 +622,34 @@ fn postprocess_measurements_with_index(
                 || followed_by_range_sep;
 
             if let Some(dims) = m.original_dimensions.as_mut() {
+                // Dotted initialism guard: single uppercase letter [A-Z] followed by .[A-Z].
+                // e.g. "21 U.S.C.", "500 B.C.", "1066 A.D." (preserves "26 y.o." and "21 U").
+                let is_dotted_initialism = dims
+                    .last()
+                    .and_then(|d| d.surface.as_deref())
+                    .filter(|s| s.len() == 1 && s.as_bytes()[0].is_ascii_uppercase())
+                    .and_then(|letter| {
+                        let tail_ok = m.span.1 + 3 <= char_idx.char_len()
+                            && char_idx.slice((m.span.1, m.span.1 + 3)).is_ok_and(|t| {
+                                let b = t.as_bytes();
+                                b.len() == 3
+                                    && b[0] == b'.'
+                                    && b[1].is_ascii_uppercase()
+                                    && b[2] == b'.'
+                            });
+                        if !tail_ok || !m.surface.ends_with(letter) {
+                            return None;
+                        }
+                        let prefix = &m.surface[..m.surface.len() - 1];
+                        if prefix.ends_with(|c: char| c.is_whitespace() || c == '-') {
+                            Some(2usize)
+                        } else if prefix.ends_with(|c: char| c.is_ascii_digit()) {
+                            Some(1usize)
+                        } else {
+                            None
+                        }
+                    });
+
                 let is_trailing_in_or_my = !dims.is_empty()
                     && !m.surface.contains('/')
                     && !followed_by_punct_or_eof
@@ -494,13 +657,39 @@ fn postprocess_measurements_with_index(
                         && m.surface.ends_with(" in"))
                         || (dims.last().is_some_and(|d| d.base == "megayear")
                             && m.surface.ends_with(" my")));
-                // A1: trailing lowercase " at" (ampere-turn) after an already-matched unit
-                // (e.g. "450 km/h at altitude..."), without suppressing "5 at." or "5 At"
-                let is_trailing_at = dims.len() > 1
+                // A1 / Stage 18: trailing lowercase " at" (ampere-turn) in prose
+                // (e.g. "450 km/h at altitude...", "nine at halftime"), while preserving
+                // "5 at.", "5 at" at EOF, and capitalized "5 At magnetomotive force".
+                let is_trailing_at = !dims.is_empty()
                     && !followed_by_punct_or_eof
                     && dims.last().is_some_and(|d| d.base == "ampere-turn")
-                    && m.surface.ends_with(" at");
-                if is_trailing_in_or_my || is_trailing_at {
+                    && m.surface.ends_with(" at")
+                    && !(dims.len() == 1
+                        && has_context_word(
+                            char_idx,
+                            m.span,
+                            &[
+                                "coil",
+                                "winding",
+                                "windings",
+                                "magnetomotive",
+                                "mmf",
+                                "solenoid",
+                                "inductor",
+                                "flux",
+                                "magnetic",
+                                "ampere",
+                            ],
+                        ));
+                if let Some(cut_bytes) = is_dotted_initialism {
+                    dims.pop();
+                    let new_len = m.surface.len() - cut_bytes;
+                    m.surface.truncate(new_len);
+                    m.span.1 -= cut_bytes;
+                    sync_truncated_unit_span(&mut m, char_idx);
+                    dimension_change = true;
+                    pruned = true;
+                } else if is_trailing_in_or_my || is_trailing_at {
                     dims.pop();
                     let new_len = m.surface.len() - 3;
                     m.surface.truncate(new_len);
@@ -595,20 +784,9 @@ fn postprocess_measurements_with_index(
             }
         }
 
-        // A2: Re-check am/pm time filter AFTER preposition pruning (e.g. "5 pm in Chennai")
-        if m.dimensions.len() == 1
-            && m.entity_candidates.iter().all(|e| e.name == "length")
-            && m.original_dimensions
-                .as_ref()
-                .and_then(|d| d.first())
-                .and_then(|d| d.surface.as_deref())
-                .is_some_and(|s| s == "am" || s == "pm")
-        {
-            if let Ok(num_surf) = char_idx.slice(m.numeric_span) {
-                if TIME_NUM_RE.is_match(num_surf.trim()) {
-                    continue;
-                }
-            }
+        // A2: Re-check clock time filter AFTER preposition pruning (e.g. "5 pm in Chennai")
+        if is_clock_time_expression(&m, char_idx) {
+            continue;
         }
 
         // 5. Accounting negative currency: "($99.99)" and "($42.5M)" -> -99.99 / -42.5e6
@@ -641,16 +819,8 @@ fn postprocess_measurements_with_index(
         if lower_surf == "a time"
             && m.unit_candidates.len() == 1
             && m.unit_candidates[0].name == "count"
-            && m.span.0 > 0
         {
-            if let Ok(before) = char_idx.slice((0, m.span.0)) {
-                let prev_word = before
-                    .split(|c: char| !c.is_alphanumeric())
-                    .rfind(|w| !w.is_empty());
-                if prev_word.is_some_and(|w| w.eq_ignore_ascii_case("upon")) {
-                    continue;
-                }
-            }
+            continue;
         }
 
         out.push(m);

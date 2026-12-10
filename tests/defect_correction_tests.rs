@@ -1,6 +1,9 @@
 //! Regression tests for intentional Stage 2 corrections of confirmed `quantulum3 0.11.0` defects.
 
-use quantulum_rs::{extract_numeric_candidates, parse};
+use quantulum_rs::{
+    QuantulumParser, RegistryBuilder, UnitPreferences, extract_numeric_candidates, parse,
+    parse_with_metadata,
+};
 
 #[test]
 fn audit_01_textual_uncertainty_plus_or_minus() {
@@ -530,4 +533,197 @@ fn fuzz_parse_overlapping_prefix_currency_regression() {
         let res = parse(input).unwrap();
         assert_span_surface_invariant(input, &res);
     }
+}
+
+#[test]
+fn stage_18_informal_text_and_false_positive_hardening() {
+    // 1. Uppercase and dotted AM/PM clock-time expressions
+    for input in ["10 AM", "6 p.m.", "11 A.M.", "Meet me at 10 AM."] {
+        assert!(
+            parse(input).unwrap().is_empty(),
+            "expected clock time suppression for {input:?}"
+        );
+    }
+    let colon_time = parse("10:30 AM").unwrap();
+    assert!(
+        colon_time.is_empty(),
+        "expected full clock time suppression for '10:30 AM', got {colon_time:?}"
+    );
+    // Mixed with valid measurement
+    let mixed_time = parse("Meet me at 10 AM with 5 kg of gear.").unwrap();
+    assert_eq!(mixed_time.len(), 1);
+    assert_eq!(mixed_time[0].unit.name, "kilogram");
+    assert_span_surface_invariant("Meet me at 10 AM with 5 kg of gear.", &mixed_time);
+    // Preserve legitimate attometre & penny
+    let am_legit = parse("The wavelength is 150 am.").unwrap();
+    assert_eq!(am_legit.len(), 1);
+    assert_eq!(am_legit[0].unit.name, "attometre");
+    let penny_legit = parse("The coin costs 6 p.").unwrap();
+    assert_eq!(penny_legit.len(), 1);
+    assert_eq!(penny_legit[0].unit.name, "penny");
+
+    // 2. Decade expressions (2-digit with context & 4-digit)
+    let dec60 = parse("In the 60s it was popular.").unwrap();
+    assert_eq!(dec60.len(), 1);
+    assert!((dec60[0].value - 60.0).abs() < 1e-12);
+    assert_eq!(dec60[0].unit.name, "dimensionless");
+    assert_eq!(dec60[0].surface.as_deref(), Some("60"));
+    assert_span_surface_invariant("In the 60s it was popular.", &dec60);
+
+    let dec1990 = parse("During the 1990s.").unwrap();
+    assert_eq!(dec1990.len(), 1);
+    assert!((dec1990[0].value - 1990.0).abs() < 1e-12);
+    assert_eq!(dec1990[0].unit.name, "dimensionless");
+    assert_eq!(dec1990[0].surface.as_deref(), Some("1990"));
+    assert_span_surface_invariant("During the 1990s.", &dec1990);
+
+    // Preserve legitimate seconds without decade context
+    let sec_legit = parse("The sprint took 60s.").unwrap();
+    assert_eq!(sec_legit.len(), 1);
+    assert_eq!(sec_legit[0].unit.name, "second");
+
+    // 3. Idiomatic count false positives ("There was a time when it took 5 minutes.")
+    let a_time = parse("There was a time when it took 5 minutes.").unwrap();
+    assert_eq!(a_time.len(), 1);
+    assert!((a_time[0].value - 5.0).abs() < 1e-12);
+    assert_eq!(a_time[0].unit.name, "minute");
+    assert_span_surface_invariant("There was a time when it took 5 minutes.", &a_time);
+    // Preserve legitimate count expressions
+    let counts = parse("3 counts and one time").unwrap();
+    assert_eq!(counts.len(), 2);
+    assert_eq!(counts[0].unit.name, "count");
+    assert_eq!(counts[1].unit.name, "count");
+
+    // 4. Prose "at" ("nine at halftime") while preserving legitimate ampere-turn
+    let nine_at = parse("nine at halftime").unwrap();
+    assert_eq!(nine_at.len(), 1);
+    assert!((nine_at[0].value - 9.0).abs() < 1e-12);
+    assert_eq!(nine_at[0].unit.name, "dimensionless");
+    assert_eq!(nine_at[0].surface.as_deref(), Some("nine"));
+    assert_span_surface_invariant("nine at halftime", &nine_at);
+
+    let at_eof = parse("5 at").unwrap();
+    assert_eq!(at_eof.len(), 1);
+    assert_eq!(at_eof[0].unit.name, "ampere-turn");
+
+    // 5. Dotted initialisms ("21 U.S.C.") while preserving atomic mass unit ("21 U")
+    let usc = parse("21 U.S.C.").unwrap();
+    assert_eq!(usc.len(), 1);
+    assert!((usc[0].value - 21.0).abs() < 1e-12);
+    assert_eq!(usc[0].unit.name, "dimensionless");
+    assert_eq!(usc[0].surface.as_deref(), Some("21"));
+    assert_span_surface_invariant("21 U.S.C.", &usc);
+
+    let amu = parse("21 U").unwrap();
+    assert_eq!(amu.len(), 1);
+    assert_eq!(amu[0].unit.name, "atomic mass unit");
+
+    // 6. Metadata, strict compound delimiters, unit preferences, and custom registry compatibility
+    let meta = parse_with_metadata("In the 60s, 21 U.S.C. cost $5.").unwrap();
+    assert_eq!(meta.len(), 3);
+    assert_eq!(meta[0].raw_unit(), None);
+    assert_eq!(meta[0].numeric_surface(), Some("60"));
+    assert_eq!(meta[1].raw_unit(), None);
+    assert_eq!(meta[1].numeric_surface(), Some("21"));
+    assert_eq!(meta[2].quantity.unit.name, "dollar");
+
+    let mut prefs = UnitPreferences::new();
+    prefs.prefer_for_surface("F", &["farad"]).unwrap();
+    let strict_pref_parser = QuantulumParser::builder()
+        .strict_compound_delimiters(true)
+        .unit_preferences(prefs)
+        .build()
+        .unwrap();
+    assert!(strict_pref_parser.parse("10 AM").unwrap().is_empty());
+    assert_eq!(
+        strict_pref_parser.parse("12.5 F").unwrap()[0].unit.name,
+        "farad"
+    );
+
+    let custom_reg = std::sync::Arc::new(
+        RegistryBuilder::new("en_US")
+            .with_custom_units_json(
+                r#"{"smoot": {"entity": "length", "surfaces": ["smoot"], "symbols": ["smt"]}}"#,
+            )
+            .build()
+            .unwrap(),
+    );
+    let custom_parser = QuantulumParser::from_registry(custom_reg);
+    let custom_res = custom_parser
+        .parse("At 10 AM the bridge was 5 smt.")
+        .unwrap();
+    assert_eq!(custom_res.len(), 1);
+    assert_eq!(custom_res[0].unit.name, "smoot");
+}
+
+#[test]
+fn stage_18_1_false_negative_hardening_and_metadata_spans() {
+    // 1. Legitimate attometre in scientific contexts with values 1..=12
+    for input in ["The wavelength is 5 am.", "10 am particle spacing"] {
+        let res = parse(input).unwrap();
+        assert_eq!(res.len(), 1, "expected attometre for {input:?}");
+        assert_eq!(res[0].unit.name, "attometre");
+        assert_span_surface_invariant(input, &res);
+    }
+
+    // 2. Lowercase ampere-turn with legitimate electrical context (mid-sentence)
+    for input in [
+        "The coil has 5 at magnetomotive force.",
+        "5 at coil winding",
+    ] {
+        let res = parse(input).unwrap();
+        assert_eq!(res.len(), 1, "expected ampere-turn for {input:?}");
+        assert_eq!(res[0].unit.name, "ampere-turn");
+        assert_span_surface_invariant(input, &res);
+    }
+
+    // 3. Legitimate count expressions preserved
+    for (input, expected_val) in [
+        ("1 count", 1.0),
+        ("3 counts", 3.0),
+        ("1 time", 1.0),
+        ("one time", 1.0),
+    ] {
+        let res = parse(input).unwrap();
+        assert_eq!(res.len(), 1, "expected count for {input:?}");
+        assert!((res[0].value - expected_val).abs() < 1e-12);
+        assert_eq!(res[0].unit.name, "count");
+    }
+
+    // 4. Complete "10:30 AM" extraction (both hour and minute suppressed)
+    assert!(parse("10:30 AM").unwrap().is_empty());
+    assert!(parse("Meet at 10:30 p.m. sharp.").unwrap().is_empty());
+
+    // 5. Decade filtering preserves legitimate durations
+    for input in ["the 60s interval", "the 60s timeout"] {
+        let res = parse(input).unwrap();
+        assert_eq!(res.len(), 1, "expected second for {input:?}");
+        assert!((res[0].value - 60.0).abs() < 1e-12);
+        assert_eq!(res[0].unit.name, "second");
+        assert_span_surface_invariant(input, &res);
+    }
+
+    // 6. Metadata and source spans after pruning incorrect unit candidates
+    let m_at = parse_with_metadata("nine at halftime").unwrap();
+    assert_eq!(m_at.len(), 1);
+    assert_eq!(m_at[0].quantity.span, Some((0, 4)));
+    assert_eq!(m_at[0].numeric_span(), Some((0, 4)));
+    assert_eq!(m_at[0].numeric_surface(), Some("nine"));
+    assert_eq!(m_at[0].raw_unit(), None);
+    assert_eq!(m_at[0].unit_span(), None);
+
+    let m_usc = parse_with_metadata("21 U.S.C.").unwrap();
+    assert_eq!(m_usc.len(), 1);
+    assert_eq!(m_usc[0].quantity.span, Some((0, 2)));
+    assert_eq!(m_usc[0].numeric_span(), Some((0, 2)));
+    assert_eq!(m_usc[0].numeric_surface(), Some("21"));
+    assert_eq!(m_usc[0].raw_unit(), None);
+    assert_eq!(m_usc[0].unit_span(), None);
+
+    let m_km = parse_with_metadata("450 km/h at altitude").unwrap();
+    assert_eq!(m_km.len(), 1);
+    assert_eq!(m_km[0].quantity.span, Some((0, 8)));
+    assert_eq!(m_km[0].numeric_span(), Some((0, 3)));
+    assert_eq!(m_km[0].raw_unit(), Some("km/h"));
+    assert_eq!(m_km[0].unit_span(), Some((4, 8)));
 }
