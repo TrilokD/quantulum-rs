@@ -2,12 +2,12 @@
 
 ## 1. Executive Summary
 
-- **Audit Date**: 2026-12-09
+- **Stage 17.2 Reaudit Date**: 2026-12-10 (against published `quantulum-rs` `0.2.0`)
 - **Upstream Repository**: `https://github.com/nielstron/quantulum3`
 - **Pinned `0.11.0` Baseline Commit**: `b43222fe450512346d443696a4dcdfec7817c292`
 - **Upstream `HEAD` Commit**: `b75b307a3d4976f02b06d4d6833ecf392e60cddb` (merges `#265`–`#269` post-`0.11.0`)
-- **Open Issues Verified**: **41** (`issues?state=open`, excluding pull requests)
-- **Open Pull Requests Verified**: **5** (`#271`, `#270`, `#213`, `#162`, `#109`)
+- **Open Issues Verified**: **41** (`issues?state=open`, excluding pull requests; re-verified 2026-12-10)
+- **Open Pull Requests Verified**: **3** (`#213`, `#162`, `#109`; `#270` and `#271` merged upstream)
 - **Backends Tested**:
   1. Upstream `quantulum3 0.11.0` (`b43222f`) heuristic (`classifier_path=None`, `common-words.json` present via editable/built package)
   2. Upstream `quantulum3 0.11.0` (`b43222f`) neural (`PotionBackend` from `quantulum3-0.11.0-py3-none-any.whl`)
@@ -36,11 +36,11 @@
 
 | PR | Title | URL | Scope & Relation to Issues |
 | :---: | :--- | :--- | :--- |
-| `#271` | Fix frequent misparses in informal text (C4, Reddit) | https://github.com/nielstron/quantulum3/pull/271 | Addresses `11am`/`10 AM`/`11.30 pm`/`6 p.m.`, `"nine at halftime"`, `"the 60s"`, `"a bit"`, `"3D"`/`"4G"`/`"1080p"`, `"21 U.S.C."`. Partially overlaps `#135` (`am`/`pm`). |
-| `#270` | Make bare degree and ° ambiguous between angle, Celsius and Fahrenheit | https://github.com/nielstron/quantulum3/pull/270 | Adds `usage.json` examples for bare `°` / `degrees` disambiguation via `PotionBackend`. |
 | `#213` | fix for 212 (WIP) | https://github.com/nielstron/quantulum3/pull/213 | WIP fix for `#212` (`PYTHONHASHSEED` nondeterminism). |
 | `#162` | Consider capitalization | https://github.com/nielstron/quantulum3/pull/162 | Superseded by later `0.11.0` changes fixing `#161`. |
 | `#109` | Compile in pypy | https://github.com/nielstron/quantulum3/pull/109 | PyPy compatibility patch. |
+
+*(Note: Previously open PRs `#270` and `#271` have been merged upstream.)*
 
 ---
 
@@ -200,17 +200,13 @@
 
 ### Issue #135 — Some quirks when parsing a general text...
 - **URL**: https://github.com/nielstron/quantulum3/issues/135
-- **Primary Status**: `AFFECTS_BOTH` (partial fixes in both, `"a time"` remains)
-- **Reproduction Input**: `"Once upon a time, there was a thing. The thing weighed forty kilogrammes and cost £250.\nIt was blue. It took forty five minutes to get it home.\nWhat a day that was. I didn't get back until 2.15pm. Then I had cake for tea."`
-- **Observed Outputs**:
-  - `0.11.0` Heuristic, `0.11.0` Potion, & `quantulum_rs`:
-    1. `"a time"` -> `1.0 count` (`dimensionless`) — still emitted!
-    2. `"forty five minutes"` -> `45.0 minute` (`time`) — fixed!
-    3. `"2.15pm"` -> filtered cleanly as clock time — fixed!
-    4. `"a day"` -> `1.0 day` (`time`).
-  - `HEAD` (`b75b307` without `common-words.json`): additionally emitted `"a thing"` (`tonne hour inch gram`).
-- **Root Cause**: `"a"` is in `SPELLOUT` number words (`1`) and `"time"` is a surface of unit `"count"` (`units.json:124`), so `"a time"` parses as `1 count`.
-- **Proposed Fix / Complexity**: Low (filter `"a time"` / `"one time"` idiomatic false positive or require plural/numeric context for `"count"`). Priority: Medium.
+- **Primary Status**: `Partially fixed` *(Stage 11 B4 fixed `"Once upon a time"` -> `[]`, `"forty five minutes"` -> `45.0 minute`, `"2.15pm"` -> `[]`, `"11.30 pm"` -> `[]`; remaining gaps verified in `v0.2.0`)*
+- **Reproduction Inputs & `v0.2.0` Outputs**:
+  - `"Once upon a time, there was a thing."` -> `[]` (fixed)
+  - `"There was a time when it took 5 minutes."` -> `[(1.0, 'count', 'dimensionless', 'a time'), (5.0, 'minute', 'time', '5 minutes')]` (idiomatic `"a time"` still emitted outside `"once upon a time"`)
+  - `"10 AM"` -> `[(10.0, 'attometre', '10 AM')]`; `"6 p.m."` -> `[(6.0, 'penny', '6 p')]` (uppercase `AM`/`PM` and dotted `a.m.`/`p.m.` not filtered as clock time)
+  - `"In the 60s it was popular."` -> `[(60.0, 'second', 'time', '60s')]` (2-digit decade after `"the"` not filtered; 4-digit `1960s` is filtered)
+- **Root Cause**: `src/postprocess.rs` restricts `once upon a time` suppression to that exact phrase, checks lowercase `"am"`/`"pm"` without `"AM"`/`"PM"`/`"a.m."`/`"p.m."`, and restricts decade filtering to `1000..=2999`.
 
 ### Issue #134 — Compound statements of the same entity but different magnitudes are parsed separately
 - **URL**: https://github.com/nielstron/quantulum3/issues/134
@@ -237,13 +233,12 @@
 
 ### Issue #126 — parse range
 - **URL**: https://github.com/nielstron/quantulum3/issues/126
-- **Primary Status**: `AFFECTS_BOTH` (for `2in-100in`; `12.8–13.0 TeV` is intentional uncertainty design)
-- **Reproduction Inputs**: `"The LHC smashes proton beams at 12.8–13.0 TeV"`, `"2in-100in"`
-- **Observed Outputs**:
-  - `"12.8–13.0 TeV"`: all 4 return `12.9 ± 0.1 teraelectronvolt` (intentional upstream design).
-  - `"2in-100in"`: `0.11.0` returns `2.0 per inch to the 100 inch` (`unknown`); `HEAD` & **`quantulum_rs`** return `2.0 inch` (still misses the `-100in` second half of the range!).
-- **Root Cause**: `NUM_RANGE_REGEX` only matches `<num>-<num> <unit>`, not `<num><unit>-<num><unit>`.
-- **Proposed Fix / Complexity**: Medium (extend `reconcile_consecutive_quantities` in `src/postprocess.rs` for `<num><unit>-<num><unit>` when both units match). Priority: Medium.
+- **Primary Status**: `FIXED_IN_RUST` *(fixed in Stage 11 B3; `v0.2.0` verified)*
+- **Reproduction Inputs**: `"The LHC smashes proton beams at 12.8–13.0 TeV"`, `"2in-100in"`, `"2in to 100in"`
+- **Observed Outputs (`v0.2.0`)**:
+  - `"12.8–13.0 TeV"`: `12.9 ± 0.1 teraelectronvolt`.
+  - `"2in-100in"`: `51.0 ± 49.0 inch` (`(0, 9)`).
+  - `"2in to 100in"`: `51.0 ± 49.0 inch` (`(0, 12)`).
 
 ### Issue #116 — Fix invokation of sklearn.train
 - **URL**: https://github.com/nielstron/quantulum3/issues/116
@@ -317,10 +312,11 @@
 
 ### Issue #8 — Magnitudes in ranges
 - **URL**: https://github.com/nielstron/quantulum3/issues/8
-- **Primary Status**: `AFFECTS_BOTH` (for `$1 to $2 million`-style / asymmetric magnitude ranges)
-- **Reproduction Input**: `"1 to 2 million dollars"` -> all 4 return `1,000,000.5 ± 999,999.5 dollar` (`1` was NOT multiplied by `million`, producing `(1 + 2_000_000) / 2` instead of `1.5e6 ± 0.5e6`!).
-- **Root Cause**: Spellout conversion resolves `"1"` and `"2 million"` independently before `handle_consecutive_quantities` computes `(1 + 2e6)/2`!
-- **Proposed Fix / Complexity**: Medium (propagate trailing scale `million`/`billion` across range separators when `a < 1000` and `b` is scaled). Priority: High.
+- **Primary Status**: `FIXED_IN_RUST` *(fixed in Stage 11 B1; `v0.2.0` verified)*
+- **Reproduction Inputs & `v0.2.0` Outputs**:
+  - `"1 to 2 million dollars"` -> `1,500,000.0 ± 500,000.0 dollar` (`(0, 22)`)
+  - `"$1 to $2 million"` -> `1,500,000.0 ± 500,000.0 dollar` (`(0, 16)`)
+  - `"between 1 and 2 million dollars"` -> `1,500,000.0 ± 500,000.0 dollar` (`(0, 31)`)
 
 ### Issue #7 — Mathematical correct unit deconstruction
 - **URL**: https://github.com/nielstron/quantulum3/issues/7
@@ -332,12 +328,15 @@
 
 ### Issue #6 — Correct incorrect bracket parsing
 - **URL**: https://github.com/nielstron/quantulum3/issues/6
-- **Primary Status**: `AFFECTS_BOTH`
-- **Reproduction Input**: `"0.25 W/(m*k)"`
-- **Observed Outputs**:
-  - `0.11.0`: `0.25 watt`, surface `'0.25 W/'` (trailing slash leak!).
-  - `HEAD` & **`quantulum_rs`**: `0.25 watt`, surface `'0.25 W'` (trailing `/` trimmed, but `/(m*k)` parenthesized compound denominator is still ignored!).
-- **Proposed Fix / Complexity**: Medium (allow parenthesized compound denominator `/(u1 op u2)` in `unit_scanner.rs` with balanced single-level paren check). Priority: Medium.
+- **Primary Status**: `Partially fixed` *(Stage 11 B2 fixed single-level parenthesized denominators; nested/numerator/slash-in-paren forms remain unsupported in `v0.2.0`)*
+- **Reproduction Inputs & `v0.2.0` Outputs**:
+  - `"0.25 W/(m*k)"` -> `0.25 watt per metre per kelvin` (`thermal conductivity`, fixed)
+  - `"5 W/(m·K)"` -> `5.0 watt per metre per kelvin` (fixed)
+  - `"8.314 J/(mol*K)"` -> `8.314 joule per mole per kelvin` (fixed)
+  - `"5 kg/(m*(s^2))"` -> `[(5.0, 'kilogram', '5 kg'), (2.0, 'dimensionless', '2')]` (nested parens unsupported; `2` leaks)
+  - `"10 (N*m)/s"` -> `[(10.0, 'dimensionless', '10')]` (parenthesized numerator unsupported)
+  - `"5 kg/(m/s)"` -> `[(5.0, 'kilogram', '5 kg')]` (slash inside parenthesized denominator unsupported)
+- **Root Cause**: `src/unit_scanner.rs` supports a single-level parenthesized denominator `/(u1 op u2)` with multiplicative/space operators, not nested parentheses, parenthesized numerators, or `/` inside parentheses.
 
 ### Issue #4 — Parse dates
 - **URL**: https://github.com/nielstron/quantulum3/issues/4
@@ -373,3 +372,39 @@
 
 ### 5. Deferred or Out-of-Scope Work
 - **`#226`** (units without numbers), **`#207`** (Wikipedia nested conversion ranges), **`#205`** (`several`/`couple` subjective ranges), **`#184`/`#183`** (surface-level SI prefixes), **`#168`** (preceding unit parsing), **`#158`** (`16 x 18 inch` `QuantityTuple`), **`#156`/`#94`** (Spanish/Russian), **`#134`** (cross-unit summing), **`#133`/`#3`** (`pint` conversion), **`#127`/`#35`** (empty separator disallowance), **`#116`** (`sklearn` warning), **`#56`** (decimal precision tracking), **`#7`** (`W/m*k` `wontfix`), **`#4`** (date parsing).
+
+---
+
+## 5. Stage 17.2 Reaudit (`quantulum-rs` `0.2.0`) & `v0.3.0` Roadmap
+
+Reaudited on 2026-12-10 against published `quantulum-rs` `0.2.0` (`quantulum_rs-0.2.0-cp310-abi3-win_amd64.whl`) and live GitHub `nielstron/quantulum3` (`41` open issues, `3` open PRs: `#213`, `#162`, `#109`; `#270` and `#271` merged upstream).
+
+### Stage 17.2 Classification of All 41 Open Issues
+
+- **Already fixed (in `quantulum-rs` `0.2.0` or upstream `0.11.0`) — 17 issues**:
+  - Core Rust fixes (`9`): `#231` (opt-in `SourceMetadata`), `#212`, `#176` (`QuantulumParser(common_words=...)`), `#175` (opt-in `strict_compound_delimiters`), `#151` (opt-in `UnitPreferences`), `#126` (`2in-100in`), `#87` (`10^-12 barns`), `#74` (`1 speed of light day`), `#40` (`one and one half miles`), `#8` (`$1 to $2 million`). *(10 issues fixed in Rust; `#49` test coverage is also met locally with `92.14%` line / `94.61%` function coverage and `100` integration tests + `1` doctest.)*
+  - Upstream `0.11.0` fixes (`7`): `#234`, `#198`, `#194`, `#161`, `#45`, `#33`, `#31`.
+- **Partially fixed — 2 issues**:
+  - **`#135`** ([issue](https://github.com/nielstron/quantulum3/issues/135)): `"Once upon a time"`, `"forty five minutes"`, `"2.15pm"`, and `"11.30 pm"` are fixed; `"There was a time..."` still emits `1.0 count` (`src/postprocess.rs`), `"10 AM"` emits `10.0 attometre`, `"6 p.m."` emits `6.0 penny`, and `"the 60s"` emits `60.0 second` (merged upstream PR `#271` scope).
+  - **`#6`** ([issue](https://github.com/nielstron/quantulum3/issues/6)): `"0.25 W/(m*k)"`, `"5 W/(m·K)"`, and `"8.314 J/(mol*K)"` are fixed; nested parentheses (`"5 kg/(m*(s^2))"` -> `5 kg`, `2`), parenthesized numerators (`"10 (N*m)/s"` -> `10 dimensionless`), and `/` inside parenthesized denominators (`"5 kg/(m/s)"` -> `5 kg`) remain unsupported (`src/unit_scanner.rs`).
+- **Reproducible defects (related to informal text / currency codes, outside open issue `#135`/`#6` or uncovered in `v0.2.0`)**:
+  - **`#135` / PR `#271` informal-text gaps**: `"10 AM"` -> `10.0 attometre`, `"6 p.m."` -> `6.0 penny`, `"the 60s"` -> `60.0 second`, `"nine at halftime"` -> `9.0 ampere-turn`, `"21 U.S.C."` -> `21.0 atomic mass unit` (`src/postprocess.rs`, `src/unit_scanner.rs`).
+  - **`#168` ISO currency codes**: `"USD 100"` / `"EUR 50"` -> `100.0 dimensionless` / `50.0 dimensionless` (symbol prefixes like `$100` work, 3-letter ISO prefixes do not; `src/unit_scanner.rs` / `src/registry.rs`).
+- **Missing features — 14 issues**:
+  - `#226` (units without numbers), `#207` (interleaved parenthetical ranges `"30 °F (−1.1 °C) to 40 °F (4.4 °C)"`), `#205` (vague `"several"`/`"couple"` ranges), `#184` (`"all_SI"`/`"all_binary"` prefix macros), `#183` (`"15 Mlitre/day"` surface-level SI prefixes), `#168` (general unit-before-number `"on day 5"`), `#158` (`"16 x 18 inch"` `QuantityTuple`), `#156` (Spanish), `#94` (Russian), `#134` (`"4 years and 6 months"` cross-unit summing), `#133` / `#3` (`pint` conversion helpers), `#56` (significant digits on `Quantity`; note `SourceMetadata.numeric_surface` already preserves `"1.200"`), `#25` (nouns/objects like `"50 cars"` as units).
+- **Not reproducible — 2 issues**: `#230`, `#163` (deterministic across `PYTHONHASHSEED` and in `quantulum-rs`).
+- **Upstream-specific / Outside project scope — 5 issues**: `#127`, `#35` (default implicit concatenation is intentional for `10km`/`Wh`, and `strict_compound_delimiters=True` already addresses `1 PayPal`, `1 pplga`, `a gin`), `#116` (`sklearn`), `#7` (`W/m*k` `wontfix`), `#4` (date parsing).
+
+### Prioritized `v0.3.0` Development Roadmap
+
+1. **Priority 1 — High-Value Defect Hardening (Low Complexity, High Practical Impact, Low FP Risk)**:
+   - **Time & decade false-positive polish (`#135` / PR `#271`)** in `src/postprocess.rs`: Support case-insensitive `AM`/`PM` and dotted `a.m.`/`p.m.` clock-time filtering (`"10 AM"`, `"6 p.m."`), `"the <2-digit>s"` decade filtering (`"the 60s"`), and broader idiomatic `"a time"` suppression (`"there was a time"`, `"for a time"`).
+   - **Remaining `"at"` / dotted-abbreviation false positives** in `src/postprocess.rs` / `src/unit_scanner.rs`: Guard `"nine at halftime"` (lowercase `"at"` after dimensionless/standalone number when followed by non-unit prose) and dotted initialisms (`"21 U.S.C."`).
+2. **Priority 2 — Targeted Parsing & Ergonomic Enhancements (Medium Complexity, Low FP Risk)**:
+   - **ISO 4217 prefix currency codes (`USD 100`, `EUR 50`)** (`#168` subset) in `src/unit_scanner.rs` / `src/registry.rs`: Low FP risk when restricted to uppercase 3-letter currency codes followed by numbers.
+   - **Expanded parenthesized compounds (`#6`)** in `src/unit_scanner.rs`: Support parenthesized numerators (`10 (N*m)/s`) and `/` inside parenthesized denominators (`5 kg/(m/s)`), keeping bounded paren depth.
+   - **`SourceMetadata::significant_digits()` helper (`#56`)** in `src/quantity.rs`: Additive helper deriving sig figs from `numeric_surface` (`"1.200"` -> `4`) with zero breaking changes.
+   - **Registry prefix-group shorthands (`#184`)** (`"all_SI"`, `"all_binary"`) in `src/registry.rs` for custom registries.
+3. **Priority 3 — Deferred / Opt-In Only (High Complexity or High FP Risk)**:
+   - `#207` (nested conversion ranges), `#183` (`<prefix><unit_surface>`), `#158` (`QuantityTuple`), `#133`/`#3` (`pint` Python helper), `#156`/`#94` (multi-language registries).
+   - **Keep out of scope**: `#226` (bare units), `#205` (vague ranges), `#25` (arbitrary nouns as units), `#4` (date parsing), `#7` (`wontfix`).
