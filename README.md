@@ -7,9 +7,9 @@
 
 Unofficial, compatibility-first native Rust port of Python [`quantulum3`](https://github.com/nielstron/quantulum3) (`0.11.0`, commit `b43222f`).
 
-> **Status: Stage 14 (Configurable Disambiguation Preferences — Ready for Manual Tag/Release)**
-> Currently implemented: end-to-end `quantulum_rs::parse()`, zero-overhead ordinary parsing paired with opt-in `parse_with_metadata()` / `AnnotatedQuantity` (`SourceMetadata`), opt-in `strict_compound_delimiters` (`GH #175`), opt-in `UnitPreferences` (`GH #151`), `QuantulumParser`, `Quantity::to_spoken()`, `inline_parse*`, immutable thread-safe `en_US` registries, JSON serialization, O(n) Unicode `OffsetMap` normalization, isolated ONNX neural crate [`crates/quantulum-potion`](crates/quantulum-potion/Cargo.toml) (`PotionDisambiguator`), isolated PyO3/Maturin Python bindings [`python/`](python/Cargo.toml) (`abi3-py310`), and full GitHub Actions CI/CD, security, fuzzing, mutation, and OIDC Trusted Publishing workflows.
-> Note: Not yet published to crates.io or PyPI. See [RELEASE.md](RELEASE.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+> **Status: `0.2.0` Release Candidate (Stages 0–16 Prepared — Ready for Manual Tag/Release)**
+> Currently implemented: end-to-end `quantulum_rs::parse()`, zero-overhead ordinary parsing paired with opt-in `parse_with_metadata()` / `AnnotatedQuantity` (`SourceMetadata`), opt-in `strict_compound_delimiters` (`GH #175`), opt-in `UnitPreferences` (`GH #151`), `QuantulumParser`, `Quantity::to_spoken()`, `inline_parse*`, immutable thread-safe `en_US` registries, JSON serialization, O(n) Unicode `OffsetMap` normalization, isolated ONNX neural crate [`crates/quantulum-potion`](crates/quantulum-potion/Cargo.toml) (`PotionDisambiguator`, `0.2.0`), isolated PyO3/Maturin Python bindings [`python/`](python/Cargo.toml) (`abi3-py310`, `0.2.0`), and full GitHub Actions CI/CD, security, fuzzing, mutation, and OIDC Trusted Publishing workflows.
+> Note: `0.2.0` is prepared locally and pending manual commit, tag (`v0.2.0`), and release workflow execution. See [RELEASE.md](RELEASE.md), [RELEASE_VALIDATION_V0.2.0.md](RELEASE_VALIDATION_V0.2.0.md), and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Quick Examples
 

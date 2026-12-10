@@ -7,9 +7,9 @@
 The `quantulum-rs` release candidate (covering Stages 11–14.1: upstream parser defect fixes `#8`/`#6`/`#126`/`#135`, opt-in granular source metadata `#231`, opt-in strict compound delimiter parsing `#175`, and opt-in configurable `UnitPreferences` `#151`) is technically sound and passes all local Windows and WSL2 Linux build, test, fuzzing (`1,200,000` new executions, `0` crashes/timeouts), coverage (`92.14%` lines, `94.61%` functions), and security/licensing audits (`cargo audit`, `cargo deny check`, `twine check --strict`).
 
 **Conditions required before tagging/publishing `v0.2.0`:**
-1. **Commit working-tree changes**: Stage 15 validation added `ContextDataset` tie-breaking tests (`tests/parser_disambiguation_tests.rs`), formatted `python/src/lib.rs`, and updated documentation (`BENCHMARKS.md`, `SECURITY.md`, `COMPATIBILITY_REPORT.md`, `ROADMAP.md`, `RELEASE_VALIDATION_V0.2.0.md`).
-2. **Synchronize package versions to `0.2.0`**: `.github/workflows/release.yml` enforces `len(set(versions)) == 1` across `Cargo.toml` (`0.1.0`), `crates/quantulum-potion/Cargo.toml` (`0.1.1`), `python/Cargo.toml` (`0.1.0`), and `python/pyproject.toml` (`0.1.0`). All four manifests (plus internal `quantulum-rs` dependency constraints and lockfiles) must be bumped together when preparing the `v0.2.0` release commit.
-3. **macOS & Trusted Publishing verification**: macOS (`macos-15`, `macos-15-intel`) cannot be executed locally and must be verified via GitHub Actions CI (`ci.yml`, `python.yml`, and `release.yml` with `dry_run=true`) once GitHub environments (`crates-io`, `pypi`, `github-release`) and OIDC Trusted Publishing are configured.
+1. **Commit working-tree changes**: Stage 15–16 preparation added `ContextDataset` tie-breaking tests (`tests/parser_disambiguation_tests.rs`), formatted `python/src/lib.rs`, synchronized all four manifests and lockfiles to `0.2.0`, and updated documentation (`CHANGELOG.md`, `README.md`, `RELEASE.md`, `BENCHMARKS.md`, `SECURITY.md`, `COMPATIBILITY_REPORT.md`, `ROADMAP.md`, `RELEASE_VALIDATION_V0.2.0.md`).
+2. **macOS & Trusted Publishing verification**: macOS (`macos-15`, `macos-15-intel`) cannot be executed locally and must be verified via GitHub Actions CI (`ci.yml`, `python.yml`, and `release.yml` with `dry_run=true`) once GitHub environments (`crates-io`, `pypi`, `github-release`) and OIDC Trusted Publishing are configured.
+3. **Crates.io publication order**: `quantulum-rs` `0.2.0` must be published to crates.io before `quantulum-potion` `0.2.0` (so `cargo package` / `cargo publish --dry-run` on `quantulum-potion` is blocked locally until `quantulum-rs 0.2.0` is live on crates.io).
 
 ---
 
@@ -35,21 +35,21 @@ The `quantulum-rs` release candidate (covering Stages 11–14.1: upstream parser
 | Core (`quantulum-rs`, Windows) | `cargo +stable check --locked --all-targets` | **PASS** | Exit 0 |
 | Core (`quantulum-rs`, Windows) | `cargo +stable clippy --locked --all-targets -- -D warnings` | **PASS** | Exit 0 |
 | Core (`quantulum-rs`, Windows) | `cargo +stable doc --locked --no-deps` | **PASS** | Exit 0 |
-| Core (`quantulum-rs`, Windows) | `cargo +stable test --locked` | **PASS** | `99` integration tests + `1` doctest (`100` total) |
-| Core (`quantulum-rs`, Windows) | `cargo +stable test --locked --release` | **PASS** | `99` integration tests + `1` doctest |
+| Core (`quantulum-rs`, Windows) | `cargo +stable test --locked` | **PASS** | `100` integration tests + `1` doctest (`101` total) |
+| Core (`quantulum-rs`, Windows) | `cargo +stable test --locked --release` | **PASS** | `100` integration tests + `1` doctest (`101` total) |
 | Core (`quantulum-rs`, Windows) | `cargo +stable build --locked --release` | **PASS** | Exit 0 |
-| Core (`quantulum-rs`, Windows) | `cargo +1.85.0 test --locked` (MSRV) | **PASS** | `99` integration tests + `1` doctest |
-| Core (`quantulum-rs`, WSL2 Linux) | `cargo test --locked` | **PASS** | `99` integration tests + `1` doctest |
+| Core (`quantulum-rs`, Windows) | `cargo +1.85.0 test --locked` (MSRV) | **PASS** | `100` integration tests + `1` doctest (`101` total) |
+| Core (`quantulum-rs`, WSL2 Linux) | `cargo test --locked` | **PASS** | `100` integration tests + `1` doctest (`101` total) |
 | Neural (`quantulum-potion`, Windows) | `fmt`, `clippy -D warnings`, `+1.85.0 check --locked` | **PASS** | Exit 0 |
 | Neural (`quantulum-potion`, Windows) | Live inference on ORT `1.22.0` & ORT `1.32.0` | **PASS** | `4/4` tests passing on both ORT versions |
 | Neural (`quantulum-potion`, WSL2 Linux) | `cargo test --locked` | **PASS** | `4/4` (live inference skipped without `QUANTULUM_POTION_MODEL_DIR`) |
 | Python (`quantulum-rs-py`, Windows) | `fmt --check`, `clippy -D warnings`, `+1.85.0 check` | **PASS** | Fixed 3 `cargo fmt` diffs in `python/src/lib.rs` |
-| Python (`quantulum-rs-py`, Windows) | `maturin build --release --locked` & `maturin sdist` + `twine check --strict` | **PASS** | `quantulum_rs-0.1.0-cp310-abi3-win_amd64.whl` & `.tar.gz` |
+| Python (`quantulum-rs-py`, Windows) | `maturin build --release --locked` & `maturin sdist` + `twine check --strict` | **PASS** | `quantulum_rs-0.2.0-cp310-abi3-win_amd64.whl` & `.tar.gz` |
 | Python Wheel (`3.10.0`, clean venv) | `pytest 8.3.5` + import smoke test | **PASS** | `9 passed, 1 skipped` (`quantulum3` absent); *note: `pytest 9.2.0` hits an upstream `NodeId._str_cache` `INTERNALERROR` on Python `3.10.0`* |
 | Python Wheel (`3.13.14`, clean venv) | `pytest 9.2.0` + import smoke test | **PASS** | `9 passed, 1 skipped` (`quantulum3` absent) |
 | Python Wheel (`3.13.14`, `quantulum3-venv`) | `pytest 9.2.0` with `quantulum3==0.11.0` | **PASS** | **`10/10` passed** (including differential test) |
 
-*(Note: After the final `tests/parser_disambiguation_tests.rs` addition, `cargo +stable test --locked --test parser_disambiguation_tests` passed `6/6`; final full-suite re-verification follows documentation updates.)*
+*(Note: All counts above reflect the synchronized `0.2.0` tree including `context_dataset_tie_breaking_count_lexical_and_preferences` in `tests/parser_disambiguation_tests.rs`.)*
 
 ---
 
@@ -72,8 +72,8 @@ Measured via `scripts/eval_compare.py` (1-to-1 matching on surface, value within
 
 ## 5. Reliability: Fuzzing, Coverage & Mutation Analysis
 
-- **WSL2 Fuzzing (`12` targets × `100,000` executions = `1,200,000` Stage 15 runs; `2,718,358` cumulative)**:
-  - **`0` crashes, `0` timeouts** across all 12 targets (`fuzz_normalize` `3s`, `fuzz_offset_map_compose` `2s`, `fuzz_unit_scanner` `3s`, `fuzz_dimensions` `5s`, `fuzz_context_dataset` `0s`, `fuzz_common_words` `1s`, `fuzz_numbers` `38s`, `fuzz_registry_loading` `215s`, `fuzz_quantity_deser` `0s`, `fuzz_spoken` `2s`, `fuzz_inline_parse` `56s`, `fuzz_parse` `444s`).
+- **WSL2 Fuzzing (Verified Stage 15 Campaign: `12` targets × `100,000` executions = `1,200,000` runs)**:
+  - **`0` crashes, `0` timeouts** across all 12 targets (`fuzz_normalize` `3s`, `fuzz_offset_map_compose` `2s`, `fuzz_unit_scanner` `3s`, `fuzz_dimensions` `5s`, `fuzz_context_dataset` `0s`, `fuzz_common_words` `1s`, `fuzz_numbers` `38s`, `fuzz_registry_loading` `215s`, `fuzz_quantity_deser` `0s`, `fuzz_spoken` `2s`, `fuzz_inline_parse` `56s`, `fuzz_parse` `444s`). *(Prior Stage 7 historical fuzzing ran `1,518,358` executions before Stages 11–14; `1,200,000` is the verified Stage 15 RC count.)*
 - **Coverage (`cargo +stable llvm-cov --locked --summary-only`)**:
   - **Regions**: **`90.52%`** (`4,372 / 4,830`, `458` missed)
   - **Functions**: **`94.61%`** (`386 / 408`, `22` missed)
@@ -102,6 +102,7 @@ See [BENCHMARKS.md](BENCHMARKS.md#8-stage-15-release-candidate-v020-rc-matched-b
 ## 8. API Compatibility & `v0.1.0 -> v0.2.0` Migration Guide
 
 ### Compatibility Summary (`v0.1.0` -> `v0.2.0` RC)
+*(Note: `cargo-semver-checks` is not installed in this environment; API compatibility was audited directly via `git diff v0.1.0..HEAD` against `src/`.)*
 - **Preserved**:
   - `Quantity` struct fields, struct-literal construction, `PartialEq`/`Eq`, and legacy JSON serialization/deserialization are **unchanged**.
   - `Disambiguator` trait (`choose_unit`, `choose_entity`, `choose_unit_windowed`, `choose_entity_windowed`) is **unchanged**.

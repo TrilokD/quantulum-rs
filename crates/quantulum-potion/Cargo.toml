@@ -1,6 +1,6 @@
 [package]
 name = "quantulum-potion"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.85.0"
 license = "MIT"
@@ -16,7 +16,7 @@ name = "quantulum_potion"
 path = "src/lib.rs"
 
 [dependencies]
-quantulum-rs = { version = "0.1.0", path = "../.." }
+quantulum-rs = { version = "0.2.0", path = "../.." }
 ort = { version = "=2.0.0-rc.10", default-features = false, features = ["std", "ndarray", "load-dynamic"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

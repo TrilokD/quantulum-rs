@@ -4,6 +4,15 @@ All notable changes to `quantulum-rs` will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
+All three distributions (`quantulum-rs` core, `quantulum-potion` neural backend, and `quantulum-rs` PyPI Python bindings) are synchronized at `0.2.0`.
+
+### Changed (Breaking / Semver)
+- **`QuantulumError`**: Added two variants (`UnknownPreferredUnit { unit: String }` and `InvalidUnitPreference { reason: &'static str }`). Because `QuantulumError` does not carry `#[non_exhaustive]`, downstream exhaustive `match` statements without a wildcard `_ => ...` arm will require updating.
+- **`MeasurementCandidate`**: Added `pub source_metadata: Option<SourceMetadata>`. Downstream code constructing `MeasurementCandidate` via struct literals must set `source_metadata: None`.
+- *(Preserved)*: `Quantity` struct fields, struct-literal construction, `PartialEq`/`Eq`, legacy JSON serialization/deserialization, and the `Disambiguator` trait are unchanged from `0.1.0`.
+
 ### Added (Stage 14)
 - Implemented **GH #151** via opt-in `UnitPreferences` and `UnitPreferenceLimits` on `QuantulumParserBuilder` / `HeuristicDisambiguator` (and `unit_preferences` / `unit_preference_limits` on Python `QuantulumParser`), validated against the active `Registry` (`UnknownPreferredUnit`, `InvalidUnitPreference`, `ResourceLimitExceeded`) and applied as tie-breaking/fallback guidance after contextual evidence (`tests/stage14_unit_preferences_tests.rs`, `python/tests/test_quantulum_rs.py`, `crates/quantulum-potion/tests/potion_tests.rs`).
 - Added `"length"` domain cues (`length`, `long`, `wide`, `width`, `tall`, `height`, `distance`, `depth`) to `HeuristicDisambiguator`.
@@ -21,12 +30,8 @@ All notable changes to `quantulum-rs` will be documented in this file.
 - Fixed **GH #8** (`1 to 2 million dollars`, `$1 to $2 million`, `between 1 and 2 million dollars`, `1–2 billion dollars` range magnitude propagation), **GH #6** (`0.25 W/(m*k)`, `10 W/(m K)`, `5 kg/(m*s^2)` bounded parenthesized denominators), **GH #126** (`2in-100in`, `2 in - 100 in`, `2 inches to 100 inches`, `10 kg–20 kg` repeated-unit ranges), and **GH #135** (`Once upon a time` context-sensitive suppression) with regression tests in `tests/defect_correction_tests.rs` and `python/tests/test_quantulum_rs.py`.
 - Updated crate-level documentation in `src/lib.rs` to remove the obsolete Stage 1 introductory note.
 
-## [quantulum-potion 0.1.1] - Unreleased
-
-### Fixed
-- Pin `ort` to `=2.0.0-rc.10` to prevent downstream Cargo resolution from selecting incompatible ONNX Runtime release candidates. Version 0.1.0 could resolve rc.15 and fail to compile.
-- Document the requirement for a compatible ONNX Runtime 1.22.x shared library; set `ORT_DYLIB_PATH` to its absolute path when another runtime is installed.
-- Add fresh downstream dependency-resolution checks and an independent neural crate release path. The core Rust and Python packages remain at 0.1.0.
+### Fixed (Neural Crate `quantulum-potion`)
+- Synchronized `quantulum-potion` to `0.2.0` (incorporating the `0.1.1` `ort = "=2.0.0-rc.10"` pin to prevent downstream Cargo resolution from selecting incompatible ONNX Runtime release candidates, `ORT_DYLIB_PATH` documentation for ONNX Runtime `1.22.x` / `1.32.x`, and fresh downstream dependency-resolution checks).
 
 ## [0.1.0] - 2026-12-09
 
