@@ -741,9 +741,13 @@ impl PyQuantity {
             span,
             uncertainty,
             lang: lang.to_string(),
-            raw_unit: raw_unit.or_else(|| source_metadata.as_ref().and_then(|m| m.raw_unit.clone())),
-            numeric_surface: numeric_surface
-                .or_else(|| source_metadata.as_ref().and_then(|m| m.numeric_surface.clone())),
+            raw_unit: raw_unit
+                .or_else(|| source_metadata.as_ref().and_then(|m| m.raw_unit.clone())),
+            numeric_surface: numeric_surface.or_else(|| {
+                source_metadata
+                    .as_ref()
+                    .and_then(|m| m.numeric_surface.clone())
+            }),
             numeric_span: numeric_span
                 .or_else(|| source_metadata.as_ref().and_then(|m| m.numeric_span)),
             unit_span: unit_span.or_else(|| source_metadata.as_ref().and_then(|m| m.unit_span)),
@@ -1284,13 +1288,15 @@ impl PyQuantulumParser {
         }
         let parser = Arc::clone(&self.inner);
         let batch = py
-            .detach(|| -> Result<Vec<Vec<RustAnnotatedQuantity>>, QuantulumError> {
-                let mut out = Vec::with_capacity(spans.len());
-                for &(start, end) in &spans {
-                    out.push(parser.parse_with_metadata(&arena[start..end])?);
-                }
-                Ok(out)
-            })
+            .detach(
+                || -> Result<Vec<Vec<RustAnnotatedQuantity>>, QuantulumError> {
+                    let mut out = Vec::with_capacity(spans.len());
+                    for &(start, end) in &spans {
+                        out.push(parser.parse_with_metadata(&arena[start..end])?);
+                    }
+                    Ok(out)
+                },
+            )
             .map_err(map_quantulum_err)?;
         Ok(batch
             .iter()
@@ -1426,13 +1432,15 @@ fn parse_many_with_metadata(
         spans.push((start, arena.len()));
     }
     let batch = py
-        .detach(|| -> Result<Vec<Vec<RustAnnotatedQuantity>>, QuantulumError> {
-            let mut out = Vec::with_capacity(spans.len());
-            for &(start, end) in &spans {
-                out.push(quantulum_rs::parse_with_metadata(&arena[start..end])?);
-            }
-            Ok(out)
-        })
+        .detach(
+            || -> Result<Vec<Vec<RustAnnotatedQuantity>>, QuantulumError> {
+                let mut out = Vec::with_capacity(spans.len());
+                for &(start, end) in &spans {
+                    out.push(quantulum_rs::parse_with_metadata(&arena[start..end])?);
+                }
+                Ok(out)
+            },
+        )
         .map_err(map_quantulum_err)?;
     Ok(batch
         .iter()

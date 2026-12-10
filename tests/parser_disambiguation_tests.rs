@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use quantulum_rs::{
     ContextDataset, ContextDatasetLimits, Disambiguator, Entity, HeuristicDisambiguator,
-    QuantulumError, QuantulumParser, RegistryBuilder, Unit, parse,
+    QuantulumError, QuantulumParser, RegistryBuilder, Unit, UnitPreferences, parse,
 };
 
 const DISAMBIG_BASELINE_JSON: &str = include_str!("fixtures/disambiguation_baseline.json");
@@ -173,4 +173,134 @@ fn custom_registry_parser_and_unicode_context() {
     assert_eq!(res[0].unit.name, "euro");
     assert_eq!(res[1].unit.name, "smoot");
     assert_eq!(res[1].surface.as_deref(), Some("364.4 smoots"));
+}
+
+#[test]
+fn context_dataset_tie_breaking_count_lexical_and_preferences() {
+    // 1. rel == best_rel && count > best_count (both have rel = 1.0, higher raw count wins)
+    let ds_count = Arc::new(
+        ContextDataset::from_json(
+            r#"[
+                {"unit": "minute of arc", "text": "alpha"},
+                {"unit": "foot", "text": "alpha beta"}
+            ]"#,
+        )
+        .unwrap(),
+    );
+    let parser_count = QuantulumParser::builder()
+        .context_dataset(ds_count)
+        .build()
+        .unwrap();
+    let res = parser_count.parse("alpha beta 2'").unwrap();
+    assert_eq!(res[0].unit.name, "foot");
+
+    // Reverse: minute of arc has count=2, foot has count=1
+    let ds_count_rev = Arc::new(
+        ContextDataset::from_json(
+            r#"[
+                {"unit": "minute of arc", "text": "alpha beta"},
+                {"unit": "foot", "text": "alpha"}
+            ]"#,
+        )
+        .unwrap(),
+    );
+    let parser_count_rev = QuantulumParser::builder()
+        .context_dataset(ds_count_rev)
+        .build()
+        .unwrap();
+    let res_rev = parser_count_rev.parse("alpha beta 2'").unwrap();
+    assert_eq!(res_rev[0].unit.name, "minute of arc");
+
+    // 2. rel == best_rel && count == best_count && lex > best_lex
+    let ds_zero = Arc::new(
+        ContextDataset::from_json(
+            r#"[
+                {"unit": "minute of arc", "text": "unusedcue"},
+                {"unit": "foot", "text": "unusedcue"}
+            ]"#,
+        )
+        .unwrap(),
+    );
+    let parser_lex = QuantulumParser::builder()
+        .context_dataset(ds_zero)
+        .build()
+        .unwrap();
+    let res_lex = parser_lex.parse("The cable length is 2' long.").unwrap();
+    assert_eq!(res_lex[0].unit.name, "foot");
+
+    // 2b. Higher dataset rel beats higher lexical score (guards rel == best_rel check)
+    let ds_rel_beats_lex = Arc::new(
+        ContextDataset::from_json(
+            r#"[
+                {"unit": "minute of arc", "text": "telescope"},
+                {"unit": "foot", "text": "unusedcue"}
+            ]"#,
+        )
+        .unwrap(),
+    );
+    let parser_rel_beats_lex = QuantulumParser::builder()
+        .context_dataset(ds_rel_beats_lex)
+        .build()
+        .unwrap();
+    let res_rel_beats_lex = parser_rel_beats_lex
+        .parse("telescope cable length is 2' long.")
+        .unwrap();
+    assert_eq!(res_rel_beats_lex[0].unit.name, "minute of arc");
+
+    // 2c. Equal rel (1.0) with higher dataset count beats higher lexical score (guards count == best_count check)
+    let ds_count_beats_lex = Arc::new(
+        ContextDataset::from_json(
+            r#"[
+                {"unit": "minute of arc", "text": "alpha beta"},
+                {"unit": "foot", "text": "alpha"}
+            ]"#,
+        )
+        .unwrap(),
+    );
+    let parser_count_beats_lex = QuantulumParser::builder()
+        .context_dataset(ds_count_beats_lex)
+        .build()
+        .unwrap();
+    let res_count_beats_lex = parser_count_beats_lex
+        .parse("alpha beta cable length is 2' long.")
+        .unwrap();
+    assert_eq!(res_count_beats_lex[0].unit.name, "minute of arc");
+
+    // 3. rel == best_rel && count == best_count && lex == best_lex && pref_is_better
+    let ds_tie = Arc::new(
+        ContextDataset::from_json(
+            r#"[
+                {"unit": "minute of arc", "text": "alpha"},
+                {"unit": "foot", "text": "alpha"}
+            ]"#,
+        )
+        .unwrap(),
+    );
+    let mut prefs_arc = UnitPreferences::new();
+    prefs_arc
+        .prefer_for_surface("'", &["minute of arc", "foot"])
+        .unwrap();
+    let parser_pref_arc = QuantulumParser::builder()
+        .context_dataset(Arc::clone(&ds_tie))
+        .unit_preferences(prefs_arc)
+        .build()
+        .unwrap();
+    assert_eq!(
+        parser_pref_arc.parse("alpha 2'").unwrap()[0].unit.name,
+        "minute of arc"
+    );
+
+    let mut prefs_foot = UnitPreferences::new();
+    prefs_foot
+        .prefer_for_surface("'", &["foot", "minute of arc"])
+        .unwrap();
+    let parser_pref_foot = QuantulumParser::builder()
+        .context_dataset(ds_tie)
+        .unit_preferences(prefs_foot)
+        .build()
+        .unwrap();
+    assert_eq!(
+        parser_pref_foot.parse("alpha 2'").unwrap()[0].unit.name,
+        "foot"
+    );
 }

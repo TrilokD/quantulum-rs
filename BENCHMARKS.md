@@ -162,3 +162,44 @@ Measured in Python `3.13.14` against the release-mode `quantulum_rs` wheel (`pyo
   - `100,000` texts: `quantulum_rs.parse` loop `600.26 ms`, `parse_many` `789.70 ms` (improved from `1,227.54 ms`)
   - `ThreadPoolExecutor(max_workers=8)` (`4,000` texts): `98.99 ms` (**40,406 texts/s**)
 - **Serialization (`1,000` quantities)**: `to_dict()` `3.28 ms`, `to_json()` `0.83 ms`
+
+---
+
+## 8. Stage 15 Release Candidate (`v0.2.0` RC) Matched Benchmarks vs `v0.1.0` & `quantulum3 0.11.0`
+
+Matched Criterion benchmarks (`--warm-up-time 1 --measurement-time 2`, 100 samples) comparing a clean `git archive v0.1.0` (`9083ce13`) checkout against the current release candidate (`bd9eeae` + Stage 15 test/formatting cleanup) on identical hardware and toolchain:
+
+| Workload | `v0.1.0` Mean | `v0.2.0` RC Mean | Delta |
+| :--- | :--- | :--- | :--- |
+| `01_default_registry_init` | `265.66 µs` | `261.68 µs` | `-1.5%` |
+| `02_shared_registry_get` | `8.58 ns` | `8.67 ns` | `+1.2%` |
+| `03_parser_construction` | `442.29 µs` | `447.62 µs` | `+1.2%` |
+| `04_simple_unambiguous` | `3.725 µs` | `3.919 µs` | `+5.2%` |
+| `05_spelled_out` | `15.705 µs` | `15.875 µs` | `+1.1%` |
+| `06_compound_units` | `23.653 µs` | `23.806 µs` | `+0.6%` |
+| `07_ranges_and_uncertainties` | `18.541 µs` | `19.408 µs` | `+4.7%` |
+| `08_ambiguous_contextual` | `7.621 µs` | `7.966 µs` | `+4.5%` |
+| `09_long_document_4_5kb` | `710.97 µs` | `715.39 µs` | `+0.6%` |
+| `10_multi_quantity_25x` | `93.341 µs` | `97.079 µs` | `+4.0%` |
+| `11_unicode_heavy` | `36.477 µs` | `37.256 µs` | `+2.1%` |
+| `12_custom_registry_parse` | `3.831 µs` | `4.299 µs` | `+12.2%` |
+| `13_spoken_expansion` | `421.01 ns` | `441.49 ns` | `+4.9%` |
+| `14a_inline_parse` | `9.937 µs` | `10.416 µs` | `+4.8%` |
+| `14b_inline_parse_and_expand` | `9.916 µs` | `10.395 µs` | `+4.8%` |
+| `15a_serialize_json_nested` | `328.14 ns` | `329.59 ns` | `+0.4%` |
+| `15b_serialize_json_simplified` | `100.71 ns` | `102.36 ns` | `+1.6%` |
+| `15c_deserialize_json` | `1.082 µs` | `1.144 µs` | `+5.8%` |
+| `batch_parse/100_texts` | `1.594 ms` (`62.73 Kelem/s`) | `1.612 ms` (`62.03 Kelem/s`) | `+1.1%` |
+| `batch_parse/1000_texts` | `15.868 ms` (`63.02 Kelem/s`) | `16.041 ms` (`62.34 Kelem/s`) | `+1.1%` |
+
+New Stage 12–14 opt-in feature workloads on RC:
+- `16a_parse_with_metadata_simple`: `4.177 µs` (`+6.6%` vs `04_simple_unambiguous`)
+- `16b_parse_with_metadata_ranges`: `14.565 µs`
+- `16c_parse_with_metadata_multi_25x`: `100.56 µs` (`+3.6%` vs `10_multi_quantity_25x`)
+- `17a_default_compound_and_words`: `51.304 µs` vs `17b_strict_compound_and_words`: `47.990 µs` (`-6.5%`)
+- `18a_default_ambiguous_prefs`: `12.619 µs` vs `18b_preference_enabled_ambiguous`: `12.928 µs` (`+2.4%`)
+- `batch_parse/100_texts_with_metadata`: `1.654 ms` (`+2.6%` vs `batch_parse/100_texts`)
+
+Allocation probe (`examples/allocation_probe.rs`): `size_of Quantity=360 B`, `SourceMetadata=200 B`, `AnnotatedQuantity=560 B`; `simple` plain `115` allocs (`8,028 B`) vs metadata `118` allocs (`8,839 B`); `range` plain `175` allocs (`15,236 B`) vs metadata `185` allocs (`16,158 B`).
+
+`scripts/benchmark_compare.py` (`v0.2.0` RC vs Python `quantulum3 0.11.0` heuristic): **2.34x to 201.38x** faster across all 12 compared workloads (`04_simple_unambiguous`: `4.17 µs` vs `421.70 µs`, **101.13x**; `08_ambiguous_contextual`: `8.17 µs` vs `1,511.23 µs`, **184.97x**; `13_spoken_expansion`: `0.42 µs` vs `84.58 µs`, **201.38x**; `BATCH_SCALING` `10,000` texts: `0.1748 s` / `57,194 texts/s` vs `10.2103 s` / `979.4 texts/s`).

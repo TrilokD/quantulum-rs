@@ -82,3 +82,12 @@ Executed across all 12 isolated targets on WSL2 (`FedoraLinux-42`, `nightly`, `c
 - **Isolation & Safety**: `python/src/lib.rs` enforces `#![forbid(unsafe_code)]`, Edition `2024`, MSRV `1.85.0`, `abi3-py310`, and bounded batching (`MAX_BATCH_TEXTS = 1_000_000`). GIL is released via `py.detach(...)` only after all Python-to-Rust string extractions complete.
 - **Vulnerability & License Audit (`python/`)**: Upgraded `pyo3` `0.28.3 -> 0.30.1` after `cargo audit` flagged `RUSTSEC-2026-0176` & `RUSTSEC-2026-0177` (patched in `>=0.29.0`). Final `cargo audit` (`33` locked dependencies) -> **`0` vulnerabilities**; `cargo deny check` -> **`advisories ok, bans ok, licenses ok, sources ok`**.
 - **Distribution Hygiene**: `twine check --strict` passed on both `quantulum_rs-0.1.0-cp310-abi3-win_amd64.whl` (~1.09 MiB) and `quantulum_rs-0.1.0.tar.gz` (~352 KiB); zero ONNX weights, `wiki.json`, `usage.json`, `common-words.*`, or `target/` artifacts included.
+
+---
+
+## 7. Stage 15 Release Validation Audit (`v0.2.0` RC)
+
+- **Core, Neural & Python Audits**: `cargo audit` & `cargo deny check` passed across root (`50` locked crates, `0` vulnerabilities), `crates/quantulum-potion` (`108` locked crates, `0` vulnerabilities, `RUSTSEC-2024-0436` documented), and `python/` (`34` locked crates, `0` vulnerabilities).
+- **Stage 15 WSL2 Fuzzing (`12` targets × `100,000` runs each = `1,200,000` new runs; `2,718,358` cumulative)**: `0` crashes and `0` timeouts across `fuzz_normalize` (`3s`), `fuzz_offset_map_compose` (`2s`), `fuzz_unit_scanner` (`3s`), `fuzz_dimensions` (`5s`), `fuzz_context_dataset` (`0s`), `fuzz_common_words` (`1s`), `fuzz_numbers` (`38s`), `fuzz_registry_loading` (`215s`), `fuzz_quantity_deser` (`0s`), `fuzz_spoken` (`2s`), `fuzz_inline_parse` (`56s`), and `fuzz_parse` (`444s`).
+- **Stage 15 Coverage (`cargo +stable llvm-cov --locked --summary-only`)**: Regions **`90.52%`** (`4,372/4,830`), Functions **`94.61%`** (`386/408`), Lines **`92.14%`** (`4,337/4,707`).
+- **Stage 15 Targeted Mutation Verification (`choose_unit_windowed` in `src/disambiguate.rs`)**: `36` mutants tested -> **`34` caught, `2` missed** (pre-fix; `2` additional guard assertions added in `tests/parser_disambiguation_tests.rs`, though `foot` ordering at `idx 0` kept those 2 `==` -> `!=` checks on line 683 unexercised).
