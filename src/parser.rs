@@ -2,7 +2,9 @@
 
 use std::sync::{Arc, LazyLock};
 
-use crate::disambiguate::{ContextDataset, DocumentTokens, HeuristicDisambiguator};
+use crate::disambiguate::{
+    ContextDataset, DocumentTokens, HeuristicDisambiguator, UnitPreferences,
+};
 use crate::error::QuantulumError;
 use crate::measurement::{Disambiguator, reconcile_unit_from_dimensions};
 use crate::normalize::OffsetMap;
@@ -76,6 +78,7 @@ pub struct QuantulumParser {
     common_words: CommonWords,
     disambiguator: Arc<dyn Disambiguator>,
     strict_compound_delimiters: bool,
+    unit_preferences: Option<Arc<UnitPreferences>>,
 }
 
 impl std::fmt::Debug for QuantulumParser {
@@ -105,6 +108,7 @@ impl QuantulumParser {
             common_words: CommonWords::empty(),
             disambiguator: Arc::new(HeuristicDisambiguator::new()),
             strict_compound_delimiters: false,
+            unit_preferences: None,
         }
     }
 
@@ -112,6 +116,12 @@ impl QuantulumParser {
     #[must_use]
     pub fn strict_compound_delimiters(&self) -> bool {
         self.strict_compound_delimiters
+    }
+
+    /// Returns the configured [`UnitPreferences`], if any (`GH #151`).
+    #[must_use]
+    pub fn unit_preferences(&self) -> Option<&UnitPreferences> {
+        self.unit_preferences.as_deref()
     }
 
     /// Returns a [`QuantulumParserBuilder`] for configuring registry, word list,
@@ -327,6 +337,8 @@ impl QuantulumParser {
 pub struct QuantulumParserBuilder {
     registry: Option<Arc<Registry>>,
     common_words: Option<CommonWords>,
+    context_dataset: Option<Arc<ContextDataset>>,
+    unit_preferences: Option<UnitPreferences>,
     disambiguator: Option<Arc<dyn Disambiguator>>,
     strict_compound_delimiters: bool,
 }
@@ -349,9 +361,14 @@ impl QuantulumParserBuilder {
     /// Configures a [`HeuristicDisambiguator`] backed by an external [`ContextDataset`].
     #[must_use]
     pub fn context_dataset(mut self, dataset: Arc<ContextDataset>) -> Self {
-        self.disambiguator = Some(Arc::new(HeuristicDisambiguator::with_context_dataset(
-            dataset,
-        )));
+        self.context_dataset = Some(dataset);
+        self
+    }
+
+    /// Configures ordered [`UnitPreferences`] for tie-breaking and fallback disambiguation (`GH #151`).
+    #[must_use]
+    pub fn unit_preferences(mut self, preferences: UnitPreferences) -> Self {
+        self.unit_preferences = Some(preferences);
         self
     }
 
@@ -376,15 +393,34 @@ impl QuantulumParserBuilder {
             Some(r) => r,
             None => Registry::shared_en_us()?,
         };
+        let unit_preferences = match self.unit_preferences {
+            Some(prefs) => {
+                prefs.validate_against(&registry)?;
+                Some(Arc::new(prefs))
+            }
+            None => None,
+        };
+        let disambiguator: Arc<dyn Disambiguator> = match self.disambiguator {
+            Some(d) => d,
+            None => {
+                let mut h = match self.context_dataset {
+                    Some(ds) => HeuristicDisambiguator::with_context_dataset(ds),
+                    None => HeuristicDisambiguator::new(),
+                };
+                if let Some(prefs) = &unit_preferences {
+                    h = h.with_unit_preferences(Arc::clone(prefs));
+                }
+                Arc::new(h)
+            }
+        };
         let scanner = UnitScanner::from_registry(&registry.units);
         Ok(QuantulumParser {
             registry,
             scanner,
             common_words: self.common_words.unwrap_or_default(),
-            disambiguator: self
-                .disambiguator
-                .unwrap_or_else(|| Arc::new(HeuristicDisambiguator::new())),
+            disambiguator,
             strict_compound_delimiters: self.strict_compound_delimiters,
+            unit_preferences,
         })
     }
 }

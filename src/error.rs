@@ -85,4 +85,12 @@ pub enum QuantulumError {
     /// Failed to initialize the shared default registry.
     #[error("registry initialization failed: {0}")]
     RegistryInit(String),
+
+    /// A unit preference entry references a unit name absent from the active registry.
+    #[error("unknown preferred unit '{unit}' in active registry")]
+    UnknownPreferredUnit { unit: String },
+
+    /// A unit preference entry is malformed (e.g. empty surface key or empty unit name).
+    #[error("invalid unit preference configuration: {reason}")]
+    InvalidUnitPreference { reason: &'static str },
 }

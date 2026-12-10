@@ -185,6 +185,17 @@ class ContextDatasetLimits:
         max_tokens_per_entry: int = ...,
     ) -> None: ...
 
+class UnitPreferenceLimits:
+    max_entries: int
+    max_units_per_entry: int
+    max_name_bytes: int
+    def __init__(
+        self,
+        max_entries: int = ...,
+        max_units_per_entry: int = ...,
+        max_name_bytes: int = ...,
+    ) -> None: ...
+
 class QuantulumParser:
     def __init__(
         self,
@@ -199,6 +210,8 @@ class QuantulumParser:
         context_dataset_json: Optional[str] = None,
         context_limits: Optional[ContextDatasetLimits] = None,
         strict_compound_delimiters: bool = False,
+        unit_preferences: Optional[dict[str, Sequence[str]] | Sequence[str]] = None,
+        unit_preference_limits: Optional[UnitPreferenceLimits] = None,
     ) -> None: ...
     @property
     def strict_compound_delimiters(self) -> bool: ...

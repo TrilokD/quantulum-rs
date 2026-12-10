@@ -28,6 +28,7 @@ pub mod unit_scanner;
 pub use dimension::{Dimension, DimensionKey, key_from_dimensions};
 pub use disambiguate::{
     ContextDataset, ContextDatasetLimits, DocumentTokens, HeuristicDisambiguator,
+    UnitPreferenceLimits, UnitPreferences,
 };
 pub use entity::Entity;
 pub use error::QuantulumError;

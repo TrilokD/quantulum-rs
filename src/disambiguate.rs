@@ -11,6 +11,7 @@ use serde::Deserialize;
 use crate::entity::Entity;
 use crate::error::QuantulumError;
 use crate::measurement::Disambiguator;
+use crate::registry::Registry;
 use crate::unit::Unit;
 
 /// Maximum context tokens inspected on each side of a measurement span.
@@ -41,6 +42,184 @@ impl Default for ContextDatasetLimits {
 struct RawContextEntry {
     unit: String,
     text: String,
+}
+
+/// Resource limits for user-configured [`UnitPreferences`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnitPreferenceLimits {
+    /// Maximum number of surface-scoped preference entries (default: 4,096).
+    pub max_entries: usize,
+    /// Maximum number of preferred unit names per entry or global list (default: 64).
+    pub max_units_per_entry: usize,
+    /// Maximum UTF-8 byte length of a surface key or preferred unit name (default: 256).
+    pub max_name_bytes: usize,
+}
+
+impl Default for UnitPreferenceLimits {
+    fn default() -> Self {
+        Self {
+            max_entries: 4_096,
+            max_units_per_entry: 64,
+            max_name_bytes: 256,
+        }
+    }
+}
+
+/// Ordered user preferences for ambiguous unit disambiguation (`GH #151`).
+///
+/// Preferences act as tie-breaking and fallback guidance after contextual evidence
+/// (`ContextDataset` overlap and lexical cues) and before alphabetical fallback.
+/// They never introduce candidates that were not recognized by the scanner.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct UnitPreferences {
+    by_surface: HashMap<String, Vec<String>>,
+    global: Vec<String>,
+    limits: UnitPreferenceLimits,
+}
+
+impl UnitPreferences {
+    /// Creates empty [`UnitPreferences`] with [`UnitPreferenceLimits::default`].
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Creates empty [`UnitPreferences`] with explicit [`UnitPreferenceLimits`].
+    #[must_use]
+    pub fn with_limits(limits: UnitPreferenceLimits) -> Self {
+        Self {
+            by_surface: HashMap::new(),
+            global: Vec::new(),
+            limits,
+        }
+    }
+
+    /// Returns the configured [`UnitPreferenceLimits`].
+    #[must_use]
+    pub fn limits(&self) -> UnitPreferenceLimits {
+        self.limits
+    }
+
+    /// Returns `true` if neither surface-scoped nor global preferences are configured.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.by_surface.is_empty() && self.global.is_empty()
+    }
+
+    fn normalize_unit_list(&self, units: &[&str]) -> Result<Vec<String>, QuantulumError> {
+        if units.len() > self.limits.max_units_per_entry {
+            return Err(QuantulumError::ResourceLimitExceeded {
+                kind: "unit preferences per entry",
+                limit: self.limits.max_units_per_entry,
+                actual: units.len(),
+            });
+        }
+        let mut out = Vec::with_capacity(units.len());
+        let mut seen = HashSet::with_capacity(units.len());
+        for &u in units {
+            if u.is_empty() {
+                return Err(QuantulumError::InvalidUnitPreference {
+                    reason: "preferred unit name must not be empty",
+                });
+            }
+            if u.len() > self.limits.max_name_bytes {
+                return Err(QuantulumError::ResourceLimitExceeded {
+                    kind: "unit preference name bytes",
+                    limit: self.limits.max_name_bytes,
+                    actual: u.len(),
+                });
+            }
+            if seen.insert(u) {
+                out.push(u.to_string());
+            }
+        }
+        Ok(out)
+    }
+
+    /// Sets ordered preferred unit names for a specific unit `surface` or symbol (e.g. `"\""` or `"F"`).
+    /// Duplicate unit names are deduplicated preserving first occurrence.
+    pub fn prefer_for_surface(
+        &mut self,
+        surface: impl Into<String>,
+        units: &[&str],
+    ) -> Result<&mut Self, QuantulumError> {
+        let surface = surface.into();
+        if surface.is_empty() {
+            return Err(QuantulumError::InvalidUnitPreference {
+                reason: "surface key must not be empty",
+            });
+        }
+        if surface.len() > self.limits.max_name_bytes {
+            return Err(QuantulumError::ResourceLimitExceeded {
+                kind: "unit preference key bytes",
+                limit: self.limits.max_name_bytes,
+                actual: surface.len(),
+            });
+        }
+        if !self.by_surface.contains_key(&surface)
+            && self.by_surface.len() >= self.limits.max_entries
+        {
+            return Err(QuantulumError::ResourceLimitExceeded {
+                kind: "unit preference entries",
+                limit: self.limits.max_entries,
+                actual: self.by_surface.len() + 1,
+            });
+        }
+        let deduped = self.normalize_unit_list(units)?;
+        self.by_surface.insert(surface, deduped);
+        Ok(self)
+    }
+
+    /// Sets global ordered preferred unit names applied when no surface-specific preference matches.
+    /// Duplicate unit names are deduplicated preserving first occurrence.
+    pub fn prefer_units(&mut self, units: &[&str]) -> Result<&mut Self, QuantulumError> {
+        self.global = self.normalize_unit_list(units)?;
+        Ok(self)
+    }
+
+    /// Validates that every configured preferred unit name exists in `registry`.
+    pub fn validate_against(&self, registry: &Registry) -> Result<(), QuantulumError> {
+        for u in &self.global {
+            if !registry.units.names.contains_key(u) {
+                return Err(QuantulumError::UnknownPreferredUnit { unit: u.clone() });
+            }
+        }
+        for list in self.by_surface.values() {
+            for u in list {
+                if !registry.units.names.contains_key(u) {
+                    return Err(QuantulumError::UnknownPreferredUnit { unit: u.clone() });
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Returns `(tier, index)` rank for `(surface, unit_name)`, where lower is preferred:
+    /// tier `0` = surface-specific preference, tier `1` = global preference, `None` = unpreferred.
+    #[must_use]
+    pub fn rank_for(&self, surface: &str, unit_name: &str) -> Option<(u8, usize)> {
+        if let Some(list) = self.by_surface.get(surface) {
+            if let Some(idx) = list.iter().position(|u| u == unit_name) {
+                return Some((0, idx));
+            }
+        }
+        self.global
+            .iter()
+            .position(|u| u == unit_name)
+            .map(|idx| (1, idx))
+    }
+
+    /// Returns the configured surface-scoped preference map.
+    #[must_use]
+    pub fn by_surface(&self) -> &HashMap<String, Vec<String>> {
+        &self.by_surface
+    }
+
+    /// Returns the configured global preference list.
+    #[must_use]
+    pub fn global(&self) -> &[String] {
+        &self.global
+    }
 }
 
 /// Optional externally supplied context dataset for word-overlap disambiguation.
@@ -250,6 +429,9 @@ fn domain_cues_for_entity(entity_name: &str) -> &'static [&'static str] {
         "current" => &[
             "current", "ampere", "amperes", "amperage", "draw", "draws", "motor",
         ],
+        "length" => &[
+            "length", "long", "wide", "width", "tall", "height", "distance", "depth",
+        ],
         "angle" => &[
             "angle",
             "angles",
@@ -314,13 +496,17 @@ fn domain_cues_for_entity(entity_name: &str) -> &'static [&'static str] {
 #[derive(Debug, Clone, Default)]
 pub struct HeuristicDisambiguator {
     dataset: Option<Arc<ContextDataset>>,
+    preferences: Option<Arc<UnitPreferences>>,
 }
 
 impl HeuristicDisambiguator {
-    /// Creates a default [`HeuristicDisambiguator`] with no external dataset.
+    /// Creates a default [`HeuristicDisambiguator`] with no external dataset or preferences.
     #[must_use]
     pub fn new() -> Self {
-        Self { dataset: None }
+        Self {
+            dataset: None,
+            preferences: None,
+        }
     }
 
     /// Creates a [`HeuristicDisambiguator`] backed by an external [`ContextDataset`].
@@ -328,7 +514,24 @@ impl HeuristicDisambiguator {
     pub fn with_context_dataset(dataset: Arc<ContextDataset>) -> Self {
         Self {
             dataset: Some(dataset),
+            preferences: None,
         }
+    }
+
+    /// Creates a [`HeuristicDisambiguator`] with ordered [`UnitPreferences`].
+    #[must_use]
+    pub fn with_preferences(preferences: Arc<UnitPreferences>) -> Self {
+        Self {
+            dataset: None,
+            preferences: Some(preferences),
+        }
+    }
+
+    /// Attaches ordered [`UnitPreferences`] to this [`HeuristicDisambiguator`].
+    #[must_use]
+    pub fn with_unit_preferences(mut self, preferences: Arc<UnitPreferences>) -> Self {
+        self.preferences = Some(preferences);
+        self
     }
 
     fn score_with_dataset(&self, label_name: &str, window_words: &[&str]) -> (f64, usize) {
@@ -397,6 +600,20 @@ impl HeuristicDisambiguator {
     }
 }
 
+fn pref_is_better(
+    cand_pref: Option<(u8, usize)>,
+    best_pref: Option<(u8, usize)>,
+    cand_name: &str,
+    best_name: &str,
+) -> bool {
+    match (cand_pref, best_pref) {
+        (Some(cp), Some(bp)) => cp < bp || (cp == bp && cand_name < best_name),
+        (Some(_), None) => true,
+        (None, Some(_)) => false,
+        (None, None) => cand_name < best_name,
+    }
+}
+
 impl Disambiguator for HeuristicDisambiguator {
     fn choose_unit(
         &self,
@@ -443,33 +660,43 @@ impl Disambiguator for HeuristicDisambiguator {
         let mut best_rel = f64::NEG_INFINITY;
         let mut best_count = 0usize;
         let mut best_lex = f64::NEG_INFINITY;
+        let mut best_pref: Option<(u8, usize)> = None;
         let mut best_name = "";
 
+        let has_dataset = self.dataset.as_ref().is_some_and(|d| !d.is_empty());
+        let prefs = self.preferences.as_deref().filter(|p| !p.is_empty());
+
         for (idx, cand) in candidates.iter().enumerate() {
-            let (rel, count) = if self.dataset.as_ref().is_some_and(|d| !d.is_empty()) {
+            let (rel, count) = if has_dataset {
                 self.score_with_dataset(&cand.name, window_words)
             } else {
                 (0.0, 0)
             };
             let lex = self.score_unit_lexical(cand, surface, window_words);
+            let pref = prefs.and_then(|p| p.rank_for(surface, &cand.name));
 
-            let is_better = if self.dataset.as_ref().is_some_and(|d| !d.is_empty()) {
-                rel > best_rel
+            let is_better = if idx == 0 {
+                true
+            } else if has_dataset {
+                (rel > best_rel)
                     || (rel == best_rel && count > best_count)
                     || (rel == best_rel && count == best_count && lex > best_lex)
                     || (rel == best_rel
                         && count == best_count
                         && lex == best_lex
-                        && cand.name.as_str() < best_name)
+                        && pref_is_better(pref, best_pref, cand.name.as_str(), best_name))
             } else {
-                lex > best_lex || (lex == best_lex && cand.name.as_str() < best_name)
+                (lex > best_lex)
+                    || (lex == best_lex
+                        && pref_is_better(pref, best_pref, cand.name.as_str(), best_name))
             };
 
-            if idx == 0 || is_better {
+            if is_better {
                 best_idx = idx;
                 best_rel = rel;
                 best_count = count;
                 best_lex = lex;
+                best_pref = pref;
                 best_name = cand.name.as_str();
             }
         }

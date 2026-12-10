@@ -137,3 +137,11 @@
   1. Add `strict_compound_delimiters: bool` (default `false`) to `QuantulumParser` / `QuantulumParserBuilder` and Python `QuantulumParser`, threaded as a `bool` to `UnitScanner::scan_after_number_with_options`.
   2. Keep `idx == 0` adjacency between number and first atomic unit enabled (`10km`, `100kWh`, `20°C`), while gating `idx > 0` implicit concatenation (`""` operator) on `!strict_compound_delimiters && mul_op.is_none()`. Explicit operators (`*`, `/`, `·`, `per`, whitespace, parenthesized denominators) remain enabled in both modes.
 - **Trade-offs**: Zero extra allocations, zero new dependencies, and zero regression on default `parse()` / `parse_many()`.
+
+## ADR-022: Stage 14 Configurable Unit Preferences (`UnitPreferences`, GH #151)
+- **Context**: Upstream GH #151 requested user-configurable ordered preferences for ambiguous unit symbols (`24"`, `12.5 F`, `5 m`) as low-key disambiguation guidance.
+- **Decision**:
+  1. Introduce `UnitPreferences` and `UnitPreferenceLimits` (`max_entries=4096`, `max_units_per_entry=64`, `max_name_bytes=256`) supporting both surface-scoped (`prefer_for_surface`) and global (`prefer_units`) ordered lists with first-seen deduplication and typed error validation (`UnknownPreferredUnit`, `InvalidUnitPreference`, `ResourceLimitExceeded`).
+  2. Validate preferences against the active `Registry` in `QuantulumParserBuilder::build()`.
+  3. Apply preferences in `HeuristicDisambiguator::choose_unit_windowed` strictly as tie-breaking/fallback guidance after `(rel, count, lex)` and before alphabetical fallback, preserving `Disambiguator` trait compatibility and never overriding confident custom or `PotionDisambiguator` neural predictions.
+- **Trade-offs**: Zero overhead on default parsing (`preferences: None`), no global mutable state, and MSRV `1.85.0` preserved. Adding `UnknownPreferredUnit` and `InvalidUnitPreference` to `QuantulumError` without `#[non_exhaustive]` preserves `0.1.0` compatibility for existing exhaustive matches on `0.1.0` variants, while downstream crates matching `QuantulumError` exhaustively must handle the two new variants (`#[non_exhaustive]` deferred to `0.2.0`).

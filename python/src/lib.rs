@@ -15,7 +15,7 @@ use quantulum_rs::{
     ContextDatasetLimits as RustContextDatasetLimits, Dimension as RustDimension,
     Entity as RustEntity, Quantity as RustQuantity, QuantulumError, QuantulumParser as RustParser,
     RegistryBuilder, RegistryLimits as RustRegistryLimits, SourceMetadata as RustSourceMetadata,
-    Unit as RustUnit,
+    Unit as RustUnit, UnitPreferenceLimits as RustUnitPreferenceLimits, UnitPreferences,
 };
 
 const MAX_BATCH_TEXTS: usize = 1_000_000;
@@ -1034,6 +1034,47 @@ impl PyContextDatasetLimits {
     }
 }
 
+/// Resource limits for user-configured `unit_preferences`.
+#[pyclass(
+    name = "UnitPreferenceLimits",
+    frozen,
+    eq,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PyUnitPreferenceLimits {
+    #[pyo3(get)]
+    pub max_entries: usize,
+    #[pyo3(get)]
+    pub max_units_per_entry: usize,
+    #[pyo3(get)]
+    pub max_name_bytes: usize,
+}
+
+impl From<&PyUnitPreferenceLimits> for RustUnitPreferenceLimits {
+    fn from(l: &PyUnitPreferenceLimits) -> Self {
+        Self {
+            max_entries: l.max_entries,
+            max_units_per_entry: l.max_units_per_entry,
+            max_name_bytes: l.max_name_bytes,
+        }
+    }
+}
+
+#[pymethods]
+impl PyUnitPreferenceLimits {
+    #[new]
+    #[pyo3(signature = (max_entries=4_096, max_units_per_entry=64, max_name_bytes=256))]
+    fn new(max_entries: usize, max_units_per_entry: usize, max_name_bytes: usize) -> Self {
+        Self {
+            max_entries,
+            max_units_per_entry,
+            max_name_bytes,
+        }
+    }
+}
+
 /// Configurable, immutable, thread-safe (`Send + Sync`) quantity parser.
 #[pyclass(name = "QuantulumParser", frozen, module = "quantulum_rs")]
 pub struct PyQuantulumParser {
@@ -1055,7 +1096,9 @@ impl PyQuantulumParser {
         common_words_limits=None,
         context_dataset_json=None,
         context_limits=None,
-        strict_compound_delimiters=false
+        strict_compound_delimiters=false,
+        unit_preferences=None,
+        unit_preference_limits=None
     ))]
     fn new(
         lang: &str,
@@ -1068,6 +1111,8 @@ impl PyQuantulumParser {
         context_dataset_json: Option<&str>,
         context_limits: Option<PyContextDatasetLimits>,
         strict_compound_delimiters: bool,
+        unit_preferences: Option<&Bound<'_, PyAny>>,
+        unit_preference_limits: Option<PyUnitPreferenceLimits>,
     ) -> PyResult<Self> {
         if lang != "en_US" {
             return Err(PyValueError::new_err(format!(
@@ -1119,6 +1164,36 @@ impl PyQuantulumParser {
             let ds = ContextDataset::from_json_with_limits(ctx_json, ds_limits)
                 .map_err(map_quantulum_err)?;
             builder = builder.context_dataset(Arc::new(ds));
+        }
+
+        if let Some(prefs_obj) = unit_preferences {
+            let pref_limits = unit_preference_limits
+                .as_ref()
+                .map(RustUnitPreferenceLimits::from)
+                .unwrap_or_default();
+            let mut prefs = UnitPreferences::with_limits(pref_limits);
+            if let Ok(dict) = prefs_obj.cast::<PyDict>() {
+                for (k, v) in dict.iter() {
+                    let key: String = k.extract()?;
+                    let list: Vec<String> = v.extract()?;
+                    let refs: Vec<&str> = list.iter().map(String::as_str).collect();
+                    if key == "*" {
+                        prefs.prefer_units(&refs).map_err(map_quantulum_err)?;
+                    } else {
+                        prefs
+                            .prefer_for_surface(key, &refs)
+                            .map_err(map_quantulum_err)?;
+                    }
+                }
+            } else if let Ok(list) = prefs_obj.extract::<Vec<String>>() {
+                let refs: Vec<&str> = list.iter().map(String::as_str).collect();
+                prefs.prefer_units(&refs).map_err(map_quantulum_err)?;
+            } else {
+                return Err(PyTypeError::new_err(
+                    "unit_preferences must be a dict[str, list[str]] or sequence of str",
+                ));
+            }
+            builder = builder.unit_preferences(prefs);
         }
 
         let builder = builder.strict_compound_delimiters(strict_compound_delimiters);
@@ -1415,6 +1490,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyRegistryLimits>()?;
     m.add_class::<PyCommonWordsLimits>()?;
     m.add_class::<PyContextDatasetLimits>()?;
+    m.add_class::<PyUnitPreferenceLimits>()?;
     m.add_class::<PyQuantulumParser>()?;
     m.add_function(wrap_pyfunction!(parse, m)?)?;
     m.add_function(wrap_pyfunction!(parse_many, m)?)?;

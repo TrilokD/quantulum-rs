@@ -432,3 +432,28 @@ def test_stage13_strict_compound_delimiters():
     assert ann.raw_unit == "W/(m*K)"
     assert ann.numeric_span == (0, 4)
     assert ann.unit_span == (5, 12)
+
+
+def test_stage14_unit_preferences():
+    from quantulum_rs import QuantulumParser, UnitPreferenceLimits
+
+    p_arc = QuantulumParser(unit_preferences={'"': ["second of arc", "inch"]})
+    assert p_arc.parse('24"')[0].unit.name == "second of arc"
+    assert p_arc.parse('It is 24" long.')[0].unit.name == "inch"
+
+    p_farad = QuantulumParser(unit_preferences={"F": ["farad", "degree fahrenheit"]})
+    assert p_farad.parse("12.5 F")[0].unit.name == "farad"
+    assert p_farad.parse("The temperature is 350 F.")[0].unit.name == "degree fahrenheit"
+
+    p_global = QuantulumParser(unit_preferences=["second of arc", "farad"])
+    assert p_global.parse('24"')[0].unit.name == "second of arc"
+    assert p_global.parse("12.5 F")[0].unit.name == "farad"
+
+    with pytest.raises(ValueError):
+        QuantulumParser(unit_preferences={"m": ["nonexistent_unit"]})
+
+    with pytest.raises(MemoryError):
+        QuantulumParser(
+            unit_preferences={"m": ["metre", "minute"]},
+            unit_preference_limits=UnitPreferenceLimits(max_units_per_entry=1),
+        )

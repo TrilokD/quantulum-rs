@@ -220,6 +220,26 @@ fn bench_workloads(c: &mut Criterion) {
         b.iter(|| black_box(strict_parser.parse(black_box(strict_sample)).unwrap()))
     });
 
+    // 18. Default vs preference-enabled ambiguous parsing
+    let mut bench_prefs = quantulum_rs::UnitPreferences::new();
+    bench_prefs
+        .prefer_for_surface("\"", &["second of arc", "inch"])
+        .unwrap();
+    bench_prefs
+        .prefer_for_surface("F", &["farad", "degree fahrenheit"])
+        .unwrap();
+    let pref_parser = QuantulumParser::builder()
+        .unit_preferences(bench_prefs)
+        .build()
+        .unwrap();
+    let ambig_sample = "The board is 24\" and capacitor is 12.5 F while oven is 350 F.";
+    c.bench_function("18a_default_ambiguous_prefs", |b| {
+        b.iter(|| black_box(parser.parse(black_box(ambig_sample)).unwrap()))
+    });
+    c.bench_function("18b_preference_enabled_ambiguous", |b| {
+        b.iter(|| black_box(pref_parser.parse(black_box(ambig_sample)).unwrap()))
+    });
+
     // Batch scaling via Criterion (100 and 1,000 texts cycling 10-text shared corpus)
     let corpus = build_shared_corpus();
     let mut group = c.benchmark_group("batch_parse");

@@ -1,7 +1,19 @@
 #![no_main]
 
+use std::sync::LazyLock;
+
 use libfuzzer_sys::fuzz_target;
-use quantulum_rs::{parse, parse_with_metadata, slice_char_span};
+use quantulum_rs::{QuantulumParser, UnitPreferences, parse, parse_with_metadata, slice_char_span};
+
+static PREF_PARSER: LazyLock<QuantulumParser> = LazyLock::new(|| {
+    let mut prefs = UnitPreferences::new();
+    let _ = prefs.prefer_for_surface("\"", &["second of arc", "inch"]);
+    let _ = prefs.prefer_for_surface("F", &["farad", "degree fahrenheit"]);
+    QuantulumParser::builder()
+        .unit_preferences(prefs)
+        .build()
+        .expect("valid pref parser")
+});
 
 fuzz_target!(|data: &str| {
     if data.len() > 8192 {
@@ -31,6 +43,15 @@ fuzz_target!(|data: &str| {
         }
         let qs2 = parse(data).expect("deterministic re-parse");
         assert_eq!(qs, qs2);
+
+        let pqs = PREF_PARSER.parse(data).expect("pref parser parse");
+        assert_eq!(pqs.len(), qs.len());
+        for q in &pqs {
+            assert!(q.value.is_finite());
+            if let Some((s, e)) = q.span {
+                let _ = slice_char_span(data, (s, e)).expect("valid pref span");
+            }
+        }
 
         let aqs = parse_with_metadata(data).expect("parse_with_metadata must match parse");
         assert_eq!(aqs.len(), qs.len());

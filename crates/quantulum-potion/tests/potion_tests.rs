@@ -175,4 +175,23 @@ fn potion_disambiguator_inference_and_thread_safety_if_model_present() {
             });
         }
     });
+
+    // Stage 14: UnitPreferences validated against registry without overriding confident neural predictions
+    let mut prefs = quantulum_rs::UnitPreferences::new();
+    prefs
+        .prefer_for_surface("F", &["farad", "degree fahrenheit"])
+        .unwrap();
+    let neural_with_prefs = QuantulumParser::builder()
+        .disambiguator(Arc::clone(&potion) as Arc<dyn quantulum_rs::Disambiguator>)
+        .unit_preferences(prefs)
+        .build()
+        .unwrap();
+    assert_eq!(
+        neural_with_prefs
+            .parse("The oven operates at 350 F.")
+            .unwrap()[0]
+            .unit
+            .name,
+        "degree fahrenheit"
+    );
 }

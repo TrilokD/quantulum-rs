@@ -192,12 +192,11 @@
 
 ### Issue #151 — Specify an order for preferred interpretations as low-key disambiguation
 - **URL**: https://github.com/nielstron/quantulum3/issues/151
-- **Primary Status**: `FEATURE_REQUEST`
-- **Reproduction Input**: `'Its about 24" long'`
+- **Primary Status**: `FIXED_IN_RUST` *(implemented in Stage 14 via opt-in `UnitPreferences` / `UnitPreferenceLimits` on `QuantulumParserBuilder` and Python `QuantulumParser`; remains `FEATURE_REQUEST` upstream)*
+- **Reproduction Input**: `'Its about 24" long'`, `'24"'`, `'12.5 F'`
 - **Observed Outputs**:
-  - `0.11.0` Heuristic: `[(24.0, 'second of arc', 'angle', '24"', (10, 13))]` (wrong without context!).
-  - `0.11.0` Potion, `HEAD`, & **`quantulum_rs`**: `[(24.0, 'inch', 'length', '24"', (10, 13))]` (`quantulum_rs` gets `inch` right via `"long"` length context cue!).
-- **Action / Priority**: Low — `quantulum-rs` already handles `'24" long'` correctly; adding a user-configurable unit preference map on `HeuristicDisambiguator` is a clean optional enhancement.
+  - `0.11.0` Heuristic: `[(24.0, 'second of arc', 'angle', '24"', (10, 13))]` on `'Its about 24" long'`.
+  - `quantulum_rs`: `'Its about 24" long'` resolves to `inch` via `"long"` length cue even when `"second of arc"` is preferred on `'"'`; context-free `'24"'` and `'12.5 F'` follow configured `UnitPreferences` tie-breaking.
 
 ### Issue #135 — Some quirks when parsing a general text...
 - **URL**: https://github.com/nielstron/quantulum3/issues/135

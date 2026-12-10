@@ -4,6 +4,10 @@ All notable changes to `quantulum-rs` will be documented in this file.
 
 ## [Unreleased]
 
+### Added (Stage 14)
+- Implemented **GH #151** via opt-in `UnitPreferences` and `UnitPreferenceLimits` on `QuantulumParserBuilder` / `HeuristicDisambiguator` (and `unit_preferences` / `unit_preference_limits` on Python `QuantulumParser`), validated against the active `Registry` (`UnknownPreferredUnit`, `InvalidUnitPreference`, `ResourceLimitExceeded`) and applied as tie-breaking/fallback guidance after contextual evidence (`tests/stage14_unit_preferences_tests.rs`, `python/tests/test_quantulum_rs.py`, `crates/quantulum-potion/tests/potion_tests.rs`).
+- Added `"length"` domain cues (`length`, `long`, `wide`, `width`, `tall`, `height`, `distance`, `depth`) to `HeuristicDisambiguator`.
+
 ### Added (Stage 13)
 - Implemented **GH #175** via opt-in `strict_compound_delimiters(bool)` on `QuantulumParserBuilder` (and `strict_compound_delimiters=False` on Python `QuantulumParser`), disabling implicit `""` unit concatenation (`1 PayPal`, `1 pplga`, `a gin`) while preserving compact atomic units (`10km`, `100kWh`, `20°C`), explicit compound operators (`*`, `/`, `per`, `·`, `x`, whitespace, parenthesized denominators), `SourceMetadata`, and unchanged default parsing behavior (`tests/stage13_strict_compound_tests.rs`, `python/tests/test_quantulum_rs.py`).
 
