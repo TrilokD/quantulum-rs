@@ -1,6 +1,6 @@
 # PYTHON_API.md — `quantulum_rs` Python API & Compatibility Matrix
 
-> **Distribution Status**: Not yet published to PyPI. Build locally from `python/` via `maturin build --release`.
+> **Distribution Status**: Published on [PyPI](https://pypi.org/project/quantulum-rs/) as `quantulum-rs` (`0.2.0`, `pip install quantulum-rs`; `abi3-py310` wheels). Local source builds use `maturin build --release --manifest-path python/Cargo.toml`.
 
 ## 1. Quick Usage
 
