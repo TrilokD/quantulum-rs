@@ -791,6 +791,39 @@ impl UnitRegistry {
             limits.max_graph_depth,
         )?;
 
+        // Stage 25.3 (GH #183): Extend case-sensitive {prefix_sym}{surface} / {prefix_sym}{plural}
+        // aliases to manually defined prefixed units (e.g. kilojoule -> kjoule, megabyte -> Mbyte).
+        let manual_aliases: Vec<(String, Vec<String>)> = merged
+            .iter()
+            .filter(|(_, m)| m.extra_symbols.is_empty())
+            .filter_map(|(name, m)| {
+                for &(prefix_sym, prefix_word) in METRIC_PREFIXES {
+                    if let Some(base_name) = name.strip_prefix(prefix_word) {
+                        if let Some(base) = merged.get(base_name) {
+                            if base.entity.is_some() && base.entity == m.entity {
+                                let mut aliases = Vec::new();
+                                for s in &base.surfaces {
+                                    if !s.contains(' ') {
+                                        aliases.push(format!("{prefix_sym}{s}"));
+                                        aliases.push(format!("{prefix_sym}{}", pluralize_en_us(s)));
+                                    }
+                                }
+                                if !aliases.is_empty() {
+                                    return Some((name.clone(), aliases));
+                                }
+                            }
+                        }
+                    }
+                }
+                None
+            })
+            .collect();
+        for (name, aliases) in manual_aliases {
+            if let Some(m) = merged.get_mut(&name) {
+                m.extra_symbols = aliases;
+            }
+        }
+
         // Validate dimensions & build Unit objects
         let unit_names_set: BTreeSet<String> = merged.keys().cloned().collect();
         let mut names: IndexMap<String, Arc<Unit>> = IndexMap::with_capacity(merged.len());

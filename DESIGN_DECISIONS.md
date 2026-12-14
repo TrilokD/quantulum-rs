@@ -192,3 +192,10 @@
   2. Exclude exact-case ISO `currency_code` symbols from `symbols_lower_map` so `"100 try"` / `"100 sar"` never match `TRY`/`SAR` via case-insensitive fallback, while `"100 TRY"` and `"TRY 100"` match via `symbols` and `prefix_symbols`.
   3. Expand `SI_PREFIXES` (`20 -> 24`), `BINARY_PREFIXES` (`8 -> 10`), `METRIC_PREFIXES` (`28 -> 34`), add `"hectare"` surface, set `"prefixes": ["all_SI"]` on `litre` (preserving explicit prefix lists on `metre`/`watt`), and add the 14 active ISO 4217 currencies to `src/data/units.json`.
 - **Trade-offs**: Default registry grows from `398` to `433` units (`+35`); `Unit.symbols` remains 100% backwards-compatible; zero new dependencies or network calls.
+
+## ADR-029: Stage 25.3 Comprehensive ISO 4217 & Manual Prefixed-Unit Aliases
+- **Context**: Stage 25.2 left 126 active ISO 4217 currencies uncovered and omitted `{prefix_sym}{surface}` aliases on manually defined prefixed units (e.g. `kilojoule`, `megabyte`, `kilogram`) whose multi-dimensional or historical definitions do not use `"prefixes"`.
+- **Decision**:
+  1. Embed all `155` active circulating national/regional ISO 4217 currencies from SIX Group `list-one.xml` (`2026-09-17`), excluding `23` non-circulating List One codes (`4` precious metals, `2` sentinel codes, `7` bond/accounting units, `10` funds), using `[code]` as exact-case symbol and excluding `currency_code` from `symbols_lower_map`.
+  2. Run a post-merge pass in `UnitRegistry::from_layers` (`src/registry.rs`) that checks manually defined prefixed units (`extra_symbols.is_empty()`) against `METRIC_PREFIXES` and `merged.get(base_name)` with matching `entity`, indexing `{prefix_sym}{surface}` and `{prefix_sym}{plural}` (single-word surfaces) into `symbols_map`.
+- **Trade-offs**: Default registry expands from `433` to `559` units (`612` derived keys); zero new runtime dependencies, zero network calls, zero `Unit.symbols` breakage, and exact-case protection against English prose false positives.

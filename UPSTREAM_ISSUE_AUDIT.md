@@ -131,13 +131,13 @@
 
 ### Issue #183 — Add recognition for `<prefix><unit_surface>` combinations
 - **URL**: https://github.com/nielstron/quantulum3/issues/183
-- **Primary Status**: `FEATURE_REQUEST`
-- **Reproduction Input**: `"15 Mlitre/day"`
+- **Primary Status**: `FEATURE_REQUEST` (**Implemented in `quantulum-rs` Stages 25.2–25.3**)
+- **Reproduction Input**: `"15 Mlitre/day"`, `"5 kjoule"`, `"64 Mbyte"`
 - **Observed Outputs**:
-  - `0.11.0` Heuristic & Potion: `[(15000000.0, 'litre per day', 'volumetric flow', '15 Mlitre/day', (0, 13))]` (`0.11.0` parses `M` as `1e6` multiplier? Actually `Mlitre` matched `M` * `litre` or special prefix!).
-  - `HEAD` (`b75b307`) & `quantulum_rs`: `[(15.0, 'dimensionless', 'dimensionless', '15', (0, 2))]`.
-- **Root Cause**: Prefix expansion in `load.py` / `src/registry.rs` expands prefixes over `symbols` (e.g. `ML`, `Ml`), not `surfaces` (`Mlitre`). In `0.11.0`, `"Mlitre"` was parsed as glued `M` * `litre`; in `HEAD` (`b75b307`, PR `#267` commit `82f16e9`), `is_unit_word("litre")` is `True` and `get_unit()` forbids gluing a symbol (`M`) to a unit word (`litre`) (`"Unit word glued to a unit, cut the word"`), returning `15.0 dimensionless`.
-- **Proposed Fix / Complexity**: Medium (expanding SI prefixes onto surfaces risks false positives on words). Priority: Low.
+  - `0.11.0` Heuristic & Potion: `[(15000000.0, 'litre per day', 'volumetric flow', '15 Mlitre/day', (0, 13))]`.
+  - `HEAD` (`b75b307`): `[(15.0, 'dimensionless', 'dimensionless', '15', (0, 2))]`.
+  - `quantulum-rs` (Stage 25.2–25.3): `[(15.0, 'megalitre per day', 'volumetric flow', '15 Mlitre/day', (0, 13))]`, `[(5.0, 'kilojoule', 'energy', '5 kjoule', (0, 8))]`, `[(64.0, 'megabyte', 'data storage', '64 Mbyte', (0, 8))]`.
+- **Root Cause & Fix**: Prefix expansion in `load.py` / `src/registry.rs` previously expanded prefixes only over `symbols` (`ML`, `Ml`), not `surfaces` (`Mlitre`). Stages 25.2–25.3 index case-sensitive `{prefix_sym}{surface}` / `{prefix_sym}{plural}` aliases in `UnitRegistry.symbols` for both prefix-macro units and manually defined prefixed units without mutating `Unit.symbols` or `symbols_lower`.
 
 ### Issue #176 — Enable passing a custom "common words" list
 - **URL**: https://github.com/nielstron/quantulum3/issues/176
@@ -408,5 +408,5 @@ Reaudited on 2026-12-10 against published `quantulum-rs` `0.2.0` (`quantulum_rs-
    - **`SourceMetadata::significant_digits()` helper (`#56`)** in `src/quantity.rs`: Additive helper deriving sig figs from `numeric_surface` (`"1.200"` -> `4`) with zero breaking changes.
    - **Registry prefix-group shorthands (`#184`)** (`"all_SI"`, `"all_binary"`) in `src/registry.rs` for custom registries.
 3. **Priority 3 — Deferred / Opt-In Only (High Complexity or High FP Risk)**:
-   - `#207` (nested conversion ranges), `#183` (`<prefix><unit_surface>`), `#158` (`QuantityTuple`), `#133`/`#3` (`pint` Python helper), `#156`/`#94` (multi-language registries).
+- **Resolved in `quantulum-rs` (Stages 25.1–25.3)**: `#264`, `#263`, `#283`, and `#183` (`<prefix><unit_surface>`). Remaining enhancement targets: `#207` (nested conversion ranges), `#158` (`QuantityTuple`), `#133`/`#3` (`pint` Python helper), `#156`/`#94` (multi-language registries).
    - **Keep out of scope**: `#226` (bare units), `#205` (vague ranges), `#25` (arbitrary nouns as units), `#4` (date parsing), `#7` (`wontfix`).

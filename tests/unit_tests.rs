@@ -326,7 +326,7 @@ fn external_registry_resource_limits_are_enforced() {
     let tiny = RegistryLimits {
         max_json_bytes: 32,
         max_entities: 80,
-        max_units: 500,
+        max_units: 600,
         max_dimensions_per_item: 1,
         max_prefixes_per_unit: 1,
         max_graph_depth: 64,
@@ -362,10 +362,10 @@ fn external_registry_resource_limits_are_enforced() {
         })
     ));
 
-    // Exceeds aggregate max_units via prefix expansion (built-in 433 + 1 base + 3 prefixes = 437 > 435)
+    // Exceeds aggregate max_units via prefix expansion (built-in 559 + 1 base + 3 prefixes = 563 > 561)
     let agg_limits = RegistryLimits {
         max_json_bytes: 1024,
-        max_units: 435,
+        max_units: 561,
         max_prefixes_per_unit: 10,
         ..tiny
     };

@@ -1,0 +1,11 @@
+ALL 100
+100 all
+100 TRY
+100 try
+5 kjoule
+64 Mbyte
+4 Kibyte
+5 kgram
+100 kpascal
+100 XAU
+100 ZWG

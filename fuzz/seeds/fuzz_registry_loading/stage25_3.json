@@ -1,0 +1,2 @@
+{"glorb": {"entity": "mass", "URI": "Glorb", "surfaces": ["glorb"], "symbols": ["gl"]}, "kiloglorb": {"entity": "mass", "URI": "Kiloglorb", "surfaces": ["kiloglorb"], "symbols": ["kgl"]}}
+{"zwg": {"entity": "currency", "URI": "ZWG", "surfaces": ["zimbabwe gold"], "symbols": ["ZWG"], "currency_code": "ZWG"}}

@@ -257,13 +257,13 @@ fn stage_25_2_iso_4217_currency_completeness_and_prose_safety() {
 fn stage_25_2_registry_counts_limits_and_collisions() {
     let reg = Registry::default_en_us().expect("default registry");
     assert_eq!(reg.entities.names.len(), 74);
-    assert_eq!(reg.units.names.len(), 433);
-    assert_eq!(reg.units.derived.len(), 486);
+    assert_eq!(reg.units.names.len(), 559);
+    assert_eq!(reg.units.derived.len(), 612);
 
     // Custom currency collision & limits still enforced deterministically
     let err = RegistryBuilder::new("en_US")
         .with_limits(RegistryLimits {
-            max_units: 433,
+            max_units: 559,
             ..Default::default()
         })
         .with_custom_units_json(r#"{"zcoin": {"entity": "currency", "surfaces": ["zcoin"]}}"#)

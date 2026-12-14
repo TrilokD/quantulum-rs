@@ -1071,6 +1071,1520 @@
     ],
     "currency_code": "VND"
   },
+  "afghani": {
+    "surfaces": [
+      "afghani"
+    ],
+    "entity": "currency",
+    "URI": "Afghani",
+    "dimensions": [],
+    "symbols": [
+      "AFN"
+    ],
+    "currency_code": "AFN"
+  },
+  "lek": {
+    "surfaces": [
+      "lek"
+    ],
+    "entity": "currency",
+    "URI": "Lek",
+    "dimensions": [],
+    "symbols": [
+      "ALL"
+    ],
+    "currency_code": "ALL"
+  },
+  "armenian dram": {
+    "surfaces": [
+      "armenian dram"
+    ],
+    "entity": "currency",
+    "URI": "Armenian_Dram",
+    "dimensions": [],
+    "symbols": [
+      "AMD"
+    ],
+    "currency_code": "AMD"
+  },
+  "kwanza": {
+    "surfaces": [
+      "kwanza"
+    ],
+    "entity": "currency",
+    "URI": "Kwanza",
+    "dimensions": [],
+    "symbols": [
+      "AOA"
+    ],
+    "currency_code": "AOA"
+  },
+  "argentine peso": {
+    "surfaces": [
+      "argentine peso"
+    ],
+    "entity": "currency",
+    "URI": "Argentine_Peso",
+    "dimensions": [],
+    "symbols": [
+      "ARS"
+    ],
+    "currency_code": "ARS"
+  },
+  "aruban florin": {
+    "surfaces": [
+      "aruban florin"
+    ],
+    "entity": "currency",
+    "URI": "Aruban_Florin",
+    "dimensions": [],
+    "symbols": [
+      "AWG"
+    ],
+    "currency_code": "AWG"
+  },
+  "azerbaijan manat": {
+    "surfaces": [
+      "azerbaijan manat"
+    ],
+    "entity": "currency",
+    "URI": "Azerbaijan_Manat",
+    "dimensions": [],
+    "symbols": [
+      "AZN"
+    ],
+    "currency_code": "AZN"
+  },
+  "convertible mark": {
+    "surfaces": [
+      "convertible mark"
+    ],
+    "entity": "currency",
+    "URI": "Convertible_Mark",
+    "dimensions": [],
+    "symbols": [
+      "BAM"
+    ],
+    "currency_code": "BAM"
+  },
+  "barbados dollar": {
+    "surfaces": [
+      "barbados dollar"
+    ],
+    "entity": "currency",
+    "URI": "Barbados_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "BBD"
+    ],
+    "currency_code": "BBD"
+  },
+  "taka": {
+    "surfaces": [
+      "taka"
+    ],
+    "entity": "currency",
+    "URI": "Taka",
+    "dimensions": [],
+    "symbols": [
+      "BDT"
+    ],
+    "currency_code": "BDT"
+  },
+  "bahraini dinar": {
+    "surfaces": [
+      "bahraini dinar"
+    ],
+    "entity": "currency",
+    "URI": "Bahraini_Dinar",
+    "dimensions": [],
+    "symbols": [
+      "BHD"
+    ],
+    "currency_code": "BHD"
+  },
+  "burundi franc": {
+    "surfaces": [
+      "burundi franc"
+    ],
+    "entity": "currency",
+    "URI": "Burundi_Franc",
+    "dimensions": [],
+    "symbols": [
+      "BIF"
+    ],
+    "currency_code": "BIF"
+  },
+  "bermudian dollar": {
+    "surfaces": [
+      "bermudian dollar"
+    ],
+    "entity": "currency",
+    "URI": "Bermudian_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "BMD"
+    ],
+    "currency_code": "BMD"
+  },
+  "brunei dollar": {
+    "surfaces": [
+      "brunei dollar"
+    ],
+    "entity": "currency",
+    "URI": "Brunei_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "BND"
+    ],
+    "currency_code": "BND"
+  },
+  "boliviano": {
+    "surfaces": [
+      "boliviano"
+    ],
+    "entity": "currency",
+    "URI": "Boliviano",
+    "dimensions": [],
+    "symbols": [
+      "BOB"
+    ],
+    "currency_code": "BOB"
+  },
+  "bahamian dollar": {
+    "surfaces": [
+      "bahamian dollar"
+    ],
+    "entity": "currency",
+    "URI": "Bahamian_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "BSD"
+    ],
+    "currency_code": "BSD"
+  },
+  "ngultrum": {
+    "surfaces": [
+      "ngultrum"
+    ],
+    "entity": "currency",
+    "URI": "Ngultrum",
+    "dimensions": [],
+    "symbols": [
+      "BTN"
+    ],
+    "currency_code": "BTN"
+  },
+  "pula": {
+    "surfaces": [
+      "pula"
+    ],
+    "entity": "currency",
+    "URI": "Pula",
+    "dimensions": [],
+    "symbols": [
+      "BWP"
+    ],
+    "currency_code": "BWP"
+  },
+  "belarusian ruble": {
+    "surfaces": [
+      "belarusian ruble"
+    ],
+    "entity": "currency",
+    "URI": "Belarusian_Ruble",
+    "dimensions": [],
+    "symbols": [
+      "BYN"
+    ],
+    "currency_code": "BYN"
+  },
+  "belize dollar": {
+    "surfaces": [
+      "belize dollar"
+    ],
+    "entity": "currency",
+    "URI": "Belize_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "BZD"
+    ],
+    "currency_code": "BZD"
+  },
+  "congolese franc": {
+    "surfaces": [
+      "congolese franc"
+    ],
+    "entity": "currency",
+    "URI": "Congolese_Franc",
+    "dimensions": [],
+    "symbols": [
+      "CDF"
+    ],
+    "currency_code": "CDF"
+  },
+  "chilean peso": {
+    "surfaces": [
+      "chilean peso"
+    ],
+    "entity": "currency",
+    "URI": "Chilean_Peso",
+    "dimensions": [],
+    "symbols": [
+      "CLP"
+    ],
+    "currency_code": "CLP"
+  },
+  "colombian peso": {
+    "surfaces": [
+      "colombian peso"
+    ],
+    "entity": "currency",
+    "URI": "Colombian_Peso",
+    "dimensions": [],
+    "symbols": [
+      "COP"
+    ],
+    "currency_code": "COP"
+  },
+  "costa rican colon": {
+    "surfaces": [
+      "costa rican colon"
+    ],
+    "entity": "currency",
+    "URI": "Costa_Rican_Colon",
+    "dimensions": [],
+    "symbols": [
+      "CRC"
+    ],
+    "currency_code": "CRC"
+  },
+  "cuban peso": {
+    "surfaces": [
+      "cuban peso"
+    ],
+    "entity": "currency",
+    "URI": "Cuban_Peso",
+    "dimensions": [],
+    "symbols": [
+      "CUP"
+    ],
+    "currency_code": "CUP"
+  },
+  "cabo verde escudo": {
+    "surfaces": [
+      "cabo verde escudo"
+    ],
+    "entity": "currency",
+    "URI": "Cabo_Verde_Escudo",
+    "dimensions": [],
+    "symbols": [
+      "CVE"
+    ],
+    "currency_code": "CVE"
+  },
+  "czech koruna": {
+    "surfaces": [
+      "czech koruna"
+    ],
+    "entity": "currency",
+    "URI": "Czech_Koruna",
+    "dimensions": [],
+    "symbols": [
+      "CZK"
+    ],
+    "currency_code": "CZK"
+  },
+  "djibouti franc": {
+    "surfaces": [
+      "djibouti franc"
+    ],
+    "entity": "currency",
+    "URI": "Djibouti_Franc",
+    "dimensions": [],
+    "symbols": [
+      "DJF"
+    ],
+    "currency_code": "DJF"
+  },
+  "dominican peso": {
+    "surfaces": [
+      "dominican peso"
+    ],
+    "entity": "currency",
+    "URI": "Dominican_Peso",
+    "dimensions": [],
+    "symbols": [
+      "DOP"
+    ],
+    "currency_code": "DOP"
+  },
+  "algerian dinar": {
+    "surfaces": [
+      "algerian dinar"
+    ],
+    "entity": "currency",
+    "URI": "Algerian_Dinar",
+    "dimensions": [],
+    "symbols": [
+      "DZD"
+    ],
+    "currency_code": "DZD"
+  },
+  "egyptian pound": {
+    "surfaces": [
+      "egyptian pound"
+    ],
+    "entity": "currency",
+    "URI": "Egyptian_Pound",
+    "dimensions": [],
+    "symbols": [
+      "EGP"
+    ],
+    "currency_code": "EGP"
+  },
+  "nakfa": {
+    "surfaces": [
+      "nakfa"
+    ],
+    "entity": "currency",
+    "URI": "Nakfa",
+    "dimensions": [],
+    "symbols": [
+      "ERN"
+    ],
+    "currency_code": "ERN"
+  },
+  "ethiopian birr": {
+    "surfaces": [
+      "ethiopian birr"
+    ],
+    "entity": "currency",
+    "URI": "Ethiopian_Birr",
+    "dimensions": [],
+    "symbols": [
+      "ETB"
+    ],
+    "currency_code": "ETB"
+  },
+  "fiji dollar": {
+    "surfaces": [
+      "fiji dollar"
+    ],
+    "entity": "currency",
+    "URI": "Fiji_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "FJD"
+    ],
+    "currency_code": "FJD"
+  },
+  "falkland islands pound": {
+    "surfaces": [
+      "falkland islands pound"
+    ],
+    "entity": "currency",
+    "URI": "Falkland_Islands_Pound",
+    "dimensions": [],
+    "symbols": [
+      "FKP"
+    ],
+    "currency_code": "FKP"
+  },
+  "lari": {
+    "surfaces": [
+      "lari"
+    ],
+    "entity": "currency",
+    "URI": "Lari",
+    "dimensions": [],
+    "symbols": [
+      "GEL"
+    ],
+    "currency_code": "GEL"
+  },
+  "ghana cedi": {
+    "surfaces": [
+      "ghana cedi"
+    ],
+    "entity": "currency",
+    "URI": "Ghana_Cedi",
+    "dimensions": [],
+    "symbols": [
+      "GHS"
+    ],
+    "currency_code": "GHS"
+  },
+  "gibraltar pound": {
+    "surfaces": [
+      "gibraltar pound"
+    ],
+    "entity": "currency",
+    "URI": "Gibraltar_Pound",
+    "dimensions": [],
+    "symbols": [
+      "GIP"
+    ],
+    "currency_code": "GIP"
+  },
+  "dalasi": {
+    "surfaces": [
+      "dalasi"
+    ],
+    "entity": "currency",
+    "URI": "Dalasi",
+    "dimensions": [],
+    "symbols": [
+      "GMD"
+    ],
+    "currency_code": "GMD"
+  },
+  "guinean franc": {
+    "surfaces": [
+      "guinean franc"
+    ],
+    "entity": "currency",
+    "URI": "Guinean_Franc",
+    "dimensions": [],
+    "symbols": [
+      "GNF"
+    ],
+    "currency_code": "GNF"
+  },
+  "quetzal": {
+    "surfaces": [
+      "quetzal"
+    ],
+    "entity": "currency",
+    "URI": "Quetzal",
+    "dimensions": [],
+    "symbols": [
+      "GTQ"
+    ],
+    "currency_code": "GTQ"
+  },
+  "guyana dollar": {
+    "surfaces": [
+      "guyana dollar"
+    ],
+    "entity": "currency",
+    "URI": "Guyana_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "GYD"
+    ],
+    "currency_code": "GYD"
+  },
+  "lempira": {
+    "surfaces": [
+      "lempira"
+    ],
+    "entity": "currency",
+    "URI": "Lempira",
+    "dimensions": [],
+    "symbols": [
+      "HNL"
+    ],
+    "currency_code": "HNL"
+  },
+  "gourde": {
+    "surfaces": [
+      "gourde"
+    ],
+    "entity": "currency",
+    "URI": "Gourde",
+    "dimensions": [],
+    "symbols": [
+      "HTG"
+    ],
+    "currency_code": "HTG"
+  },
+  "forint": {
+    "surfaces": [
+      "forint"
+    ],
+    "entity": "currency",
+    "URI": "Forint",
+    "dimensions": [],
+    "symbols": [
+      "HUF"
+    ],
+    "currency_code": "HUF"
+  },
+  "new israeli sheqel": {
+    "surfaces": [
+      "new israeli sheqel"
+    ],
+    "entity": "currency",
+    "URI": "New_Israeli_Sheqel",
+    "dimensions": [],
+    "symbols": [
+      "ILS"
+    ],
+    "currency_code": "ILS"
+  },
+  "iraqi dinar": {
+    "surfaces": [
+      "iraqi dinar"
+    ],
+    "entity": "currency",
+    "URI": "Iraqi_Dinar",
+    "dimensions": [],
+    "symbols": [
+      "IQD"
+    ],
+    "currency_code": "IQD"
+  },
+  "iranian rial": {
+    "surfaces": [
+      "iranian rial"
+    ],
+    "entity": "currency",
+    "URI": "Iranian_Rial",
+    "dimensions": [],
+    "symbols": [
+      "IRR"
+    ],
+    "currency_code": "IRR"
+  },
+  "iceland krona": {
+    "surfaces": [
+      "iceland krona"
+    ],
+    "entity": "currency",
+    "URI": "Iceland_Krona",
+    "dimensions": [],
+    "symbols": [
+      "ISK"
+    ],
+    "currency_code": "ISK"
+  },
+  "jamaican dollar": {
+    "surfaces": [
+      "jamaican dollar"
+    ],
+    "entity": "currency",
+    "URI": "Jamaican_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "JMD"
+    ],
+    "currency_code": "JMD"
+  },
+  "jordanian dinar": {
+    "surfaces": [
+      "jordanian dinar"
+    ],
+    "entity": "currency",
+    "URI": "Jordanian_Dinar",
+    "dimensions": [],
+    "symbols": [
+      "JOD"
+    ],
+    "currency_code": "JOD"
+  },
+  "kenyan shilling": {
+    "surfaces": [
+      "kenyan shilling"
+    ],
+    "entity": "currency",
+    "URI": "Kenyan_Shilling",
+    "dimensions": [],
+    "symbols": [
+      "KES"
+    ],
+    "currency_code": "KES"
+  },
+  "som": {
+    "surfaces": [
+      "som"
+    ],
+    "entity": "currency",
+    "URI": "Som",
+    "dimensions": [],
+    "symbols": [
+      "KGS"
+    ],
+    "currency_code": "KGS"
+  },
+  "riel": {
+    "surfaces": [
+      "riel"
+    ],
+    "entity": "currency",
+    "URI": "Riel",
+    "dimensions": [],
+    "symbols": [
+      "KHR"
+    ],
+    "currency_code": "KHR"
+  },
+  "comorian franc ": {
+    "surfaces": [
+      "comorian franc "
+    ],
+    "entity": "currency",
+    "URI": "Comorian_Franc",
+    "dimensions": [],
+    "symbols": [
+      "KMF"
+    ],
+    "currency_code": "KMF"
+  },
+  "north korean won": {
+    "surfaces": [
+      "north korean won"
+    ],
+    "entity": "currency",
+    "URI": "North_Korean_Won",
+    "dimensions": [],
+    "symbols": [
+      "KPW"
+    ],
+    "currency_code": "KPW"
+  },
+  "kuwaiti dinar": {
+    "surfaces": [
+      "kuwaiti dinar"
+    ],
+    "entity": "currency",
+    "URI": "Kuwaiti_Dinar",
+    "dimensions": [],
+    "symbols": [
+      "KWD"
+    ],
+    "currency_code": "KWD"
+  },
+  "cayman islands dollar": {
+    "surfaces": [
+      "cayman islands dollar"
+    ],
+    "entity": "currency",
+    "URI": "Cayman_Islands_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "KYD"
+    ],
+    "currency_code": "KYD"
+  },
+  "tenge": {
+    "surfaces": [
+      "tenge"
+    ],
+    "entity": "currency",
+    "URI": "Tenge",
+    "dimensions": [],
+    "symbols": [
+      "KZT"
+    ],
+    "currency_code": "KZT"
+  },
+  "lao kip": {
+    "surfaces": [
+      "lao kip"
+    ],
+    "entity": "currency",
+    "URI": "Lao_Kip",
+    "dimensions": [],
+    "symbols": [
+      "LAK"
+    ],
+    "currency_code": "LAK"
+  },
+  "lebanese pound": {
+    "surfaces": [
+      "lebanese pound"
+    ],
+    "entity": "currency",
+    "URI": "Lebanese_Pound",
+    "dimensions": [],
+    "symbols": [
+      "LBP"
+    ],
+    "currency_code": "LBP"
+  },
+  "sri lanka rupee": {
+    "surfaces": [
+      "sri lanka rupee"
+    ],
+    "entity": "currency",
+    "URI": "Sri_Lanka_Rupee",
+    "dimensions": [],
+    "symbols": [
+      "LKR"
+    ],
+    "currency_code": "LKR"
+  },
+  "liberian dollar": {
+    "surfaces": [
+      "liberian dollar"
+    ],
+    "entity": "currency",
+    "URI": "Liberian_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "LRD"
+    ],
+    "currency_code": "LRD"
+  },
+  "loti": {
+    "surfaces": [
+      "loti"
+    ],
+    "entity": "currency",
+    "URI": "Loti",
+    "dimensions": [],
+    "symbols": [
+      "LSL"
+    ],
+    "currency_code": "LSL"
+  },
+  "libyan dinar": {
+    "surfaces": [
+      "libyan dinar"
+    ],
+    "entity": "currency",
+    "URI": "Libyan_Dinar",
+    "dimensions": [],
+    "symbols": [
+      "LYD"
+    ],
+    "currency_code": "LYD"
+  },
+  "moroccan dirham": {
+    "surfaces": [
+      "moroccan dirham"
+    ],
+    "entity": "currency",
+    "URI": "Moroccan_Dirham",
+    "dimensions": [],
+    "symbols": [
+      "MAD"
+    ],
+    "currency_code": "MAD"
+  },
+  "moldovan leu": {
+    "surfaces": [
+      "moldovan leu"
+    ],
+    "entity": "currency",
+    "URI": "Moldovan_Leu",
+    "dimensions": [],
+    "symbols": [
+      "MDL"
+    ],
+    "currency_code": "MDL"
+  },
+  "malagasy ariary": {
+    "surfaces": [
+      "malagasy ariary"
+    ],
+    "entity": "currency",
+    "URI": "Malagasy_Ariary",
+    "dimensions": [],
+    "symbols": [
+      "MGA"
+    ],
+    "currency_code": "MGA"
+  },
+  "denar": {
+    "surfaces": [
+      "denar"
+    ],
+    "entity": "currency",
+    "URI": "Denar",
+    "dimensions": [],
+    "symbols": [
+      "MKD"
+    ],
+    "currency_code": "MKD"
+  },
+  "kyat": {
+    "surfaces": [
+      "kyat"
+    ],
+    "entity": "currency",
+    "URI": "Kyat",
+    "dimensions": [],
+    "symbols": [
+      "MMK"
+    ],
+    "currency_code": "MMK"
+  },
+  "tugrik": {
+    "surfaces": [
+      "tugrik"
+    ],
+    "entity": "currency",
+    "URI": "Tugrik",
+    "dimensions": [],
+    "symbols": [
+      "MNT"
+    ],
+    "currency_code": "MNT"
+  },
+  "pataca": {
+    "surfaces": [
+      "pataca"
+    ],
+    "entity": "currency",
+    "URI": "Pataca",
+    "dimensions": [],
+    "symbols": [
+      "MOP"
+    ],
+    "currency_code": "MOP"
+  },
+  "ouguiya": {
+    "surfaces": [
+      "ouguiya"
+    ],
+    "entity": "currency",
+    "URI": "Ouguiya",
+    "dimensions": [],
+    "symbols": [
+      "MRU"
+    ],
+    "currency_code": "MRU"
+  },
+  "mauritius rupee": {
+    "surfaces": [
+      "mauritius rupee"
+    ],
+    "entity": "currency",
+    "URI": "Mauritius_Rupee",
+    "dimensions": [],
+    "symbols": [
+      "MUR"
+    ],
+    "currency_code": "MUR"
+  },
+  "rufiyaa": {
+    "surfaces": [
+      "rufiyaa"
+    ],
+    "entity": "currency",
+    "URI": "Rufiyaa",
+    "dimensions": [],
+    "symbols": [
+      "MVR"
+    ],
+    "currency_code": "MVR"
+  },
+  "malawi kwacha": {
+    "surfaces": [
+      "malawi kwacha"
+    ],
+    "entity": "currency",
+    "URI": "Malawi_Kwacha",
+    "dimensions": [],
+    "symbols": [
+      "MWK"
+    ],
+    "currency_code": "MWK"
+  },
+  "mozambique metical": {
+    "surfaces": [
+      "mozambique metical"
+    ],
+    "entity": "currency",
+    "URI": "Mozambique_Metical",
+    "dimensions": [],
+    "symbols": [
+      "MZN"
+    ],
+    "currency_code": "MZN"
+  },
+  "namibia dollar": {
+    "surfaces": [
+      "namibia dollar"
+    ],
+    "entity": "currency",
+    "URI": "Namibia_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "NAD"
+    ],
+    "currency_code": "NAD"
+  },
+  "naira": {
+    "surfaces": [
+      "naira"
+    ],
+    "entity": "currency",
+    "URI": "Naira",
+    "dimensions": [],
+    "symbols": [
+      "NGN"
+    ],
+    "currency_code": "NGN"
+  },
+  "cordoba oro": {
+    "surfaces": [
+      "cordoba oro"
+    ],
+    "entity": "currency",
+    "URI": "Cordoba_Oro",
+    "dimensions": [],
+    "symbols": [
+      "NIO"
+    ],
+    "currency_code": "NIO"
+  },
+  "nepalese rupee": {
+    "surfaces": [
+      "nepalese rupee"
+    ],
+    "entity": "currency",
+    "URI": "Nepalese_Rupee",
+    "dimensions": [],
+    "symbols": [
+      "NPR"
+    ],
+    "currency_code": "NPR"
+  },
+  "rial omani": {
+    "surfaces": [
+      "rial omani"
+    ],
+    "entity": "currency",
+    "URI": "Rial_Omani",
+    "dimensions": [],
+    "symbols": [
+      "OMR"
+    ],
+    "currency_code": "OMR"
+  },
+  "balboa": {
+    "surfaces": [
+      "balboa"
+    ],
+    "entity": "currency",
+    "URI": "Balboa",
+    "dimensions": [],
+    "symbols": [
+      "PAB"
+    ],
+    "currency_code": "PAB"
+  },
+  "sol": {
+    "surfaces": [
+      "sol"
+    ],
+    "entity": "currency",
+    "URI": "Sol",
+    "dimensions": [],
+    "symbols": [
+      "PEN"
+    ],
+    "currency_code": "PEN"
+  },
+  "kina": {
+    "surfaces": [
+      "kina"
+    ],
+    "entity": "currency",
+    "URI": "Kina",
+    "dimensions": [],
+    "symbols": [
+      "PGK"
+    ],
+    "currency_code": "PGK"
+  },
+  "pakistan rupee": {
+    "surfaces": [
+      "pakistan rupee"
+    ],
+    "entity": "currency",
+    "URI": "Pakistan_Rupee",
+    "dimensions": [],
+    "symbols": [
+      "PKR"
+    ],
+    "currency_code": "PKR"
+  },
+  "guarani": {
+    "surfaces": [
+      "guarani"
+    ],
+    "entity": "currency",
+    "URI": "Guarani",
+    "dimensions": [],
+    "symbols": [
+      "PYG"
+    ],
+    "currency_code": "PYG"
+  },
+  "qatari rial": {
+    "surfaces": [
+      "qatari rial"
+    ],
+    "entity": "currency",
+    "URI": "Qatari_Rial",
+    "dimensions": [],
+    "symbols": [
+      "QAR"
+    ],
+    "currency_code": "QAR"
+  },
+  "romanian leu": {
+    "surfaces": [
+      "romanian leu"
+    ],
+    "entity": "currency",
+    "URI": "Romanian_Leu",
+    "dimensions": [],
+    "symbols": [
+      "RON"
+    ],
+    "currency_code": "RON"
+  },
+  "serbian dinar": {
+    "surfaces": [
+      "serbian dinar"
+    ],
+    "entity": "currency",
+    "URI": "Serbian_Dinar",
+    "dimensions": [],
+    "symbols": [
+      "RSD"
+    ],
+    "currency_code": "RSD"
+  },
+  "rwanda franc": {
+    "surfaces": [
+      "rwanda franc"
+    ],
+    "entity": "currency",
+    "URI": "Rwanda_Franc",
+    "dimensions": [],
+    "symbols": [
+      "RWF"
+    ],
+    "currency_code": "RWF"
+  },
+  "solomon islands dollar": {
+    "surfaces": [
+      "solomon islands dollar"
+    ],
+    "entity": "currency",
+    "URI": "Solomon_Islands_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "SBD"
+    ],
+    "currency_code": "SBD"
+  },
+  "seychelles rupee": {
+    "surfaces": [
+      "seychelles rupee"
+    ],
+    "entity": "currency",
+    "URI": "Seychelles_Rupee",
+    "dimensions": [],
+    "symbols": [
+      "SCR"
+    ],
+    "currency_code": "SCR"
+  },
+  "sudanese pound": {
+    "surfaces": [
+      "sudanese pound"
+    ],
+    "entity": "currency",
+    "URI": "Sudanese_Pound",
+    "dimensions": [],
+    "symbols": [
+      "SDG"
+    ],
+    "currency_code": "SDG"
+  },
+  "saint helena pound": {
+    "surfaces": [
+      "saint helena pound"
+    ],
+    "entity": "currency",
+    "URI": "Saint_Helena_Pound",
+    "dimensions": [],
+    "symbols": [
+      "SHP"
+    ],
+    "currency_code": "SHP"
+  },
+  "leone": {
+    "surfaces": [
+      "leone"
+    ],
+    "entity": "currency",
+    "URI": "Leone",
+    "dimensions": [],
+    "symbols": [
+      "SLE"
+    ],
+    "currency_code": "SLE"
+  },
+  "somali shilling": {
+    "surfaces": [
+      "somali shilling"
+    ],
+    "entity": "currency",
+    "URI": "Somali_Shilling",
+    "dimensions": [],
+    "symbols": [
+      "SOS"
+    ],
+    "currency_code": "SOS"
+  },
+  "surinam dollar": {
+    "surfaces": [
+      "surinam dollar"
+    ],
+    "entity": "currency",
+    "URI": "Surinam_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "SRD"
+    ],
+    "currency_code": "SRD"
+  },
+  "south sudanese pound": {
+    "surfaces": [
+      "south sudanese pound"
+    ],
+    "entity": "currency",
+    "URI": "South_Sudanese_Pound",
+    "dimensions": [],
+    "symbols": [
+      "SSP"
+    ],
+    "currency_code": "SSP"
+  },
+  "dobra": {
+    "surfaces": [
+      "dobra"
+    ],
+    "entity": "currency",
+    "URI": "Dobra",
+    "dimensions": [],
+    "symbols": [
+      "STN"
+    ],
+    "currency_code": "STN"
+  },
+  "el salvador colon": {
+    "surfaces": [
+      "el salvador colon"
+    ],
+    "entity": "currency",
+    "URI": "El_Salvador_Colon",
+    "dimensions": [],
+    "symbols": [
+      "SVC"
+    ],
+    "currency_code": "SVC"
+  },
+  "syrian pound": {
+    "surfaces": [
+      "syrian pound"
+    ],
+    "entity": "currency",
+    "URI": "Syrian_Pound",
+    "dimensions": [],
+    "symbols": [
+      "SYP"
+    ],
+    "currency_code": "SYP"
+  },
+  "lilangeni": {
+    "surfaces": [
+      "lilangeni"
+    ],
+    "entity": "currency",
+    "URI": "Lilangeni",
+    "dimensions": [],
+    "symbols": [
+      "SZL"
+    ],
+    "currency_code": "SZL"
+  },
+  "somoni": {
+    "surfaces": [
+      "somoni"
+    ],
+    "entity": "currency",
+    "URI": "Somoni",
+    "dimensions": [],
+    "symbols": [
+      "TJS"
+    ],
+    "currency_code": "TJS"
+  },
+  "turkmenistan new manat": {
+    "surfaces": [
+      "turkmenistan new manat"
+    ],
+    "entity": "currency",
+    "URI": "Turkmenistan_New_Manat",
+    "dimensions": [],
+    "symbols": [
+      "TMT"
+    ],
+    "currency_code": "TMT"
+  },
+  "tunisian dinar": {
+    "surfaces": [
+      "tunisian dinar"
+    ],
+    "entity": "currency",
+    "URI": "Tunisian_Dinar",
+    "dimensions": [],
+    "symbols": [
+      "TND"
+    ],
+    "currency_code": "TND"
+  },
+  "pa\u2019anga": {
+    "surfaces": [
+      "pa\u2019anga"
+    ],
+    "entity": "currency",
+    "URI": "Pa_anga",
+    "dimensions": [],
+    "symbols": [
+      "TOP"
+    ],
+    "currency_code": "TOP"
+  },
+  "trinidad and tobago dollar": {
+    "surfaces": [
+      "trinidad and tobago dollar"
+    ],
+    "entity": "currency",
+    "URI": "Trinidad_and_Tobago_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "TTD"
+    ],
+    "currency_code": "TTD"
+  },
+  "new taiwan dollar": {
+    "surfaces": [
+      "new taiwan dollar"
+    ],
+    "entity": "currency",
+    "URI": "New_Taiwan_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "TWD"
+    ],
+    "currency_code": "TWD"
+  },
+  "tanzanian shilling": {
+    "surfaces": [
+      "tanzanian shilling"
+    ],
+    "entity": "currency",
+    "URI": "Tanzanian_Shilling",
+    "dimensions": [],
+    "symbols": [
+      "TZS"
+    ],
+    "currency_code": "TZS"
+  },
+  "hryvnia": {
+    "surfaces": [
+      "hryvnia"
+    ],
+    "entity": "currency",
+    "URI": "Hryvnia",
+    "dimensions": [],
+    "symbols": [
+      "UAH"
+    ],
+    "currency_code": "UAH"
+  },
+  "uganda shilling": {
+    "surfaces": [
+      "uganda shilling"
+    ],
+    "entity": "currency",
+    "URI": "Uganda_Shilling",
+    "dimensions": [],
+    "symbols": [
+      "UGX"
+    ],
+    "currency_code": "UGX"
+  },
+  "peso uruguayo": {
+    "surfaces": [
+      "peso uruguayo"
+    ],
+    "entity": "currency",
+    "URI": "Peso_Uruguayo",
+    "dimensions": [],
+    "symbols": [
+      "UYU"
+    ],
+    "currency_code": "UYU"
+  },
+  "uzbekistan sum": {
+    "surfaces": [
+      "uzbekistan sum"
+    ],
+    "entity": "currency",
+    "URI": "Uzbekistan_Sum",
+    "dimensions": [],
+    "symbols": [
+      "UZS"
+    ],
+    "currency_code": "UZS"
+  },
+  "venezuelan bolivar digital": {
+    "surfaces": [
+      "venezuelan bolivar digital",
+      "bol\u00edvar soberano"
+    ],
+    "entity": "currency",
+    "URI": "Bol_var_Soberano",
+    "dimensions": [],
+    "symbols": [
+      "VED"
+    ],
+    "currency_code": "VED"
+  },
+  "bolivar soberano": {
+    "surfaces": [
+      "bolivar soberano",
+      "bol\u00edvar soberano"
+    ],
+    "entity": "currency",
+    "URI": "Bol_var_Soberano",
+    "dimensions": [],
+    "symbols": [
+      "VES"
+    ],
+    "currency_code": "VES"
+  },
+  "vatu": {
+    "surfaces": [
+      "vatu"
+    ],
+    "entity": "currency",
+    "URI": "Vatu",
+    "dimensions": [],
+    "symbols": [
+      "VUV"
+    ],
+    "currency_code": "VUV"
+  },
+  "tala": {
+    "surfaces": [
+      "tala"
+    ],
+    "entity": "currency",
+    "URI": "Tala",
+    "dimensions": [],
+    "symbols": [
+      "WST"
+    ],
+    "currency_code": "WST"
+  },
+  "cfa franc beac": {
+    "surfaces": [
+      "cfa franc beac"
+    ],
+    "entity": "currency",
+    "URI": "CFA_Franc_BEAC",
+    "dimensions": [],
+    "symbols": [
+      "XAF"
+    ],
+    "currency_code": "XAF"
+  },
+  "east caribbean dollar": {
+    "surfaces": [
+      "east caribbean dollar"
+    ],
+    "entity": "currency",
+    "URI": "East_Caribbean_Dollar",
+    "dimensions": [],
+    "symbols": [
+      "XCD"
+    ],
+    "currency_code": "XCD"
+  },
+  "caribbean guilder": {
+    "surfaces": [
+      "caribbean guilder"
+    ],
+    "entity": "currency",
+    "URI": "Caribbean_Guilder",
+    "dimensions": [],
+    "symbols": [
+      "XCG"
+    ],
+    "currency_code": "XCG"
+  },
+  "cfa franc bceao": {
+    "surfaces": [
+      "cfa franc bceao"
+    ],
+    "entity": "currency",
+    "URI": "CFA_Franc_BCEAO",
+    "dimensions": [],
+    "symbols": [
+      "XOF"
+    ],
+    "currency_code": "XOF"
+  },
+  "cfp franc": {
+    "surfaces": [
+      "cfp franc"
+    ],
+    "entity": "currency",
+    "URI": "CFP_Franc",
+    "dimensions": [],
+    "symbols": [
+      "XPF"
+    ],
+    "currency_code": "XPF"
+  },
+  "yemeni rial": {
+    "surfaces": [
+      "yemeni rial"
+    ],
+    "entity": "currency",
+    "URI": "Yemeni_Rial",
+    "dimensions": [],
+    "symbols": [
+      "YER"
+    ],
+    "currency_code": "YER"
+  },
+  "zambian kwacha": {
+    "surfaces": [
+      "zambian kwacha"
+    ],
+    "entity": "currency",
+    "URI": "Zambian_Kwacha",
+    "dimensions": [],
+    "symbols": [
+      "ZMW"
+    ],
+    "currency_code": "ZMW"
+  },
+  "zimbabwe gold": {
+    "surfaces": [
+      "zimbabwe gold"
+    ],
+    "entity": "currency",
+    "URI": "Zimbabwe_Gold",
+    "dimensions": [],
+    "symbols": [
+      "ZWG"
+    ],
+    "currency_code": "ZWG"
+  },
   "cubic metre": {
     "surfaces": [
       "cubic metre",

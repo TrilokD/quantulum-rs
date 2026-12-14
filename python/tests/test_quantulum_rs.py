@@ -635,3 +635,32 @@ def test_stage25_2_registry_standards():
         assert parse(f"100 {code}")[0].unit.name == exp_u
     assert parse("100 try")[0].unit.entity.name != "currency"
     assert strict.parse("100 try")[0].unit.name == "dimensionless"
+
+
+def test_stage25_3_registry_completeness():
+    from quantulum_rs import QuantulumParser, parse, parse_with_metadata
+
+    strict = QuantulumParser(strict_compound_delimiters=True)
+
+    # Ambiguous & newly added ISO 4217 currencies (exact uppercase vs lowercase prose)
+    for code in ["ALL", "AMD", "BAM", "MAD", "TOP", "TRY", "PEN", "COP", "GEL", "XAF", "XCD", "XCG", "XOF", "XPF", "ZWG"]:
+        assert parse(f"{code} 50")[0].unit.currency_code == code
+        assert parse(f"50 {code}")[0].unit.currency_code == code
+        assert all(q.unit.entity.name != "currency" for q in strict.parse(f"50 {code.lower()}"))
+
+    # Excluded non-circulating codes (metals, funds, testing)
+    for ex in ["XAU", "XAG", "XTS", "XXX", "XDR", "CLF", "BOV"]:
+        assert all(q.unit.entity.name != "currency" for q in parse(f"100 {ex}"))
+
+    # Manually defined prefixed-unit surface aliases
+    for txt, exp_u, exp_raw in [
+        ("5 kjoule", "kilojoule", "kjoule"),
+        ("64 Mbyte", "megabyte", "Mbyte"),
+        ("4 Kibyte", "kibibyte", "Kibyte"),
+        ("5 kgram", "kilogram", "kgram"),
+        ("100 kpascal", "kilopascal", "kpascal"),
+    ]:
+        qs = parse_with_metadata(txt)
+        assert len(qs) == 1 and qs[0].unit.name == exp_u and qs[0].raw_unit == exp_raw
+        assert strict.parse(txt)[0].unit.name == exp_u
+    assert parse("5 Kjoule")[0].unit.name != "kilojoule"

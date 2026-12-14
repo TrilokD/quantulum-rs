@@ -32,7 +32,7 @@ fn registry_counts_match_upstream_0_11_0() {
     );
     assert_eq!(
         reg.units.names.len(),
-        counts["units_names"].as_u64().unwrap() as usize + 35
+        counts["units_names"].as_u64().unwrap() as usize + 161
     );
     assert!(reg.units.symbols.len() >= counts["units_symbols"].as_u64().unwrap() as usize);
     assert!(
@@ -47,7 +47,7 @@ fn registry_counts_match_upstream_0_11_0() {
     );
     assert_eq!(
         reg.units.derived.len(),
-        counts["units_derived"].as_u64().unwrap() as usize + 35
+        counts["units_derived"].as_u64().unwrap() as usize + 161
     );
 }
 
@@ -77,7 +77,7 @@ fn entity_and_unit_names_match_upstream() {
     for u in &expected_units {
         assert!(actual_units.contains(u), "missing baseline unit {u}");
     }
-    assert_eq!(actual_units.len(), expected_units.len() + 35);
+    assert_eq!(actual_units.len(), expected_units.len() + 161);
 }
 
 #[test]
@@ -202,7 +202,7 @@ fn custom_registry_behavior_matches_upstream() {
         baseline["custom_registry"]["units_names_with_smoot"]
             .as_u64()
             .unwrap() as usize
-            + 35
+            + 161
     );
     let expected_smoot: Vec<String> = baseline["custom_registry"]["smoot_plural_lookup"]
         .as_array()
