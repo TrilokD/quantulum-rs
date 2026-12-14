@@ -50,7 +50,7 @@ Proceeding with `quantulum-rs` is **technically feasible and strategically clear
 
 ### Stage 5–10 Status Summary
 - **Stages 1–9**: Complete (`quantulum-rs` core, `crates/quantulum-potion` ONNX backend, `python/` PyO3 `abi3-py310` bindings, fuzzing, mutation testing, and benchmarks).
-- **Stage 10–19 (Audit, CI/CD, Parser Correctness, Source Metadata, Strict Delimiters, Unit Preferences, `v0.2.0` Release, Informal-Text Hardening & ISO Currency Prefixes)**: `v0.2.0` is published and consumer-verified across `quantulum-rs` and `quantulum-potion` on crates.io, and `quantulum-rs` on PyPI. `Unreleased` work covers Stage 18/18.1 (`src/postprocess.rs` informal-text & false-negative hardening) and Stage 19 (registry-driven ISO currency code prefix recognition in `src/unit_scanner.rs`, partially addressing GH #168).
+- **Stage 10–20 (Audit, CI/CD, Parser Correctness, Source Metadata, Strict Delimiters, Unit Preferences, `v0.2.0` Release, Informal-Text Hardening, ISO Currency Prefixes & Advanced Compound Units)**: `v0.2.0` is published and consumer-verified across `quantulum-rs` and `quantulum-potion` on crates.io, and `quantulum-rs` on PyPI. `Unreleased` work covers Stage 18/18.1 (`src/postprocess.rs` informal-text & false-negative hardening), Stage 19 (registry-driven ISO currency code prefix recognition in `src/unit_scanner.rs`, partially addressing GH #168), and Stage 20 (bounded grouped & nested compound unit parsing in `src/unit_scanner.rs` and `src/measurement.rs`, addressing remaining GH #6 cases).
 
 ---
 

@@ -87,7 +87,16 @@ pub struct MeasurementCandidate {
     pub source_metadata: Option<SourceMetadata>,
 }
 
+fn unit_expr_start_byte(sub_text: &str, num_end_b: usize, first_part_start: usize) -> usize {
+    sub_text
+        .get(num_end_b..first_part_start)
+        .and_then(|gap| gap.find('('))
+        .map_or(first_part_start, |rel| num_end_b + rel)
+}
+
 fn compute_unit_span_only(
+    sub_text: &str,
+    num_end_b: usize,
     offset_map: &OffsetMap,
     scanned: &ScannedUnitExpr,
 ) -> Result<Option<(usize, usize)>, QuantulumError> {
@@ -96,7 +105,8 @@ fn compute_unit_span_only(
             offset_map.norm_byte_span_to_orig_char_span(p.byte_span)?,
         )),
         (None, false) => {
-            let u_start = scanned.parts.first().unwrap().byte_span.0;
+            let first_part_start = scanned.parts.first().unwrap().byte_span.0;
+            let u_start = unit_expr_start_byte(sub_text, num_end_b, first_part_start);
             let u_end = scanned
                 .end_byte
                 .max(scanned.parts.last().unwrap().byte_span.1);
@@ -110,6 +120,8 @@ fn compute_unit_span_only(
 
 fn build_unit_source_metadata(
     text: &str,
+    sub_text: &str,
+    num_end_b: usize,
     offset_map: &OffsetMap,
     hit_span: (usize, usize),
     num_surface: String,
@@ -123,7 +135,8 @@ fn build_unit_source_metadata(
                 (Some(span), Some(surf), Vec::new(), Vec::new())
             }
             (None, false) => {
-                let u_start = scanned.parts.first().unwrap().byte_span.0;
+                let first_part_start = scanned.parts.first().unwrap().byte_span.0;
+                let u_start = unit_expr_start_byte(sub_text, num_end_b, first_part_start);
                 let u_end = scanned
                     .end_byte
                     .max(scanned.parts.last().unwrap().byte_span.1);
@@ -497,6 +510,8 @@ pub(crate) fn extract_measurements_with_scanner_and_options(
         let (unit_span_opt, source_meta) = if collect_metadata {
             let (us, sm) = build_unit_source_metadata(
                 text,
+                &sub_text,
+                hit.sub_byte_span.1,
                 &offset_map,
                 hit.candidate.span,
                 hit.candidate.surface,
@@ -504,7 +519,10 @@ pub(crate) fn extract_measurements_with_scanner_and_options(
             )?;
             (us, Some(sm))
         } else {
-            (compute_unit_span_only(&offset_map, &scanned)?, None)
+            (
+                compute_unit_span_only(&sub_text, hit.sub_byte_span.1, &offset_map, &scanned)?,
+                None,
+            )
         };
 
         // If every part is unambiguous (len == 1), reconcile directly.

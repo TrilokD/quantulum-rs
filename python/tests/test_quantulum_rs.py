@@ -482,3 +482,27 @@ def test_stage19_iso_currency_prefixes():
 
     assert parse("usd 100")[0].unit.name == "dimensionless"
     assert parse("XYZ 100")[0].unit.name == "dimensionless"
+
+
+def test_stage20_grouped_compounds():
+    from quantulum_rs import QuantulumParser, parse_with_metadata
+
+    q1 = parse_with_metadata("5 kg/(m*(s^2))")[0]
+    assert q1.value == 5.0
+    assert q1.raw_unit == "kg/(m*(s^2))"
+    assert q1.unit_span == (2, 14)
+    dims1 = sorted((d.base, d.power) for d in q1.unit.dimensions)
+    assert dims1 == [("kilogram", 1), ("metre", -1), ("second", -2)]
+
+    q2 = parse_with_metadata("10 (N*m)/s")[0]
+    assert q2.raw_unit == "(N*m)/s"
+    assert q2.unit_span == (3, 10)
+
+    q3 = parse("10 (m/s)^2")[0]
+    dims3 = sorted((d.base, d.power) for d in q3.unit.dimensions)
+    assert dims3 == [("metre", 2), ("second", -2)]
+
+    strict_p = QuantulumParser(strict_compound_delimiters=True)
+    q4 = strict_p.parse("5 (kg*m)/(s^2)")[0]
+    dims4 = sorted((d.base, d.power) for d in q4.unit.dimensions)
+    assert dims4 == [("kilogram", 1), ("metre", 1), ("second", -2)]

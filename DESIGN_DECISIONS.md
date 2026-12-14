@@ -157,3 +157,11 @@
   1. Index `Unit::currency_code` entries (`entity == "currency"`) directly inside `UnitScanner::from_registry` (preferring units whose `symbols` explicitly contain the code, e.g., `"united states dollar"` over `"dollar"` for `"USD"`), requiring zero public API changes to `UnitRegistry`.
   2. Extend `UnitScanner::match_prefix` with an O(1) horizontal-whitespace fast-path (`b' '` / `b'\t'` / non-ASCII `>= 0x80` before `num_start_b`) and exact-case `HashMap` lookup with `(!is_word_char)` left boundary, plus `is_currency_prefix_for_next_number` to prevent a prior prefixed quantity from absorbing the next quantity's ISO currency prefix (`"USD 100 EUR 50"`).
 - **Trade-offs**: Zero allocations on noncurrency inputs, preserves `USD100` identifier safety and `usd 100` lowercase safety, and supports custom `currency_code` definitions without hardcoded currency tables.
+
+## ADR-025: Stage 20 Bounded Grouped & Nested Compound Unit Parsing (`GH #6`)
+- **Context**: Stage 11 (`B2`) handled only single-level parenthesized denominators (`/(m*k)`), leaving nested groups (`5 kg/(m*(s^2))`), division inside groups (`5 kg/(m/s)`), parenthesized numerators (`10 (N*m)/s`), and group exponents (`10 (m/s)^2`) unsupported.
+- **Decision**:
+  1. Replace `scan_parenthesized_denom` with a bounded recursive-descent group parser (`scan_grouped_expr`, `parse_group_term`, `parse_group_exponent`) triggered only when `'('` appears at `idx == 0` or after an operator, preserving the zero-overhead fast path for ordinary non-grouped units.
+  2. Enforce `MAX_GROUP_DEPTH = 4` (exported), `MAX_COMPOUND_UNITS = 4` total atomic factors across nested groups, `MAX_UNIT_POWER = 12` with `checked_neg`/`checked_mul`, operator consistency within/across groups, and `last_valid` rollback when a trailing non-unit word starts with a unit prefix (e.g., `"10 (m/s)^2 and 5 kg"`).
+  3. Update `unit_expr_start_byte` in `src/measurement.rs` so `unit_span` and `raw_unit` include the opening `'('` of grouped numerators.
+- **Trade-offs**: Handles arbitrary nesting up to depth 4 and up to 4 atomic factors without unbounded recursion or general-purpose math parsing; fractional (`^0.5`) and chained (`^2^3`) group exponents remain intentionally rejected.

@@ -59,5 +59,6 @@ pub use span::{byte_span_to_char_span, char_span_to_byte_span, slice_char_span};
 pub use speak::number_to_words_en;
 pub use unit::Unit;
 pub use unit_scanner::{
-    MAX_COMPOUND_UNITS, MAX_UNIT_POWER, ScannedUnitExpr, ScannedUnitPart, UnitScanner,
+    MAX_COMPOUND_UNITS, MAX_GROUP_DEPTH, MAX_UNIT_POWER, ScannedUnitExpr, ScannedUnitPart,
+    UnitScanner,
 };

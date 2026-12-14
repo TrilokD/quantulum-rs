@@ -14,6 +14,9 @@ use crate::unit::Unit;
 /// Maximum number of `(operator, unit)` components in a compound expression (upstream = 4).
 pub const MAX_COMPOUND_UNITS: usize = 4;
 
+/// Maximum parenthesis nesting depth for grouped compound unit expressions.
+pub const MAX_GROUP_DEPTH: usize = 4;
+
 /// Maximum absolute exponent power allowed on a single unit component.
 pub const MAX_UNIT_POWER: i64 = 12;
 
@@ -369,17 +372,23 @@ impl UnitScanner {
                     slash = true;
                 }
 
-                // Issue #6: parenthesized compound denominators such as `W/(m*k)`, `W/(m K)`, `kg/(m*s^2)`
-                if is_div && text[after_op_b..].starts_with('(') {
-                    if let Some((denom_parts, end_b)) = self.scan_parenthesized_denom(
+                // Issue #6: grouped compound expressions such as `W/(m*k)`, `kg/(m*(s^2))`, `kg/(m/s)`, `kg*(m/s)`
+                if text[after_op_b..].starts_with('(') {
+                    let allow_chain = idx == 0;
+                    if let Some((g_parts, end_b)) = self.scan_grouped_expr(
                         text,
                         after_op_b,
+                        is_div,
                         MAX_COMPOUND_UNITS - parts.len(),
+                        allow_chain,
+                        strict_compound_delimiters,
                         registry,
                     ) {
-                        parts.extend(denom_parts);
-                        cursor = end_b;
-                        last_valid = Some((parts.len(), cursor));
+                        if !text[end_b..].chars().next().is_some_and(is_word_char) {
+                            parts.extend(g_parts);
+                            cursor = end_b;
+                            last_valid = Some((parts.len(), cursor));
+                        }
                     }
                     break;
                 }
@@ -408,6 +417,24 @@ impl UnitScanner {
                 // or in non-strict mode when multiplication operator is still unset (e.g. "20 Wh/m²").
                 let allow_implicit = idx == 0 || (!strict_compound_delimiters && mul_op.is_none());
                 if allow_implicit {
+                    if idx == 0 && text[cursor..].starts_with('(') {
+                        if let Some((g_parts, end_b)) = self.scan_grouped_expr(
+                            text,
+                            cursor,
+                            false,
+                            MAX_COMPOUND_UNITS - parts.len(),
+                            true,
+                            strict_compound_delimiters,
+                            registry,
+                        ) {
+                            if !text[end_b..].chars().next().is_some_and(is_word_char) {
+                                parts.extend(g_parts);
+                                cursor = end_b;
+                                last_valid = Some((parts.len(), cursor));
+                            }
+                        }
+                        break;
+                    }
                     if let Some(part) = self.match_unit_with_exp(text, cursor, slash, registry) {
                         if idx > 0 {
                             mul_op = Some("");
@@ -450,58 +477,193 @@ impl UnitScanner {
         }
     }
 
-    /// Scans a single-level parenthesized compound denominator `(u1 op u2 ...)` starting at `'('`.
-    fn scan_parenthesized_denom(
+    /// Scans a bounded grouped compound unit expression starting at `'('`.
+    /// Supports nested parentheses (up to [`MAX_GROUP_DEPTH`]), grouped numerators/denominators,
+    /// multiplication and division inside groups, and integer/superscript group exponents.
+    #[allow(clippy::too_many_arguments)]
+    fn scan_grouped_expr(
         &self,
         text: &str,
         open_paren_b: usize,
+        initial_inv: bool,
         max_slots: usize,
+        allow_chain: bool,
+        strict: bool,
         registry: &UnitRegistry,
     ) -> Option<(Vec<ScannedUnitPart>, usize)> {
-        if max_slots == 0 || !text[open_paren_b..].starts_with('(') {
+        let (mut parts, mut cur) = self.parse_group_term(
+            text,
+            open_paren_b,
+            1,
+            initial_inv,
+            max_slots,
+            strict,
+            registry,
+        )?;
+        if !allow_chain {
+            return Some((parts, cur));
+        }
+
+        let mut last_valid: Option<(usize, usize)> =
+            (!text[cur..].chars().next().is_some_and(is_word_char)).then_some((parts.len(), cur));
+        let mut mul_op: Option<&'static str> = None;
+        while parts.len() < max_slots {
+            let (op_opt, after_op_b) = self.match_operator(text, cur);
+            let Some((op_str, is_div)) = op_opt else {
+                break;
+            };
+            if !is_div {
+                match mul_op {
+                    None => mul_op = Some(op_str),
+                    Some(prev) if prev != op_str => break,
+                    _ => {}
+                }
+            }
+            if after_op_b <= cur {
+                break;
+            }
+            let remaining = max_slots - parts.len();
+            if text[after_op_b..].starts_with('(') {
+                let Some((term_parts, next_cur)) =
+                    self.parse_group_term(text, after_op_b, 1, is_div, remaining, strict, registry)
+                else {
+                    break;
+                };
+                parts.extend(term_parts);
+                cur = next_cur;
+            } else if let Some(part) = self.match_unit_with_exp(text, after_op_b, is_div, registry)
+            {
+                cur = part.byte_span.1;
+                parts.push(part);
+            } else {
+                break;
+            }
+            if !text[cur..].chars().next().is_some_and(is_word_char) {
+                last_valid = Some((parts.len(), cur));
+            }
+        }
+
+        let (valid_len, valid_cur) = last_valid?;
+        parts.truncate(valid_len);
+        Some((parts, valid_cur))
+    }
+
+    /// Parses a single parenthesized group `(<expr>)<exp?>` at `depth <= MAX_GROUP_DEPTH`.
+    #[allow(clippy::too_many_arguments)]
+    fn parse_group_term(
+        &self,
+        text: &str,
+        open_paren_b: usize,
+        depth: usize,
+        inv: bool,
+        max_slots: usize,
+        strict: bool,
+        registry: &UnitRegistry,
+    ) -> Option<(Vec<ScannedUnitPart>, usize)> {
+        if depth > MAX_GROUP_DEPTH || max_slots == 0 || !text[open_paren_b..].starts_with('(') {
             return None;
         }
         let mut cur = open_paren_b + 1;
         while text[cur..].starts_with(' ') {
             cur += 1;
         }
-        if text[cur..].starts_with('(') || text[cur..].starts_with(')') {
+        if text[cur..].starts_with(')') {
             return None;
         }
 
-        let mut denom_parts = Vec::new();
-        for _ in 0..max_slots {
-            let part = self.match_unit_with_exp(text, cur, true, registry)?;
-            cur = part.byte_span.1;
-            denom_parts.push(part);
+        let mut parts = Vec::new();
+        let mut term_inv = false;
+        let mut mul_op: Option<&'static str> = None;
+
+        loop {
+            if parts.len() >= max_slots {
+                return None;
+            }
+            let prev_cur = cur;
+            let remaining = max_slots - parts.len();
+            if text[cur..].starts_with('(') {
+                let (sub_parts, next_cur) = self.parse_group_term(
+                    text,
+                    cur,
+                    depth + 1,
+                    term_inv,
+                    remaining,
+                    strict,
+                    registry,
+                )?;
+                parts.extend(sub_parts);
+                cur = next_cur;
+            } else {
+                let part = self.match_unit_with_exp(text, cur, term_inv, registry)?;
+                cur = part.byte_span.1;
+                parts.push(part);
+            }
+            if cur <= prev_cur {
+                return None;
+            }
 
             let mut ws_end = cur;
             while text[ws_end..].starts_with(' ') {
                 ws_end += 1;
             }
             if text[ws_end..].starts_with(')') {
-                let end_b = ws_end + 1;
-                if text[end_b..].chars().next().is_some_and(is_word_char) {
-                    return None;
-                }
-                return Some((denom_parts, end_b));
+                cur = ws_end + 1;
+                break;
             }
-            if text[ws_end..].starts_with('(') {
-                return None;
+            if text[ws_end..].starts_with('(') && !strict && mul_op.is_none() {
+                mul_op = Some("");
+                term_inv = false;
+                cur = ws_end;
+                continue;
             }
 
             let (op_opt, after_op_b) = self.match_operator(text, cur);
             match op_opt {
-                Some((_, false)) => {
+                Some((op_str, is_div)) => {
+                    if !is_div {
+                        match mul_op {
+                            None => mul_op = Some(op_str),
+                            Some(prev) if prev != op_str => return None,
+                            _ => {}
+                        }
+                    }
+                    term_inv = is_div;
                     cur = after_op_b;
-                    if text[cur..].starts_with('(') {
+                }
+                None => {
+                    if !strict && mul_op.is_none() {
+                        mul_op = Some("");
+                        term_inv = false;
+                    } else {
                         return None;
                     }
                 }
-                _ => return None,
             }
         }
-        None
+
+        if parts.is_empty() {
+            return None;
+        }
+
+        let (exp_len, exp_power) = parse_group_exponent(&text[cur..])?;
+        cur += exp_len;
+
+        let total_mul = if inv {
+            exp_power.checked_neg()?
+        } else {
+            exp_power
+        };
+        if total_mul != 1 {
+            for p in &mut parts {
+                let new_pow = p.power.checked_mul(total_mul)?;
+                if new_pow.abs() > MAX_UNIT_POWER {
+                    return None;
+                }
+                p.power = new_pow;
+            }
+        }
+
+        Some((parts, cur))
     }
 
     /// Matches an operator at `pos`, including spaced division `" / "` (`GH #212`)
@@ -517,8 +679,8 @@ impl UnitScanner {
                 if let Some(after) = trimmed.strip_prefix(op) {
                     let trail_len = if after.starts_with(' ') { 1 } else { 0 };
                     let rest_after = &text[pos + lead_len + op.len() + trail_len..];
-                    // Verify a unit (or parenthesized denominator after '/') actually follows
-                    if (is_div && rest_after.starts_with('(')) || self.peek_unit_start(rest_after) {
+                    // Verify a unit or grouped expression actually follows
+                    if rest_after.starts_with('(') || self.peek_unit_start(rest_after) {
                         return (Some((op, is_div)), pos + lead_len + op.len() + trail_len);
                     }
                 }
@@ -536,7 +698,8 @@ impl UnitScanner {
             };
             if matches_op {
                 let next_pos = pos + op.len();
-                if self.peek_unit_start(&text[next_pos..]) {
+                let rest_after = &text[next_pos..];
+                if rest_after.starts_with('(') || self.peek_unit_start(rest_after) {
                     return (Some((op, is_div)), next_pos);
                 }
             }
@@ -668,6 +831,23 @@ fn superscript_digit_or_sign(ch: char) -> Option<char> {
         '⁻' => Some('-'),
         _ => None,
     }
+}
+
+/// Parses an optional group exponent after `')'`, rejecting malformed `^`, overflow,
+/// chained exponents (`^2^3`), or fractional exponents (`^0.5`).
+fn parse_group_exponent(s: &str) -> Option<(usize, i64)> {
+    let (exp_len, exp_power) = parse_unit_exponent(s);
+    if s.starts_with('^') && exp_len == 0 {
+        return None;
+    }
+    let after = &s[exp_len..];
+    if exp_len > 0 && after.starts_with('^') {
+        return None;
+    }
+    if after.starts_with('.') && after[1..].starts_with(|c: char| c.is_ascii_digit()) {
+        return None;
+    }
+    Some((exp_len, exp_power))
 }
 
 /// Parses an optional unit exponent (`^?-?[0-9⁰-⁹⁻]+` or ` squared`/` cubed`).

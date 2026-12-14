@@ -443,11 +443,11 @@ fn stage_11_b2_issue_6_parenthesized_compound_denominators() {
     assert_eq!(over_limit[0].surface.as_deref(), Some("5 kg"));
     assert_span_surface_invariant("5 kg/(m*s*K*A)", &over_limit);
 
-    // Malformed, unmatched, empty, or nested parentheses must roll back safely
+    // Malformed, unmatched, empty, or excessively nested parentheses must roll back safely
     for bad in [
         "0.25 W/(",
         "0.25 W/()",
-        "0.25 W/((m*k))",
+        "0.25 W/(((((m*k)))))",
         "0.25 W/(m*k",
         "0.25 W/(xyz)",
         "0.25 W/(m*k)x",

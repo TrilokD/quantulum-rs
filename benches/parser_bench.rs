@@ -260,6 +260,44 @@ fn bench_workloads(c: &mut Criterion) {
         })
     });
 
+    // Stage 20: Grouped and nested compound unit expressions
+    c.bench_function("20a_grouped_compound", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse(black_box("Torque rate 10 (N*m)/s and 10 (m/s)^2."))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("20b_nested_compound", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse(black_box("Pressure 5 kg/(m*(s^2)) and 5 kg/(m/s)."))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("20c_grouped_metadata", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse_with_metadata(black_box("Pressure 5 kg/(m*(s^2)) and 10 (N*m)/s."))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("20d_grouped_strict", |b| {
+        b.iter(|| {
+            black_box(
+                strict_parser
+                    .parse(black_box("5 kg/(m*(s^2)) and 10 (N*m)/s."))
+                    .unwrap(),
+            )
+        })
+    });
+
     // Batch scaling via Criterion (100 and 1,000 texts cycling 10-text shared corpus)
     let corpus = build_shared_corpus();
     let mut group = c.benchmark_group("batch_parse");

@@ -4,6 +4,10 @@ All notable changes to `quantulum-rs` will be documented in this file.
 
 ## [Unreleased]
 
+### Added (Stage 20 — Advanced Compound Unit Parsing)
+- Extended `src/unit_scanner.rs` with bounded recursive-descent grouped compound unit parsing (`scan_grouped_expr`, `parse_group_term`, `parse_group_exponent`, exporting `MAX_GROUP_DEPTH = 4`) addressing remaining **GH #6** cases: supports nested parentheses (`5 kg/(m*(s^2))`), parenthesized numerators (`10 (N*m)/s`), division inside groups (`5 kg/(m/s)`), mixed grouped numerators/denominators (`5 (kg*m)/(s^2)`), and integer/superscript group exponents (`10 (m/s)^2`, `10 (m/s)²`), enforcing `MAX_GROUP_DEPTH = 4`, `MAX_COMPOUND_UNITS = 4`, and `MAX_UNIT_POWER = 12` with checked arithmetic and safe malformed-input rollback.
+- Updated `src/measurement.rs` (`unit_expr_start_byte`) so `SourceMetadata.raw_unit` and `unit_span` include the opening `'('` of grouped numerators (e.g., `10 (N*m)/s` -> `raw_unit = "(N*m)/s"`, `unit_span = (3, 10)`).
+
 ### Added (Stage 19 — ISO Currency Code Recognition)
 - Added registry-driven, case-sensitive ISO currency code prefix recognition in `src/unit_scanner.rs` (`UnitScanner::match_prefix`, partially addressing **GH #168**): recognizes all 15 distinct `currency_code` entries in `units.json` (`USD`, `EUR`, `GBP`, `CAD`, `AUD`, `NZD`, `JPY`, `CHF`, `ZAR`, `BRL`, `INR`, `MXN`, `RUB`, `CNY`, `KRW`) plus custom registered `currency_code`s when separated from a numeric/spellout quantity by horizontal ASCII or Unicode whitespace (`USD 100`, `EUR 50.25`, `INR 5,000`, `GBP -250`, `USD 1.5 million`, `USD one hundred`, `USD 100 to 200`, `USD 100 ± 5`, `USD 100/kg`, `USD\u{00A0}100`), while preventing adjacent-quantity prefix consumption (`USD 100 EUR 50`) and preserving identifier-boundary safety (`USD100`, `usd 100`, `MYUSD 100`).
 
