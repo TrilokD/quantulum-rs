@@ -4,6 +4,10 @@ All notable changes to `quantulum-rs` will be documented in this file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+All three distributions (`quantulum-rs` core, `quantulum-potion` neural backend, and `quantulum-rs` PyPI Python bindings) are synchronized at `0.3.0`. Public API additions in `0.3.0` (`SI_PREFIXES`, `BINARY_PREFIXES`, `MAX_GROUP_DEPTH`, `SourceMetadata::significant_digits()`, and Python `SourceMetadata.significant_digits()` / `Quantity.significant_digits()`) are non-breaking and additive relative to `0.2.0`.
+
 ### Added (Stage 21 — Registry Prefix Macros & Significant Digits)
 - Added `"all_SI"` and `"all_binary"` prefix macro expansion in `src/registry.rs` (`SI_PREFIXES`, `BINARY_PREFIXES`, `expand_unit_prefixes`, addressing **GH #184**) with deterministic deduplication, unknown-prefix validation, pre-expansion DoS caps, and post-expansion `RegistryLimits::max_prefixes_per_unit` / `max_units` enforcement.
 - Added opt-in `SourceMetadata::significant_digits(&self) -> Option<usize>` in `src/quantity.rs` and exposed `significant_digits()` on Python `SourceMetadata` and `Quantity` (addressing **GH #56**), deriving significant figures strictly from contiguous `numeric_surface` without `f64` precision loss or ordinary-path allocation overhead.

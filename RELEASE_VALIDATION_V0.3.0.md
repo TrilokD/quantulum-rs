@@ -7,7 +7,7 @@
 The `quantulum-rs` `v0.3.0` release candidate at commit `3b931d6a50e9e5e332e2b7c95f141ad236e016cb` (covering Stages 18–21: informal-text & false-positive hardening, registry-driven ISO currency code prefixes, bounded nested/grouped compound units `GH #6`, `"all_SI"`/`"all_binary"` prefix macros `GH #184`, and `SourceMetadata::significant_digits()` `GH #56`) passes all local Windows and WSL2 Linux build, test (`113` integration tests + `1` doctest = `114` core tests, `4/4` neural tests on ORT `1.22.0`, `13/13` Python tests), fuzzing (`12` targets × `100,000` = `1,200,000` runs, `0` crashes/timeouts), coverage (`92.65%` lines, `94.75%` functions, `91.27%` regions), security/licensing (`cargo audit`, `cargo deny check`, `twine check --strict`), and matched A/B benchmark checks against `v0.2.0` (`a4d0348`) and `quantulum3 0.11.0`.
 
 **Conditions required before tagging/publishing `v0.3.0`:**
-1. **Version synchronization (Stage 23)**: Bump `Cargo.toml`, `crates/quantulum-potion/Cargo.toml`, `python/Cargo.toml`, `python/pyproject.toml`, and their `Cargo.lock` files from `0.2.0` to `0.3.0`, and commit Stage 22 validation documentation.
+1. **Commit synchronized `0.3.0` release preparation**: Stage 23 synchronized `Cargo.toml`, `crates/quantulum-potion/Cargo.toml`, `python/Cargo.toml`, `python/pyproject.toml`, and their `Cargo.lock` files to `0.3.0`, finalized `CHANGELOG.md`, and updated release documentation.
 2. **macOS & ORT `1.32.0` CI verification**: macOS (`macos-15`, `macos-15-intel`) cannot be executed locally, and only ORT `1.22.0` (`C:\Users\Trilok\AppData\Local\Temp\ort-1.22.0`) was cached locally (ORT `1.32.0` was not present locally); both must be verified via GitHub Actions CI.
 3. **Crates.io publication order**: `quantulum-rs` `0.3.0` must be published to crates.io before `quantulum-potion` `0.3.0` via `.github/workflows/release.yml`.
 
@@ -102,7 +102,7 @@ Measured via `scripts/eval_compare.py` against `3b931d6` (RC), `a4d0348` (`v0.2.
 - **Core (`Cargo.lock`, `50` crates)**: `cargo audit` -> `0` vulnerabilities; `cargo deny check` -> `advisories ok, bans ok, licenses ok, sources ok`. `#![forbid(unsafe_code)]` enforced.
 - **Neural (`crates/quantulum-potion/Cargo.lock`, `108` crates)**: `cargo audit --ignore RUSTSEC-2024-0436` -> `0` vulnerabilities (`RUSTSEC-2024-0436` `paste` transitive from `ort-sys` preserved); `cargo deny check` -> `advisories ok, bans ok, licenses ok, sources ok`. `#![forbid(unsafe_code)]` enforced.
 - **Python (`python/Cargo.lock`, `34` crates)**: `cargo audit` -> `0` vulnerabilities; `cargo deny check` -> `advisories ok, bans ok, licenses ok, sources ok`. `#![forbid(unsafe_code)]` enforced.
-- **Packaging**: `Cargo.toml`, `crates/quantulum-potion/Cargo.toml`, `python/Cargo.toml`, and `python/pyproject.toml` remain synchronized at `0.2.0` (awaiting Stage 23 bump to `0.3.0`). `.github/workflows/release.yml` enforces version consistency, core-before-neural publication, Trusted Publishing, and 5-target Python wheels + sdist.
+- **Packaging**: `Cargo.toml`, `crates/quantulum-potion/Cargo.toml`, `python/Cargo.toml`, and `python/pyproject.toml` are synchronized at `0.3.0` (with internal `quantulum-rs = "0.3.0"` constraints and regenerated lockfiles). `.github/workflows/release.yml` enforces version consistency, core-before-neural publication, Trusted Publishing, and 5-target Python wheels + sdist.
 
 ---
 
