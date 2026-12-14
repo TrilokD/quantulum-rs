@@ -91,6 +91,11 @@ impl UnitScanner {
                 keys_set.insert(k.clone());
             }
         }
+        for k in registry.symbols.keys() {
+            if !k.is_empty() {
+                keys_set.insert(k.to_lowercase());
+            }
+        }
 
         let mut trie = vec![TrieNode::default()];
         for key in &keys_set {

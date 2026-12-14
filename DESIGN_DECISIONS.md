@@ -184,3 +184,11 @@
   6. `is_valid_unit_end` (`src/unit_scanner.rs`) rejects unit tokens followed by `'-'` + `char::is_alphabetic` (`year-round`), preserving `"2in-100in"` and registered hyphenated units (`"ampere-turn"`).
   7. `is_ranged` (`src/postprocess.rs`) skips merging when `q1` is accounting-parenthesized negative currency (`q1.surface.starts_with("(-")` or `q1.surface.ends_with(')') && q1.value < 0.0`).
 - **Trade-offs**: Zero new dependencies, zero `unsafe`, preserved `"5 m^2"`, `"300 K"`, `"2in-100in"`, `"ampere-turn"`, and `centavo` recognition.
+
+## ADR-028: Stage 25.2 Registry Completeness & Standards (`CAP-02`, `CAP-03`)
+- **Context**: Stage 24/24.1 identified missing `"hectare"` surfaces, `GH #183` prefixed unit surfaces (`"15 Mlitre/day"`), the 2022 CGPM SI prefixes (`R`, `Q`, `r`, `q`), IEC `Ri`/`Qi` binary prefixes, and 14 missing active ISO 4217 currencies (`SEK`..`VND`).
+- **Decision**:
+  1. Index `{prefix}{surface}` and `{prefix}{plural}` (single-word surfaces only) into `UnitRegistry.symbols` (exact-case) via `MergedUnit.extra_symbols` without mutating `Unit.symbols` or `symbols_lower_map`, and have `UnitScanner::from_registry` populate its trie from `symbols.keys()` as well as `symbols_lower.keys()`.
+  2. Exclude exact-case ISO `currency_code` symbols from `symbols_lower_map` so `"100 try"` / `"100 sar"` never match `TRY`/`SAR` via case-insensitive fallback, while `"100 TRY"` and `"TRY 100"` match via `symbols` and `prefix_symbols`.
+  3. Expand `SI_PREFIXES` (`20 -> 24`), `BINARY_PREFIXES` (`8 -> 10`), `METRIC_PREFIXES` (`28 -> 34`), add `"hectare"` surface, set `"prefixes": ["all_SI"]` on `litre` (preserving explicit prefix lists on `metre`/`watt`), and add the 14 active ISO 4217 currencies to `src/data/units.json`.
+- **Trade-offs**: Default registry grows from `398` to `433` units (`+35`); `Unit.symbols` remains 100% backwards-compatible; zero new dependencies or network calls.

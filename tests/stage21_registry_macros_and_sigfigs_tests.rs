@@ -7,9 +7,9 @@ use quantulum_rs::{
 
 #[test]
 fn stage_21_prefix_macros_all_si_and_all_binary() {
-    assert_eq!(SI_PREFIXES.len(), 20);
-    assert_eq!(BINARY_PREFIXES.len(), 8);
-    assert_eq!(METRIC_PREFIXES.len(), 28);
+    assert_eq!(SI_PREFIXES.len(), 24);
+    assert_eq!(BINARY_PREFIXES.len(), 10);
+    assert_eq!(METRIC_PREFIXES.len(), 34);
 
     let custom_json = r#"{
         "widget": {
@@ -99,9 +99,9 @@ fn stage_21_prefix_macros_mixed_dedup_deterministic_and_errors() {
     let keys_b: Vec<&String> = reg_b.units.names.keys().collect();
     assert_eq!(keys_a, keys_b);
 
-    // Exact count: default registry + 1 base ("cell") + 10 unique prefixes (k, 8 binary, M)
+    // Exact count: default registry + 1 base ("cell") + 12 unique prefixes (k, 10 binary, M)
     let default_count = Registry::default_en_us().unwrap().units.names.len();
-    assert_eq!(reg_a.units.names.len(), default_count + 11);
+    assert_eq!(reg_a.units.names.len(), default_count + 13);
     assert!(reg_a.units.names.contains_key("kilocell"));
     assert!(reg_a.units.names.contains_key("megacell"));
     assert!(reg_a.units.names.contains_key("kibicell"));
@@ -156,10 +156,10 @@ fn stage_21_prefix_macro_resource_limits() {
 
     let default_units = Registry::default_en_us().unwrap().units.names.len();
 
-    // Exact boundary max_prefixes_per_unit = 20 succeeds
+    // Exact boundary max_prefixes_per_unit = 24 succeeds
     let ok_limits = RegistryLimits {
-        max_prefixes_per_unit: 20,
-        max_units: default_units + 21,
+        max_prefixes_per_unit: 24,
+        max_units: default_units + 25,
         ..Default::default()
     };
     let ok_reg = RegistryBuilder::new("en_US")
@@ -167,11 +167,11 @@ fn stage_21_prefix_macro_resource_limits() {
         .with_custom_units_json(si_json)
         .build()
         .unwrap();
-    assert_eq!(ok_reg.units.names.len(), default_units + 21);
+    assert_eq!(ok_reg.units.names.len(), default_units + 25);
 
-    // max_prefixes_per_unit = 19 fails after expansion
+    // max_prefixes_per_unit = 23 fails after expansion
     let tight_prefix_limits = RegistryLimits {
-        max_prefixes_per_unit: 19,
+        max_prefixes_per_unit: 23,
         max_units: default_units + 100,
         ..Default::default()
     };
@@ -184,8 +184,8 @@ fn stage_21_prefix_macro_resource_limits() {
         err_prefix,
         QuantulumError::ResourceLimitExceeded {
             kind: "prefixes per unit",
-            limit: 19,
-            actual: 20
+            limit: 23,
+            actual: 24
         }
     ));
 

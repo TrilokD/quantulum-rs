@@ -23,12 +23,14 @@ static EN_US_PLURAL_OVERRIDES: LazyLock<HashMap<String, String>> = LazyLock::new
     serde_json::from_str(EN_US_PLURALS_JSON).expect("embedded en_US_plurals.json is valid")
 });
 
-/// Upstream SI metric prefixes (`quantulum3.load.METRIC_PREFIXES[..20]`).
+/// SI metric prefixes per BIPM SI Brochure (9th ed., 2022 CGPM Resolution 3).
 ///
-/// Covers the 20 classical SI prefixes (`yotta` through `yocto`). Note that the
-/// 2022 CGPM SI extensions (`ronna` `R`, `quetta` `Q`, `ronto` `r`, `quecto` `q`)
-/// are not included in the pinned `quantulum3 0.11.0` baseline.
+/// Covers all 24 official SI prefixes (`quetta` `Q` 10^30 through `quecto` `q` 10^-30),
+/// including the four prefixes introduced in 2022 (`ronna` `R`, `quetta` `Q`,
+/// `ronto` `r`, `quecto` `q`).
 pub const SI_PREFIXES: &[(&str, &str)] = &[
+    ("Q", "quetta"),
+    ("R", "ronna"),
     ("Y", "yotta"),
     ("Z", "zetta"),
     ("E", "exa"),
@@ -49,9 +51,11 @@ pub const SI_PREFIXES: &[(&str, &str)] = &[
     ("a", "atto"),
     ("z", "zepto"),
     ("y", "yocto"),
+    ("r", "ronto"),
+    ("q", "quecto"),
 ];
 
-/// Upstream IEC binary prefixes (`quantulum3.load.METRIC_PREFIXES[20..]`).
+/// IEC binary prefixes per IEC 80000-13 (`kibi` `Ki` 2^10 through `quebi` `Qi` 2^100).
 pub const BINARY_PREFIXES: &[(&str, &str)] = &[
     ("Ki", "kibi"),
     ("Mi", "mebi"),
@@ -61,10 +65,14 @@ pub const BINARY_PREFIXES: &[(&str, &str)] = &[
     ("Ei", "exbi"),
     ("Zi", "zebi"),
     ("Yi", "yobi"),
+    ("Ri", "robi"),
+    ("Qi", "quebi"),
 ];
 
-/// Upstream SI and IEC metric prefixes (`quantulum3.load.METRIC_PREFIXES`).
+/// Combined SI and IEC binary metric prefixes (34 entries).
 pub const METRIC_PREFIXES: &[(&str, &str)] = &[
+    ("Q", "quetta"),
+    ("R", "ronna"),
     ("Y", "yotta"),
     ("Z", "zetta"),
     ("E", "exa"),
@@ -85,6 +93,8 @@ pub const METRIC_PREFIXES: &[(&str, &str)] = &[
     ("a", "atto"),
     ("z", "zepto"),
     ("y", "yocto"),
+    ("r", "ronto"),
+    ("q", "quecto"),
     ("Ki", "kibi"),
     ("Mi", "mebi"),
     ("Gi", "gibi"),
@@ -93,6 +103,8 @@ pub const METRIC_PREFIXES: &[(&str, &str)] = &[
     ("Ei", "exbi"),
     ("Zi", "zebi"),
     ("Yi", "yobi"),
+    ("Ri", "robi"),
+    ("Qi", "quebi"),
 ];
 
 /// Expands registry prefix macros (`"all_SI"`, `"all_binary"`) and deduplicates
@@ -626,6 +638,7 @@ impl UnitRegistry {
             entity: Option<String>,
             uri: Option<String>,
             symbols: Vec<String>,
+            extra_symbols: Vec<String>,
             dimensions: Vec<Dimension>,
             currency_code: Option<String>,
         }
@@ -740,6 +753,15 @@ impl UnitRegistry {
                             .iter()
                             .map(|s| format!("{prefix}{s}"))
                             .collect();
+                        entry.extra_symbols = base_surfaces
+                            .iter()
+                            .filter(|s| !s.contains(' '))
+                            .flat_map(|s| {
+                                let singular = format!("{prefix}{s}");
+                                let plural = format!("{prefix}{}", pluralize_en_us(s));
+                                [singular, plural]
+                            })
+                            .collect();
                         if enforce_custom_limits && merged.len() > limits.max_units {
                             return Err(QuantulumError::ResourceLimitExceeded {
                                 kind: "units",
@@ -837,16 +859,25 @@ impl UnitRegistry {
                     .entry(sym.clone())
                     .or_default()
                     .insert(name.clone(), Arc::clone(&unit_arc));
-                symbols_lower_map
-                    .entry(sym.to_lowercase())
-                    .or_default()
-                    .insert(name.clone(), Arc::clone(&unit_arc));
+                let skip_lower = unit_arc.currency_code.as_deref() == Some(sym.as_str());
+                if !skip_lower {
+                    symbols_lower_map
+                        .entry(sym.to_lowercase())
+                        .or_default()
+                        .insert(name.clone(), Arc::clone(&unit_arc));
+                }
                 if entity_name == "currency" {
                     prefix_symbols_map
                         .entry(sym.clone())
                         .or_default()
                         .insert(name.clone(), Arc::clone(&unit_arc));
                 }
+            }
+            for sym in &m.extra_symbols {
+                symbols_map
+                    .entry(sym.clone())
+                    .or_default()
+                    .insert(name.clone(), Arc::clone(&unit_arc));
             }
 
             for surf in &m.surfaces {

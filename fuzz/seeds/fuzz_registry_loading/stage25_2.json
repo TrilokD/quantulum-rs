@@ -1,0 +1,3 @@
+{"quark": {"entity": "mass", "URI": "Quark", "surfaces": ["quark"], "symbols": ["qk"], "prefixes": ["all_SI"]}}
+{"packet": {"entity": "data storage", "URI": "Packet", "surfaces": ["packet"], "symbols": ["pkt"], "prefixes": ["all_binary"]}}
+{"zcoin": {"entity": "currency", "URI": "ZCoin", "surfaces": ["zcoin"], "symbols": ["ZCN"], "currency_code": "ZCN"}}

@@ -880,6 +880,197 @@
     ],
     "currency_code": "KRW"
   },
+  "swedish krona": {
+    "surfaces": [
+      "swedish krona",
+      "krona"
+    ],
+    "entity": "currency",
+    "URI": "Swedish_krona",
+    "dimensions": [],
+    "symbols": [
+      "SEK",
+      "kr"
+    ],
+    "currency_code": "SEK"
+  },
+  "norwegian krone": {
+    "surfaces": [
+      "norwegian krone",
+      "krone"
+    ],
+    "entity": "currency",
+    "URI": "Norwegian_krone",
+    "dimensions": [],
+    "symbols": [
+      "NOK",
+      "kr"
+    ],
+    "currency_code": "NOK"
+  },
+  "danish krone": {
+    "surfaces": [
+      "danish krone",
+      "krone"
+    ],
+    "entity": "currency",
+    "URI": "Danish_krone",
+    "dimensions": [],
+    "symbols": [
+      "DKK",
+      "kr"
+    ],
+    "currency_code": "DKK"
+  },
+  "singapore dollar": {
+    "surfaces": [
+      "singapore dollar"
+    ],
+    "entity": "currency",
+    "URI": "Singapore_dollar",
+    "dimensions": [],
+    "symbols": [
+      "SGD",
+      "S$"
+    ],
+    "currency_code": "SGD"
+  },
+  "hong kong dollar": {
+    "surfaces": [
+      "hong kong dollar"
+    ],
+    "entity": "currency",
+    "URI": "Hong_Kong_dollar",
+    "dimensions": [],
+    "symbols": [
+      "HKD",
+      "HK$"
+    ],
+    "currency_code": "HKD"
+  },
+  "polish zloty": {
+    "surfaces": [
+      "polish zloty",
+      "zloty"
+    ],
+    "entity": "currency",
+    "URI": "Polish_z\u0142oty",
+    "dimensions": [],
+    "symbols": [
+      "PLN",
+      "z\u0142"
+    ],
+    "currency_code": "PLN"
+  },
+  "turkish lira": {
+    "surfaces": [
+      "turkish lira"
+    ],
+    "entity": "currency",
+    "URI": "Turkish_lira",
+    "dimensions": [],
+    "symbols": [
+      "TRY",
+      "\u20ba"
+    ],
+    "currency_code": "TRY"
+  },
+  "united arab emirates dirham": {
+    "surfaces": [
+      "united arab emirates dirham",
+      "emirati dirham",
+      "dirham"
+    ],
+    "entity": "currency",
+    "URI": "United_Arab_Emirates_dirham",
+    "dimensions": [],
+    "symbols": [
+      "AED"
+    ],
+    "currency_code": "AED"
+  },
+  "saudi riyal": {
+    "surfaces": [
+      "saudi riyal",
+      "riyal"
+    ],
+    "entity": "currency",
+    "URI": "Saudi_riyal",
+    "dimensions": [],
+    "symbols": [
+      "SAR"
+    ],
+    "currency_code": "SAR"
+  },
+  "thai baht": {
+    "surfaces": [
+      "thai baht",
+      "baht"
+    ],
+    "entity": "currency",
+    "URI": "Thai_baht",
+    "dimensions": [],
+    "symbols": [
+      "THB",
+      "\u0e3f"
+    ],
+    "currency_code": "THB"
+  },
+  "indonesian rupiah": {
+    "surfaces": [
+      "indonesian rupiah",
+      "rupiah"
+    ],
+    "entity": "currency",
+    "URI": "Indonesian_rupiah",
+    "dimensions": [],
+    "symbols": [
+      "IDR",
+      "Rp"
+    ],
+    "currency_code": "IDR"
+  },
+  "malaysian ringgit": {
+    "surfaces": [
+      "malaysian ringgit",
+      "ringgit"
+    ],
+    "entity": "currency",
+    "URI": "Malaysian_ringgit",
+    "dimensions": [],
+    "symbols": [
+      "MYR",
+      "RM"
+    ],
+    "currency_code": "MYR"
+  },
+  "philippine peso": {
+    "surfaces": [
+      "philippine peso"
+    ],
+    "entity": "currency",
+    "URI": "Philippine_peso",
+    "dimensions": [],
+    "symbols": [
+      "PHP",
+      "\u20b1"
+    ],
+    "currency_code": "PHP"
+  },
+  "vietnamese dong": {
+    "surfaces": [
+      "vietnamese dong",
+      "dong"
+    ],
+    "entity": "currency",
+    "URI": "Vietnamese_dong",
+    "dimensions": [],
+    "symbols": [
+      "VND",
+      "\u20ab"
+    ],
+    "currency_code": "VND"
+  },
   "cubic metre": {
     "surfaces": [
       "cubic metre",
@@ -977,6 +1168,9 @@
       "L",
       "ltr",
       "\u2113"
+    ],
+    "prefixes": [
+      "all_SI"
     ]
   },
   "centilitre": {
@@ -1360,6 +1554,7 @@
   },
   "hectare": {
     "surfaces": [
+      "hectare",
       "square hectometre",
       "square hectometer"
     ],

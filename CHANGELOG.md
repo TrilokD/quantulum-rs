@@ -4,6 +4,13 @@ All notable changes to `quantulum-rs` will be documented in this file.
 
 ## [Unreleased]
 
+### Added / Fixed (Stage 25.2 — Registry Completeness and Standards)
+- **Area Units**: Added `"hectare"` to `hectare.surfaces` in `src/data/units.json` (`12.5 hectares`, `12.5 ha`, `1 hectare`, `5 ha` -> `hectare`, entity `area`, `hectometre^2`).
+- **Prefixed Unit Surfaces (`GH #183`)**: Indexed case-sensitive `{prefix}{surface}` and `{prefix}{plural}` for single-word base surfaces during `Registry` prefix expansion (`src/registry.rs`, `UnitScanner::from_registry` in `src/unit_scanner.rs`) without mutating `Unit.symbols` or `surfaces_lower`, and added `"prefixes": ["all_SI"]` to `litre` in `src/data/units.json` (supporting `15 Mlitre/day`, `15 Mliter/day`, `5 kilolitres`, `2 megawatts`, `15 mlitre/day` in both default and `strict_compound_delimiters` modes).
+- **Modern SI & IEC Prefixes**: Updated `SI_PREFIXES` from `20` to `24` in `src/registry.rs` with the 2022 CGPM Resolution 3 BIPM prefixes (`ronna` `R` 10^27, `quetta` `Q` 10^30, `ronto` `r` 10^-27, `quecto` `q` 10^-30) and `BINARY_PREFIXES` from `8` to `10` (`robi` `Ri` 2^90, `quebi` `Qi` 2^100 per IEC 80000-13:2025; `METRIC_PREFIXES` = `34`), supporting `all_SI` and `all_binary` expansion while preserving explicit unit prefix lists.
+- **ISO 4217 Currency Completeness**: Added 14 active ISO 4217 currencies (`SEK`, `NOK`, `DKK`, `SGD`, `HKD`, `PLN`, `TRY`, `AED`, `SAR`, `THB`, `IDR`, `MYR`, `PHP`, `VND`) to `src/data/units.json` (expanding active ISO 4217 coverage from 15 to 29 distinct codes / 30 entries) and excluded exact-case ISO `currency_code` symbols from `symbols_lower_map` so lowercase prose (`"100 try"`, `"100 sar"`) is not matched as currency.
+- **Canonical Naming**: Preserved `milliampere-hour` (`mAh`) and its aliases without breaking canonical unit renames.
+
 ### Fixed (Stage 25.1 — Core Parser Correctness)
 - **DEF-01 (`GH #264`)**: Replaced unanchored substring ordinal filtering in `src/postprocess.rs` (`is_english_ordinal_surface`) with exact English ordinal grammar validation (`1st`/`2nd`/`3rd`/`4th`/`11th`–`13th`/`21st` suppressed; `"11st"`, `"4.1st"`, `"10st"`, `"12nd"`, `"13rd"`, `"The wrestler is 11st 6lb"` preserved as `stere`/`pound-mass`).
 - **DEF-02 (`GH #263`)**: Exempted valid capital-`E` scientific notation (`SCI_CAP_E_RE`) from alphanumeric-code rejection in `src/postprocess.rs` (`is_alphanumeric_code`) while rejecting embedded/malformed codes (`"42A12"`, `"A1E3"`, `"1E3X"`).

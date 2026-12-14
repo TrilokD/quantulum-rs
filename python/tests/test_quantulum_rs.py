@@ -598,3 +598,40 @@ def test_stage25_1_core_correctness():
     # DEF-07: accounting parenthesized negative currency not merged across "to"
     acc = parse("Revenue fell by (£18.5K) to £410K")
     assert len(acc) == 2 and acc[0].value == -18500.0 and acc[1].value == 410000.0
+
+
+def test_stage25_2_registry_standards():
+    from quantulum_rs import QuantulumParser, parse, parse_with_metadata
+
+    # Hectare recognition & dimensions
+    for txt, val, raw in [("12.5 hectares", 12.5, "hectares"), ("12.5 ha", 12.5, "ha"), ("1 hectare", 1.0, "hectare")]:
+        qs = parse_with_metadata(txt)
+        assert len(qs) == 1 and qs[0].value == val
+        assert qs[0].unit.name == "hectare" and qs[0].unit.entity.name == "area"
+        assert qs[0].raw_unit == raw
+
+    # GH #183 prefixed unit surfaces + case sensitivity + strict mode
+    for txt, exp_u in [
+        ("15 Mlitre/day", "megalitre per day"),
+        ("15 Mliter/day", "megalitre per day"),
+        ("5 kilolitres", "cubic metre"),
+        ("2 megawatts", "megawatt"),
+        ("15 mlitre/day", "millilitre per day"),
+    ]:
+        qs = parse(txt)
+        assert len(qs) == 1 and qs[0].unit.name == exp_u, f"{txt}: {qs}"
+
+    strict = QuantulumParser(strict_compound_delimiters=True)
+    assert strict.parse("15 Mlitre/day")[0].unit.name == "megalitre per day"
+
+    # 2022 CGPM SI prefixes
+    for txt, exp_u in [("5 Rlitre", "ronnalitre"), ("2 Qlitre", "quettalitre"), ("3 rlitre", "rontolitre"), ("4 qlitre", "quectolitre")]:
+        qs = parse(txt)
+        assert len(qs) == 1 and qs[0].unit.name == exp_u
+
+    # Extended ISO 4217 currencies (prefix + suffix + lowercase prose rejection)
+    for code, exp_u in [("SEK", "swedish krona"), ("NOK", "norwegian krone"), ("DKK", "danish krone"), ("SGD", "singapore dollar"), ("TRY", "turkish lira"), ("AED", "united arab emirates dirham"), ("VND", "vietnamese dong")]:
+        assert parse(f"{code} 100")[0].unit.name == exp_u
+        assert parse(f"100 {code}")[0].unit.name == exp_u
+    assert parse("100 try")[0].unit.entity.name != "currency"
+    assert strict.parse("100 try")[0].unit.name == "dimensionless"
