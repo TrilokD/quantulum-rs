@@ -9,10 +9,11 @@ use std::sync::{Arc, LazyLock};
 
 use regex::Regex;
 
+use crate::convert::{convert_within_family, unit_family_factor};
 use crate::entity::Entity;
 use crate::error::QuantulumError;
 use crate::measurement::{
-    MeasurementCandidate, extract_measurements_with_scanner_and_options,
+    MeasurementCandidate, extract_measurements_with_scanner_and_full_options,
     reconcile_unit_from_dimensions,
 };
 use crate::numbers::{
@@ -505,7 +506,10 @@ fn postprocess_measurements_with_index(
             let len_c = orig_text[mat.start()..mat.end()].chars().count();
             prev_c += len_c;
             prev_b = mat.end();
-            out_q.push((s_c, s_c + len_c));
+            let matched = mat.as_str();
+            if matched.len() >= 2 && matched.as_bytes().first() == matched.as_bytes().last() {
+                out_q.push((s_c, s_c + len_c));
+            }
         }
         out_q
     } else {
@@ -1224,12 +1228,33 @@ pub(crate) fn parse_candidates_with_options(
     collect_metadata: bool,
     strict_compound_delimiters: bool,
 ) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
-    let raw = extract_measurements_with_scanner_and_options(
+    parse_candidates_with_full_options(
+        text,
+        registry,
+        scanner,
+        common_words,
+        collect_metadata,
+        strict_compound_delimiters,
+        false,
+    )
+}
+
+pub(crate) fn parse_candidates_with_full_options(
+    text: &str,
+    registry: &Registry,
+    scanner: &UnitScanner,
+    common_words: Option<&CommonWords>,
+    collect_metadata: bool,
+    strict_compound_delimiters: bool,
+    aggregate_compounds: bool,
+) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
+    let raw = extract_measurements_with_scanner_and_full_options(
         text,
         registry,
         scanner,
         collect_metadata,
         strict_compound_delimiters,
+        aggregate_compounds,
     )?;
     if raw.is_empty() {
         return Ok(Vec::new());
@@ -1238,7 +1263,218 @@ pub(crate) fn parse_candidates_with_options(
     let cw = common_words.unwrap_or(&empty_cw);
     let char_idx = CharIndex::new(text);
     let post = postprocess_measurements_with_index(text, raw, registry, cw, &char_idx)?;
-    Ok(reconcile_consecutive_quantities_with_index(
-        text, post, &char_idx,
-    ))
+    let reconciled = reconcile_consecutive_quantities_with_index(text, post, &char_idx);
+    if aggregate_compounds {
+        Ok(aggregate_compatible_compounds(reconciled, &char_idx))
+    } else {
+        Ok(reconciled)
+    }
+}
+
+const MAX_AGGREGATE_COMPONENTS: usize = 4;
+
+fn is_aggregation_delimiter(between: &str) -> bool {
+    if between.is_empty() || between.chars().all(|c| c == ' ' || c == '\t') {
+        return true;
+    }
+    let trimmed = between.trim();
+    trimmed.eq_ignore_ascii_case("and")
+        || between
+            .trim_matches(|c: char| c == ' ' || c == '\t')
+            .eq_ignore_ascii_case(", and")
+}
+
+type CompatiblePairMatch = (crate::convert::UnitFamily, Arc<Unit>, f64, Arc<Unit>, f64);
+
+fn select_compatible_pair(
+    u1_cands: &[Arc<Unit>],
+    u2_cands: &[Arc<Unit>],
+) -> Option<(Arc<Unit>, f64, Arc<Unit>, f64)> {
+    let mut best: Option<CompatiblePairMatch> = None;
+    for u1 in u1_cands {
+        let Some((fam1, f1)) = unit_family_factor(&u1.name) else {
+            continue;
+        };
+        for u2 in u2_cands {
+            let Some((fam2, f2)) = unit_family_factor(&u2.name) else {
+                continue;
+            };
+            if fam1 == fam2 && f1 > f2 {
+                match &best {
+                    None => {
+                        best = Some((fam1, Arc::clone(u1), f1, Arc::clone(u2), f2));
+                    }
+                    Some((prev_fam, _, _, _, _)) => {
+                        if *prev_fam != fam1 {
+                            // Prime/double-prime (`6'2"`) matches both (foot, inch) and (minute, second);
+                            // prefer Length for prime notation.
+                            let is_prime_pair = u1.symbols.iter().any(|s| s == "'")
+                                && u2.symbols.iter().any(|s| s == "\"");
+                            if is_prime_pair
+                                && *prev_fam == crate::convert::UnitFamily::Length
+                                && fam1 == crate::convert::UnitFamily::Duration
+                            {
+                                continue;
+                            } else if is_prime_pair
+                                && *prev_fam == crate::convert::UnitFamily::Duration
+                                && fam1 == crate::convert::UnitFamily::Length
+                            {
+                                best = Some((fam1, Arc::clone(u1), f1, Arc::clone(u2), f2));
+                            } else {
+                                return None;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    best.map(|(_, u1, f1, u2, f2)| (u1, f1, u2, f2))
+}
+
+fn merge_aggregation_metadata(
+    agg: &MeasurementCandidate,
+    next: &MeasurementCandidate,
+    char_idx: &CharIndex<'_>,
+) -> SourceMetadata {
+    let mut meta = agg.source_metadata.clone().unwrap_or_default();
+    if meta.numeric_spans.is_empty() {
+        meta.numeric_spans.push(agg.numeric_span);
+        if let Some(ns) = meta.numeric_surface.clone() {
+            meta.numeric_surfaces.push(ns);
+        } else if let Ok(s) = char_idx.slice(agg.numeric_span) {
+            meta.numeric_surfaces.push(s.to_string());
+        }
+    }
+    if meta.unit_spans.is_empty() {
+        if let Some(us) = agg.unit_span {
+            meta.unit_spans.push(us);
+            if let Some(ru) = meta.raw_unit.clone() {
+                meta.raw_units.push(ru);
+            } else if let Ok(s) = char_idx.slice(us) {
+                meta.raw_units.push(s.to_string());
+            }
+        }
+    }
+
+    meta.numeric_spans.push(next.numeric_span);
+    if let Some(nm) = &next.source_metadata {
+        if let Some(ns) = &nm.numeric_surface {
+            meta.numeric_surfaces.push(ns.clone());
+        } else if let Ok(s) = char_idx.slice(next.numeric_span) {
+            meta.numeric_surfaces.push(s.to_string());
+        }
+    } else if let Ok(s) = char_idx.slice(next.numeric_span) {
+        meta.numeric_surfaces.push(s.to_string());
+    }
+
+    if let Some(us) = next.unit_span {
+        meta.unit_spans.push(us);
+        if let Some(ru) = next
+            .source_metadata
+            .as_ref()
+            .and_then(|m| m.raw_unit.as_ref())
+        {
+            meta.raw_units.push(ru.clone());
+        } else if let Ok(s) = char_idx.slice(us) {
+            meta.raw_units.push(s.to_string());
+        }
+    }
+
+    meta.numeric_surface = None;
+    meta.numeric_span = None;
+    meta.unit_span = None;
+    meta.raw_unit = None;
+    meta
+}
+
+fn aggregate_compatible_compounds(
+    quantities: Vec<MeasurementCandidate>,
+    char_idx: &CharIndex<'_>,
+) -> Vec<MeasurementCandidate> {
+    let mut results = Vec::with_capacity(quantities.len());
+    let mut i = 0usize;
+    while i < quantities.len() {
+        let mut agg = quantities[i].clone();
+        if agg.uncertainty.is_some()
+            || !agg.value.is_finite()
+            || agg.value < 0.0
+            || is_dimensionless(&agg)
+        {
+            results.push(agg);
+            i += 1;
+            continue;
+        }
+
+        let mut base_unit: Option<Arc<Unit>> = None;
+        let mut base_factor = 0.0_f64;
+        let mut prev_factor = 0.0_f64;
+        let mut comp_count = 1usize;
+
+        while comp_count < MAX_AGGREGATE_COMPONENTS && i + comp_count < quantities.len() {
+            let next = &quantities[i + comp_count];
+            if next.uncertainty.is_some()
+                || !next.value.is_finite()
+                || next.value < 0.0
+                || is_dimensionless(next)
+                || agg.span.1 > next.span.0
+            {
+                break;
+            }
+            let Ok(between) = char_idx.slice((agg.span.1, next.span.0)) else {
+                break;
+            };
+            if !is_aggregation_delimiter(between) {
+                break;
+            }
+
+            let Some((u1, f1, _u2, f2)) = (if comp_count == 1 {
+                select_compatible_pair(&agg.unit_candidates, &next.unit_candidates)
+            } else if let Some(bu) = &base_unit {
+                select_compatible_pair(std::slice::from_ref(bu), &next.unit_candidates)
+                    .filter(|&(_, _, _, next_f)| next_f < prev_factor)
+            } else {
+                None
+            }) else {
+                break;
+            };
+
+            let eff_base = if comp_count == 1 { f1 } else { base_factor };
+            let Some(delta) = convert_within_family(next.value, f2, eff_base) else {
+                break;
+            };
+            let new_val = agg.value + delta;
+            if !new_val.is_finite() {
+                break;
+            }
+
+            let new_span = (agg.span.0, next.span.1);
+            let Ok(new_surface) = char_idx.slice(new_span) else {
+                break;
+            };
+            let new_surface = new_surface.to_string();
+
+            if agg.source_metadata.is_some() || next.source_metadata.is_some() {
+                agg.source_metadata = Some(merge_aggregation_metadata(&agg, next, char_idx));
+            }
+            if comp_count == 1 {
+                base_unit = Some(Arc::clone(&u1));
+                base_factor = f1;
+                agg.unit_candidates = vec![Arc::clone(&u1)];
+                agg.entity_candidates = vec![Arc::new(u1.entity.clone())];
+                agg.dimensions = u1.dimensions.clone();
+                agg.original_dimensions = None;
+            }
+            agg.value = new_val;
+            agg.span = new_span;
+            agg.surface = new_surface;
+            agg.unit_span = None;
+            prev_factor = f2;
+            comp_count += 1;
+        }
+
+        results.push(agg);
+        i += comp_count;
+    }
+    results
 }

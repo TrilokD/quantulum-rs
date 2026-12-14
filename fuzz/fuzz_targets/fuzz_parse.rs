@@ -15,6 +15,13 @@ static PREF_PARSER: LazyLock<QuantulumParser> = LazyLock::new(|| {
         .expect("valid pref parser")
 });
 
+static AGG_PARSER: LazyLock<QuantulumParser> = LazyLock::new(|| {
+    QuantulumParser::builder()
+        .aggregate_compounds(true)
+        .build()
+        .expect("valid agg parser")
+});
+
 fuzz_target!(|data: &str| {
     if data.len() > 8192 {
         return;
@@ -80,6 +87,33 @@ fuzz_target!(|data: &str| {
             }
             if let Some(sd) = meta.significant_digits() {
                 assert!(sd >= 1 && meta.numeric_spans.is_empty());
+            }
+        }
+
+        let agg_qs = AGG_PARSER
+            .parse_with_metadata(data)
+            .expect("agg parser parse_with_metadata");
+        let mut agg_prev_end = 0usize;
+        for aq in &agg_qs {
+            assert!(aq.quantity.value.is_finite());
+            if let Some((s, e)) = aq.quantity.span {
+                assert!(s <= e && e <= char_len && s >= agg_prev_end);
+                agg_prev_end = e;
+                assert_eq!(
+                    aq.quantity.surface.as_deref(),
+                    Some(slice_char_span(data, (s, e)).expect("agg span"))
+                );
+            }
+            let meta = aq.source_metadata();
+            assert_eq!(meta.numeric_spans.len(), meta.numeric_surfaces.len());
+            for (&sp, surf) in meta.numeric_spans.iter().zip(&meta.numeric_surfaces) {
+                assert!(sp.0 <= sp.1 && sp.1 <= char_len);
+                assert_eq!(slice_char_span(data, sp).expect("agg num comp"), surf);
+            }
+            assert_eq!(meta.unit_spans.len(), meta.raw_units.len());
+            for (&sp, surf) in meta.unit_spans.iter().zip(&meta.raw_units) {
+                assert!(sp.0 <= sp.1 && sp.1 <= char_len);
+                assert_eq!(slice_char_span(data, sp).expect("agg unit comp"), surf);
             }
         }
     }

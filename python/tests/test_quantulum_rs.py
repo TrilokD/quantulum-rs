@@ -664,3 +664,45 @@ def test_stage25_3_registry_completeness():
         assert len(qs) == 1 and qs[0].unit.name == exp_u and qs[0].raw_unit == exp_raw
         assert strict.parse(txt)[0].unit.name == exp_u
     assert parse("5 Kjoule")[0].unit.name != "kilojoule"
+
+
+def test_stage26_1_compound_aggregation():
+    from quantulum_rs import QuantulumParser, parse
+
+    default_p = QuantulumParser()
+    agg_p = QuantulumParser(aggregate_compounds=True)
+    assert default_p.aggregate_compounds is False
+    assert agg_p.aggregate_compounds is True
+
+    # Default parser preserves prior separate quantities
+    assert len(parse("1 hour 30 minutes")) == 2
+    assert len(default_p.parse("5 feet 8 inches")) == 2
+
+    cases = [
+        ("6ft2in", 6.0 + 2.0 / 12.0, "foot", "length"),
+        ("6'2\"", 6.0 + 2.0 / 12.0, "foot", "length"),
+        ("5 feet 8 inches", 5.0 + 8.0 / 12.0, "foot", "length"),
+        ("3 m 25 cm", 3.25, "metre", "length"),
+        ("1 hour 30 minutes", 1.5, "hour", "time"),
+        ("2 hours 15 minutes 30 seconds", 2.0 + 15.0 / 60.0 + 30.0 / 3600.0, "hour", "time"),
+        ("90 minutes 15 seconds", 90.25, "minute", "time"),
+        ("4 years and 6 months", 4.5, "year", "time"),
+        ("2 kg 500 g", 2.5, "kilogram", "mass"),
+        ("5 lb 4 oz", 5.25, "pound-mass", "mass"),
+    ]
+    for txt, exp_val, exp_unit, exp_entity in cases:
+        qs = agg_p.parse_with_metadata(txt)
+        assert len(qs) == 1, f"{txt}: {qs}"
+        assert abs(qs[0].value - exp_val) < 1e-10
+        assert qs[0].unit.name == exp_unit
+        assert qs[0].unit.entity.name == exp_entity
+        assert qs[0].surface == txt
+        assert len(qs[0].source_metadata.numeric_spans) >= 2
+
+    # Negative / non-aggregating cases
+    assert len(agg_p.parse("5 kg and 10 metres")) == 2
+    assert len(agg_p.parse("2 hours or 30 minutes")) == 2
+    assert len(agg_p.parse("100 USD and 50 EUR")) == 2
+    assert len(agg_p.parse("20 °C and 5 °C")) == 2
+    assert len(agg_p.parse("6 ft × 2 ft")) == 2
+    assert len(agg_p.parse("1 year 30 minutes")) == 2

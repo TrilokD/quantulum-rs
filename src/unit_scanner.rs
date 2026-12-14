@@ -324,6 +324,28 @@ impl UnitScanner {
         registry: &UnitRegistry,
         strict_compound_delimiters: bool,
     ) -> ScannedUnitExpr {
+        self.scan_after_number_with_full_options(
+            text,
+            num_start_b,
+            num_end_b,
+            registry,
+            strict_compound_delimiters,
+            false,
+        )
+    }
+
+    /// Scans up to `MAX_COMPOUND_UNITS` `(operator, unit + exponent)` pairs starting at `num_end_b`,
+    /// with full options for `strict_compound_delimiters` and `aggregate_compounds`.
+    #[must_use]
+    pub(crate) fn scan_after_number_with_full_options(
+        &self,
+        text: &str,
+        num_start_b: usize,
+        num_end_b: usize,
+        registry: &UnitRegistry,
+        strict_compound_delimiters: bool,
+        aggregate_compounds: bool,
+    ) -> ScannedUnitExpr {
         let prefix = self.match_prefix(text, num_start_b, registry);
         let start_byte = prefix.as_ref().map_or(num_start_b, |p| p.byte_span.0);
 
@@ -337,7 +359,7 @@ impl UnitScanner {
         if text[cursor..].starts_with('-') {
             // Only consume '-' if followed by a unit
             if self
-                .match_unit_with_exp(text, cursor + 1, false, registry)
+                .match_unit_with_exp_opts(text, cursor + 1, false, registry, aggregate_compounds)
                 .is_some()
             {
                 cursor += 1;
@@ -398,7 +420,13 @@ impl UnitScanner {
                     break;
                 }
 
-                if let Some(part) = self.match_unit_with_exp(text, after_op_b, slash, registry) {
+                if let Some(part) = self.match_unit_with_exp_opts(
+                    text,
+                    after_op_b,
+                    slash,
+                    registry,
+                    aggregate_compounds,
+                ) {
                     if prefix.is_some()
                         && !slash
                         && part.power == 1
@@ -411,7 +439,7 @@ impl UnitScanner {
                     }
                     cursor = part.byte_span.1;
                     parts.push(part);
-                    if is_valid_unit_end(&text[cursor..]) {
+                    if is_valid_unit_end_opts(&text[cursor..], aggregate_compounds) {
                         last_valid = Some((parts.len(), cursor));
                     }
                 } else {
@@ -440,13 +468,19 @@ impl UnitScanner {
                         }
                         break;
                     }
-                    if let Some(part) = self.match_unit_with_exp(text, cursor, slash, registry) {
+                    if let Some(part) = self.match_unit_with_exp_opts(
+                        text,
+                        cursor,
+                        slash,
+                        registry,
+                        aggregate_compounds,
+                    ) {
                         if idx > 0 {
                             mul_op = Some("");
                         }
                         cursor = part.byte_span.1;
                         parts.push(part);
-                        if is_valid_unit_end(&text[cursor..]) {
+                        if is_valid_unit_end_opts(&text[cursor..], aggregate_compounds) {
                             last_valid = Some((parts.len(), cursor));
                         }
                     } else {
@@ -739,6 +773,17 @@ impl UnitScanner {
         slash: bool,
         registry: &UnitRegistry,
     ) -> Option<ScannedUnitPart> {
+        self.match_unit_with_exp_opts(text, pos, slash, registry, false)
+    }
+
+    fn match_unit_with_exp_opts(
+        &self,
+        text: &str,
+        pos: usize,
+        slash: bool,
+        registry: &UnitRegistry,
+        aggregate_compounds: bool,
+    ) -> Option<ScannedUnitPart> {
         let rest = &text[pos..];
         if rest.is_empty() {
             return None;
@@ -764,7 +809,21 @@ impl UnitScanner {
             let raw_surface = &rest[..key_len];
             let after_unit = &rest[key_len..];
 
-            let (exp_len, exp_power) = parse_unit_exponent(after_unit);
+            let (mut exp_len, mut exp_power) = parse_unit_exponent(after_unit);
+            if aggregate_compounds
+                && exp_len > 0
+                && after_unit
+                    .as_bytes()
+                    .first()
+                    .is_some_and(u8::is_ascii_digit)
+                && after_unit[exp_len..]
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_alphabetic() || matches!(c, '\'' | '"' | '′' | '″'))
+            {
+                exp_len = 0;
+                exp_power = 1;
+            }
             let total_end = pos + key_len + exp_len;
 
             let power = if slash {
@@ -819,6 +878,20 @@ fn starts_with_ci_ascii_or_utf8(haystack: &str, lower_needle: &str) -> bool {
 
 fn is_word_char(ch: char) -> bool {
     ch.is_alphanumeric() || ch == '_'
+}
+
+fn is_valid_unit_end_opts(rest: &str, aggregate_compounds: bool) -> bool {
+    if aggregate_compounds && rest.as_bytes().first().is_some_and(u8::is_ascii_digit) {
+        let digit_len = rest.bytes().take_while(u8::is_ascii_digit).count();
+        if rest[digit_len..]
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphabetic() || matches!(c, '\'' | '"' | '′' | '″'))
+        {
+            return true;
+        }
+    }
+    is_valid_unit_end(rest)
 }
 
 fn is_valid_unit_end(rest: &str) -> bool {

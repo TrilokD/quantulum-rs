@@ -8,6 +8,7 @@
 
 #![forbid(unsafe_code)]
 
+pub(crate) mod convert;
 pub mod dimension;
 pub mod disambiguate;
 pub mod entity;

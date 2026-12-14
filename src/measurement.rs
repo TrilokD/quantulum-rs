@@ -401,6 +401,25 @@ pub(crate) fn extract_measurements_with_scanner_and_options(
     collect_metadata: bool,
     strict_compound_delimiters: bool,
 ) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
+    extract_measurements_with_scanner_and_full_options(
+        text,
+        registry,
+        scanner,
+        collect_metadata,
+        strict_compound_delimiters,
+        false,
+    )
+}
+
+/// Extracts [`MeasurementCandidate`]s using a prebuilt [`UnitScanner`] with full options.
+pub(crate) fn extract_measurements_with_scanner_and_full_options(
+    text: &str,
+    registry: &Registry,
+    scanner: &UnitScanner,
+    collect_metadata: bool,
+    strict_compound_delimiters: bool,
+    aggregate_compounds: bool,
+) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
     let (cleaned, clean_map) = clean_text(text);
     let spellouts = extract_spellout_values(&cleaned);
     let (sub_text, offset_map) = substitute_values(&cleaned, &clean_map, &spellouts);
@@ -418,12 +437,13 @@ pub(crate) fn extract_measurements_with_scanner_and_options(
             continue;
         }
 
-        let mut scanned = scanner.scan_after_number_with_options(
+        let mut scanned = scanner.scan_after_number_with_full_options(
             &sub_text,
             hit.sub_byte_span.0,
             hit.sub_byte_span.1,
             &registry.units,
             strict_compound_delimiters,
+            aggregate_compounds,
         );
         if let Some(p) = &scanned.prefix {
             let prefix_orig = offset_map.norm_byte_span_to_orig_char_span(p.byte_span)?;
@@ -679,6 +699,39 @@ pub(crate) fn extract_measurements_with_scanner_and_options(
                         {
                             numeric_hits.splice(hit_idx..hit_idx, [rhs]);
                         }
+                    }
+                }
+            }
+        }
+
+        // Stage 26.1 (GH #134 / PR #280): In compact compound syntax (e.g. "6ft2in", "6'2\""),
+        // extract the immediately following numeric candidate when `aggregate_compounds` is enabled.
+        if aggregate_compounds
+            && !scanned.parts.is_empty()
+            && scanned.end_byte < sub_text.len()
+            && sub_text.as_bytes()[scanned.end_byte].is_ascii_digit()
+        {
+            let tail = &sub_text[scanned.end_byte..];
+            let sub_hits = extract_numeric_candidates_with_offsets(
+                tail,
+                tail,
+                &crate::normalize::OffsetMap::identity(tail),
+            );
+            if let Some(mut rhs) = sub_hits.into_iter().next() {
+                if rhs.sub_byte_span.0 == 0 {
+                    let abs_sub_span = (
+                        scanned.end_byte + rhs.sub_byte_span.0,
+                        scanned.end_byte + rhs.sub_byte_span.1,
+                    );
+                    let orig_span = offset_map.norm_byte_span_to_orig_char_span(abs_sub_span)?;
+                    rhs.sub_byte_span = abs_sub_span;
+                    rhs.candidate.span = orig_span;
+                    rhs.candidate.surface = offset_map.slice_orig(text, orig_span)?.to_string();
+                    if numeric_hits
+                        .get(hit_idx)
+                        .is_none_or(|n| n.sub_byte_span.0 > abs_sub_span.0)
+                    {
+                        numeric_hits.splice(hit_idx..hit_idx, [rhs]);
                     }
                 }
             }

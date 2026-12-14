@@ -199,3 +199,11 @@
   1. Embed all `155` active circulating national/regional ISO 4217 currencies from SIX Group `list-one.xml` (`2026-09-17`), excluding `23` non-circulating List One codes (`4` precious metals, `2` sentinel codes, `7` bond/accounting units, `10` funds), using `[code]` as exact-case symbol and excluding `currency_code` from `symbols_lower_map`.
   2. Run a post-merge pass in `UnitRegistry::from_layers` (`src/registry.rs`) that checks manually defined prefixed units (`extra_symbols.is_empty()`) against `METRIC_PREFIXES` and `merged.get(base_name)` with matching `entity`, indexing `{prefix_sym}{surface}` and `{prefix_sym}{plural}` (single-word surfaces) into `symbols_map`.
 - **Trade-offs**: Default registry expands from `433` to `559` units (`612` derived keys); zero new runtime dependencies, zero network calls, zero `Unit.symbols` breakage, and exact-case protection against English prose false positives.
+
+## ADR-030: Stage 26.1 Opt-In Compound Measurement Aggregation (`GH #134`, `PR #280`)
+- **Context**: Users need compound height (`6ft2in`, `6'2"`, `5 feet 8 inches`), duration (`1 hour 30 minutes`, `2 hours 15 minutes 30 seconds`), calendar (`4 years and 6 months`), and mass (`2 kg 500 g`, `5 lb 4 oz`) aggregation without altering default `0.11.0`-compatible separate-quantity extraction or conflating calendar months/years with fixed seconds.
+- **Decision**:
+  1. Add opt-in `aggregate_compounds: bool` (default `false`) on `QuantulumParserBuilder` / `QuantulumParser` and Python `QuantulumParser`.
+  2. Define an explicit, auditable conversion table in `src/convert.rs` with 4 separated families (`Length`, `Duration`, `Calendar`, `Mass`) sourced from BIPM SI and the 1959 International Yard and Pound Agreement; never infer conversion factors from `Dimension` alone.
+  3. Require strictly descending scale (`factor1 > factor2`), bounded component count (`MAX_AGGREGATE_COMPONENTS = 4`), non-negative/certain/finite components, and safe delimiters (`""`, whitespace, `"and"`, `", and"`), preserving component `SourceMetadata` spans and disambiguating prime pairs (`'` + `"`) as `Length` (`foot` + `inch`) over `Duration`.
+- **Trade-offs**: Zero overhead and zero behavior change when `aggregate_compounds = false`; extensible `convert.rs` foundation for Stage 27.2 unit conversion.

@@ -212,12 +212,12 @@
 
 ### Issue #134 — Compound statements of the same entity but different magnitudes are parsed separately
 - **URL**: https://github.com/nielstron/quantulum3/issues/134
-- **Primary Status**: `FEATURE_REQUEST`
-- **Reproduction Inputs**: `"It took 4 years and 6 months, more or less."`, `"I measured it as 2 meters and 30 centimeters."`, `"three million, two hundred & forty, you say?"`
+- **Primary Status**: `FEATURE_REQUEST` (**Implemented in `quantulum-rs` Stage 26.1 via opt-in `aggregate_compounds=true`**)
+- **Reproduction Inputs**: `"It took 4 years and 6 months, more or less."`, `"6ft2in"`, `"6'2\""`, `"1 hour 30 minutes"`, `"2 kg 500 g"`, `"three million, two hundred & forty, you say?"`
 - **Observed Outputs**:
-  - `"three million, two hundred & forty, you say?"`: `3,000,240.0 dimensionless` across all 4 backends (comment #2 is **fixed**!).
-  - `"4 years and 6 months"` & `"2 meters and 30 centimeters"`: returned as 2 separate `Quantity` objects in all 4 backends (unit conversion/summing across units intentionally not performed).
-- **Action / Priority**: Low — comment #2 is already fixed; cross-unit summing requires unit conversion factors (`OUT_OF_SCOPE` for core parser).
+  - `"three million, two hundred & forty, you say?"`: `3,000,240.0 dimensionless` across all 4 backends (comment #2 is **fixed**).
+  - With default `aggregate_compounds=false`: `"4 years and 6 months"` returns 2 separate `Quantity` objects (`0.11.0`-compatible).
+  - With `aggregate_compounds=true`: `"4 years and 6 months"` -> `4.5 year`, `"6ft2in"` / `"6'2\""` -> `6.1667 foot`, `"1 hour 30 minutes"` -> `1.5 hour`, `"2 kg 500 g"` -> `2.5 kilogram` (`src/convert.rs`, `src/postprocess.rs`).
 
 ### Issue #133 — Conversion of units to pint
 - **URL**: https://github.com/nielstron/quantulum3/issues/133

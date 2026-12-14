@@ -8,7 +8,7 @@ use crate::disambiguate::{
 use crate::error::QuantulumError;
 use crate::measurement::{Disambiguator, reconcile_unit_from_dimensions};
 use crate::normalize::OffsetMap;
-use crate::postprocess::{CommonWords, parse_candidates_with_options};
+use crate::postprocess::{CommonWords, parse_candidates_with_full_options};
 use crate::quantity::{AnnotatedQuantity, Quantity};
 use crate::registry::Registry;
 use crate::unit::Unit;
@@ -78,6 +78,7 @@ pub struct QuantulumParser {
     common_words: CommonWords,
     disambiguator: Arc<dyn Disambiguator>,
     strict_compound_delimiters: bool,
+    aggregate_compounds: bool,
     unit_preferences: Option<Arc<UnitPreferences>>,
 }
 
@@ -108,6 +109,7 @@ impl QuantulumParser {
             common_words: CommonWords::empty(),
             disambiguator: Arc::new(HeuristicDisambiguator::new()),
             strict_compound_delimiters: false,
+            aggregate_compounds: false,
             unit_preferences: None,
         }
     }
@@ -116,6 +118,12 @@ impl QuantulumParser {
     #[must_use]
     pub fn strict_compound_delimiters(&self) -> bool {
         self.strict_compound_delimiters
+    }
+
+    /// Returns whether opt-in compound measurement aggregation is enabled (`GH #134`, `PR #280`).
+    #[must_use]
+    pub fn aggregate_compounds(&self) -> bool {
+        self.aggregate_compounds
     }
 
     /// Returns the configured [`UnitPreferences`], if any (`GH #151`).
@@ -190,13 +198,14 @@ impl QuantulumParser {
     where
         F: FnMut(Quantity, Option<crate::quantity::SourceMetadata>),
     {
-        let candidates = parse_candidates_with_options(
+        let candidates = parse_candidates_with_full_options(
             text,
             &self.registry,
             &self.scanner,
             Some(&self.common_words),
             collect_metadata,
             self.strict_compound_delimiters,
+            self.aggregate_compounds,
         )?;
         if candidates.is_empty() {
             return Ok(());
@@ -379,6 +388,7 @@ pub struct QuantulumParserBuilder {
     unit_preferences: Option<UnitPreferences>,
     disambiguator: Option<Arc<dyn Disambiguator>>,
     strict_compound_delimiters: bool,
+    aggregate_compounds: bool,
 }
 
 impl QuantulumParserBuilder {
@@ -425,6 +435,14 @@ impl QuantulumParserBuilder {
         self
     }
 
+    /// Configures whether compatible consecutive/compact measurements (e.g. `6ft2in`, `6'2"`,
+    /// `1 hour 30 minutes`, `4 years and 6 months`, `2 kg 500 g`) are aggregated (`GH #134`, `PR #280`).
+    #[must_use]
+    pub fn aggregate_compounds(mut self, enabled: bool) -> Self {
+        self.aggregate_compounds = enabled;
+        self
+    }
+
     /// Builds an immutable, thread-safe [`QuantulumParser`].
     pub fn build(self) -> Result<QuantulumParser, QuantulumError> {
         let registry = match self.registry {
@@ -458,6 +476,7 @@ impl QuantulumParserBuilder {
             common_words: self.common_words.unwrap_or_default(),
             disambiguator,
             strict_compound_delimiters: self.strict_compound_delimiters,
+            aggregate_compounds: self.aggregate_compounds,
             unit_preferences,
         })
     }

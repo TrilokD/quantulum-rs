@@ -1117,6 +1117,7 @@ impl PyQuantulumParser {
         context_dataset_json=None,
         context_limits=None,
         strict_compound_delimiters=false,
+        aggregate_compounds=false,
         unit_preferences=None,
         unit_preference_limits=None
     ))]
@@ -1131,6 +1132,7 @@ impl PyQuantulumParser {
         context_dataset_json: Option<&str>,
         context_limits: Option<PyContextDatasetLimits>,
         strict_compound_delimiters: bool,
+        aggregate_compounds: bool,
         unit_preferences: Option<&Bound<'_, PyAny>>,
         unit_preference_limits: Option<PyUnitPreferenceLimits>,
     ) -> PyResult<Self> {
@@ -1216,7 +1218,9 @@ impl PyQuantulumParser {
             builder = builder.unit_preferences(prefs);
         }
 
-        let builder = builder.strict_compound_delimiters(strict_compound_delimiters);
+        let builder = builder
+            .strict_compound_delimiters(strict_compound_delimiters)
+            .aggregate_compounds(aggregate_compounds);
         let parser = builder.build().map_err(map_quantulum_err)?;
         Ok(Self {
             inner: Arc::new(parser),
@@ -1226,6 +1230,11 @@ impl PyQuantulumParser {
     #[getter]
     fn strict_compound_delimiters(&self) -> bool {
         self.inner.strict_compound_delimiters()
+    }
+
+    #[getter]
+    fn aggregate_compounds(&self) -> bool {
+        self.inner.aggregate_compounds()
     }
 
     /// Parses `text` into a list of [`Quantity`] objects (releasing the Python GIL).
