@@ -165,3 +165,10 @@
   2. Enforce `MAX_GROUP_DEPTH = 4` (exported), `MAX_COMPOUND_UNITS = 4` total atomic factors across nested groups, `MAX_UNIT_POWER = 12` with `checked_neg`/`checked_mul`, operator consistency within/across groups, and `last_valid` rollback when a trailing non-unit word starts with a unit prefix (e.g., `"10 (m/s)^2 and 5 kg"`).
   3. Update `unit_expr_start_byte` in `src/measurement.rs` so `unit_span` and `raw_unit` include the opening `'('` of grouped numerators.
 - **Trade-offs**: Handles arbitrary nesting up to depth 4 and up to 4 atomic factors without unbounded recursion or general-purpose math parsing; fractional (`^0.5`) and chained (`^2^3`) group exponents remain intentionally rejected.
+
+## ADR-026: Stage 21 Registry Prefix Macros (`GH #184`) and Significant Digits (`GH #56`)
+- **Context**: Upstream GH #184 requested `"all_SI"` / `"all_binary"` shorthands in unit `"prefixes"` arrays, and GH #56 requested tracking decimal significant figures without altering `Quantity`'s `f64` data model.
+- **Decision**:
+  1. Split `SI_PREFIXES` (20 SI prefixes) and `BINARY_PREFIXES` (8 IEC prefixes) alongside `METRIC_PREFIXES` in `src/registry.rs`, and expand `"all_SI"` / `"all_binary"` in `RegistryBuilder::build()` via `expand_unit_prefixes` with deterministic first-seen deduplication, a pre-expansion DoS cap, and post-expansion enforcement of `RegistryLimits::max_prefixes_per_unit` and `max_units`.
+  2. Add `SourceMetadata::significant_digits(&self) -> Option<usize>` in `src/quantity.rs` (and expose `significant_digits()` on Python `SourceMetadata` and `Quantity`), parsing strictly from contiguous `numeric_surface` rather than `f64` and returning `None` when precision is ambiguous or non-decimal.
+- **Trade-offs**: Zero runtime parsing overhead for ordinary `parse()` calls, preserves embedded `units.json` coverage and `Quantity` equality/serialization, and avoids arbitrary-precision decimal dependencies.

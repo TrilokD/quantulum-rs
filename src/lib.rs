@@ -52,8 +52,8 @@ pub use postprocess::{
 };
 pub use quantity::{AnnotatedQuantity, Quantity, SourceMetadata};
 pub use registry::{
-    EntityRegistry, METRIC_PREFIXES, Registry, RegistryBuilder, RegistryLimits, UnitRegistry,
-    pluralize_en_us,
+    BINARY_PREFIXES, EntityRegistry, METRIC_PREFIXES, Registry, RegistryBuilder, RegistryLimits,
+    SI_PREFIXES, UnitRegistry, pluralize_en_us,
 };
 pub use span::{byte_span_to_char_span, char_span_to_byte_span, slice_char_span};
 pub use speak::number_to_words_en;

@@ -84,6 +84,198 @@ impl SourceMetadata {
             Vec::new()
         }
     }
+
+    /// Estimates the number of significant digits from the original contiguous
+    /// [`Self::numeric_surface`], returning `None` when precision cannot be
+    /// determined reliably.
+    ///
+    /// # Semantics & Limitations
+    /// - Derived strictly from the original surface text, never from the parsed `f64` value.
+    /// - Preserves trailing decimal zeros (`"1.200"` -> `Some(4)`, `"1200.0"` -> `Some(5)`).
+    /// - Ignores leading insignificant zeros (`"0.00450"` -> `Some(3)`).
+    /// - Supports signed values, valid thousands separators (`"1,200.0"` -> `Some(5)`),
+    ///   and scientific notation (`"1.20e3"` -> `Some(3)`, `"1.20 × 10^3"` -> `Some(3)`).
+    /// - Zero convention: `"0"` -> `Some(1)`, `"0.0"` -> `Some(1)`, `"0.00"` -> `Some(2)`.
+    /// - Returns `None` for ambiguous integer trailing zeros (`"1200"` -> `None`),
+    ///   fractions/mixed numbers (`"1/2"`, `"1 1/2"`), spelled-out numbers (`"five"`),
+    ///   unstripped scale words (`"1.5 million"`), ranges/uncertainties with non-contiguous
+    ///   or compound surfaces, and missing metadata.
+    #[must_use]
+    pub fn significant_digits(&self) -> Option<usize> {
+        if !self.numeric_spans.is_empty() {
+            return None;
+        }
+        let surface = self.numeric_surface.as_deref()?;
+        count_significant_digits(surface)
+    }
+}
+
+fn normalize_sigfig_char(ch: char) -> char {
+    match ch {
+        '０'..='９' => char::from_u32(('0' as u32) + (ch as u32 - '０' as u32)).unwrap_or(ch),
+        '．' => '.',
+        '，' => ',',
+        '＋' => '+',
+        '－' | '−' => '-',
+        _ => ch,
+    }
+}
+
+fn is_superscript_digit_or_sign(ch: char) -> bool {
+    matches!(
+        ch,
+        '⁰' | '¹' | '²' | '³' | '⁴' | '⁵' | '⁶' | '⁷' | '⁸' | '⁹' | '⁺' | '⁻'
+    )
+}
+
+fn is_valid_grouped_int(s: &str, sep: char) -> bool {
+    let mut parts = s.split(sep);
+    let Some(first) = parts.next() else {
+        return false;
+    };
+    if first.is_empty() || first.len() > 3 || !first.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    let mut count = 0usize;
+    for group in parts {
+        if group.len() != 3 || !group.bytes().all(|b| b.is_ascii_digit()) {
+            return false;
+        }
+        count += 1;
+    }
+    count > 0
+}
+
+fn is_valid_int_part(s: &str) -> bool {
+    if s.is_empty() {
+        return false;
+    }
+    if s.contains(',') {
+        !s.contains(' ') && is_valid_grouped_int(s, ',')
+    } else if s.contains(' ') {
+        is_valid_grouped_int(s, ' ')
+    } else {
+        s.bytes().all(|b| b.is_ascii_digit())
+    }
+}
+
+fn is_valid_ascii_exp(exp: &str) -> bool {
+    let digits = exp.strip_prefix(['+', '-']).unwrap_or(exp);
+    !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+}
+
+fn is_valid_ten_power_suffix(after_op: &str) -> bool {
+    let after = after_op.trim_start();
+    let Some(rest) = after.strip_prefix("10") else {
+        return false;
+    };
+    if let Some(exp) = rest.strip_prefix('^') {
+        return is_valid_ascii_exp(exp);
+    }
+    let mut chars = rest.chars().peekable();
+    if matches!(chars.peek(), Some('⁺' | '⁻')) {
+        chars.next();
+    }
+    let mut has_digit = false;
+    for ch in chars {
+        if is_superscript_digit_or_sign(ch) && !matches!(ch, '⁺' | '⁻') {
+            has_digit = true;
+        } else {
+            return false;
+        }
+    }
+    has_digit
+}
+
+fn count_significant_digits(surface: &str) -> Option<usize> {
+    let trimmed = surface.trim();
+    if trimmed.is_empty() || trimmed.len() > 256 {
+        return None;
+    }
+
+    let norm: String = trimmed.chars().map(normalize_sigfig_char).collect();
+    let unsigned = norm.strip_prefix(['+', '-']).unwrap_or(&norm);
+    if unsigned.is_empty() || unsigned.starts_with(['+', '-']) {
+        return None;
+    }
+
+    // Split optional scientific notation suffix
+    let mantissa = if let Some(pos) = unsigned.find(['e', 'E']) {
+        let exp = &unsigned[pos + 1..];
+        if !is_valid_ascii_exp(exp) {
+            return None;
+        }
+        unsigned[..pos].trim_end()
+    } else if let Some(pos) = unsigned.find(['×', '·', '*', 'x', 'X']) {
+        let ch = unsigned[pos..].chars().next()?;
+        let after_op = &unsigned[pos + ch.len_utf8()..];
+        if !is_valid_ten_power_suffix(after_op) {
+            return None;
+        }
+        unsigned[..pos].trim_end()
+    } else {
+        unsigned
+    };
+
+    if mantissa.is_empty() {
+        return None;
+    }
+
+    let (int_part, frac_part, has_decimal) = if let Some((int_p, frac_p)) = mantissa.split_once('.')
+    {
+        if frac_p.contains('.') || !frac_p.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        if int_p.is_empty() && frac_p.is_empty() {
+            return None;
+        }
+        if !int_p.is_empty() && !is_valid_int_part(int_p) {
+            return None;
+        }
+        (int_p, frac_p, true)
+    } else {
+        if !is_valid_int_part(mantissa) {
+            return None;
+        }
+        (mantissa, "", false)
+    };
+
+    let mut digits = Vec::with_capacity(int_part.len() + frac_part.len());
+    for b in int_part.bytes() {
+        if b.is_ascii_digit() {
+            digits.push(b);
+        }
+    }
+    digits.extend_from_slice(frac_part.as_bytes());
+    if digits.is_empty() {
+        return None;
+    }
+
+    match digits.iter().position(|&b| b != b'0') {
+        None => {
+            if has_decimal {
+                Some(if frac_part.is_empty() {
+                    1
+                } else {
+                    frac_part.len()
+                })
+            } else if digits.len() == 1 {
+                Some(1)
+            } else {
+                None
+            }
+        }
+        Some(first_nz) => {
+            let tail = &digits[first_nz..];
+            if has_decimal {
+                Some(tail.len())
+            } else if tail.len() > 1 && tail.last() == Some(&b'0') {
+                None
+            } else {
+                Some(tail.len())
+            }
+        }
+    }
 }
 
 /// Represents an extracted measurement quantity.

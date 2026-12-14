@@ -298,6 +298,31 @@ fn bench_workloads(c: &mut Criterion) {
         })
     });
 
+    // Stage 21: Registry prefix macros & significant digits
+    let macro_units_json = r#"{"widget":{"entity":"length","URI":"Widget","surfaces":["widget"],"symbols":["wdg"],"prefixes":["all_SI","all_binary"]}}"#;
+    c.bench_function("21a_registry_macro_build", |b| {
+        b.iter(|| {
+            black_box(
+                RegistryBuilder::new("en_US")
+                    .with_custom_units_json(black_box(macro_units_json))
+                    .build()
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("21b_significant_digits_extract", |b| {
+        b.iter(|| {
+            let aqs = parser
+                .parse_with_metadata(black_box("Sample 1.200 m, 0.00450 kg, 1.20e3 s, 1200.0 K"))
+                .unwrap();
+            let sum: usize = aqs
+                .iter()
+                .filter_map(|aq| aq.source_metadata.significant_digits())
+                .sum();
+            black_box(sum)
+        })
+    });
+
     // Batch scaling via Criterion (100 and 1,000 texts cycling 10-text shared corpus)
     let corpus = build_shared_corpus();
     let mut group = c.benchmark_group("batch_parse");

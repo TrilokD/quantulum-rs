@@ -23,6 +23,46 @@ static EN_US_PLURAL_OVERRIDES: LazyLock<HashMap<String, String>> = LazyLock::new
     serde_json::from_str(EN_US_PLURALS_JSON).expect("embedded en_US_plurals.json is valid")
 });
 
+/// Upstream SI metric prefixes (`quantulum3.load.METRIC_PREFIXES[..20]`).
+///
+/// Covers the 20 classical SI prefixes (`yotta` through `yocto`). Note that the
+/// 2022 CGPM SI extensions (`ronna` `R`, `quetta` `Q`, `ronto` `r`, `quecto` `q`)
+/// are not included in the pinned `quantulum3 0.11.0` baseline.
+pub const SI_PREFIXES: &[(&str, &str)] = &[
+    ("Y", "yotta"),
+    ("Z", "zetta"),
+    ("E", "exa"),
+    ("P", "peta"),
+    ("T", "tera"),
+    ("G", "giga"),
+    ("M", "mega"),
+    ("k", "kilo"),
+    ("h", "hecto"),
+    ("da", "deca"),
+    ("d", "deci"),
+    ("c", "centi"),
+    ("m", "milli"),
+    ("µ", "micro"),
+    ("n", "nano"),
+    ("p", "pico"),
+    ("f", "femto"),
+    ("a", "atto"),
+    ("z", "zepto"),
+    ("y", "yocto"),
+];
+
+/// Upstream IEC binary prefixes (`quantulum3.load.METRIC_PREFIXES[20..]`).
+pub const BINARY_PREFIXES: &[(&str, &str)] = &[
+    ("Ki", "kibi"),
+    ("Mi", "mebi"),
+    ("Gi", "gibi"),
+    ("Ti", "tebi"),
+    ("Pi", "pebi"),
+    ("Ei", "exbi"),
+    ("Zi", "zebi"),
+    ("Yi", "yobi"),
+];
+
 /// Upstream SI and IEC metric prefixes (`quantulum3.load.METRIC_PREFIXES`).
 pub const METRIC_PREFIXES: &[(&str, &str)] = &[
     ("Y", "yotta"),
@@ -54,6 +94,61 @@ pub const METRIC_PREFIXES: &[(&str, &str)] = &[
     ("Zi", "zebi"),
     ("Yi", "yobi"),
 ];
+
+/// Expands registry prefix macros (`"all_SI"`, `"all_binary"`) and deduplicates
+/// prefixes deterministically while enforcing configured resource limits.
+fn expand_unit_prefixes(
+    raw_prefixes: &[String],
+    enforce_limit: Option<usize>,
+) -> Result<Vec<String>, QuantulumError> {
+    if let Some(limit) = enforce_limit {
+        let pre_cap = limit.saturating_mul(2).max(128);
+        if raw_prefixes.len() > pre_cap {
+            return Err(QuantulumError::ResourceLimitExceeded {
+                kind: "prefixes per unit",
+                limit,
+                actual: raw_prefixes.len(),
+            });
+        }
+    }
+
+    let mut expanded = Vec::with_capacity(raw_prefixes.len());
+    let mut seen = std::collections::HashSet::with_capacity(raw_prefixes.len());
+
+    let mut push_unique = |p: &str| {
+        if seen.insert(p.to_string()) {
+            expanded.push(p.to_string());
+        }
+    };
+
+    for entry in raw_prefixes {
+        match entry.as_str() {
+            "all_SI" => {
+                for &(sym, _) in SI_PREFIXES {
+                    push_unique(sym);
+                }
+            }
+            "all_binary" => {
+                for &(sym, _) in BINARY_PREFIXES {
+                    push_unique(sym);
+                }
+            }
+            other => push_unique(other),
+        }
+    }
+
+    if let Some(limit) = enforce_limit {
+        if expanded.len() > limit {
+            return Err(QuantulumError::ResourceLimitExceeded {
+                kind: "prefixes per unit",
+                limit,
+                actual: expanded.len(),
+            });
+        }
+    }
+
+    Ok(expanded)
+}
 
 #[derive(Debug, Deserialize)]
 struct RawDimension {
@@ -547,6 +642,13 @@ impl UnitRegistry {
             }
             let parsed: IndexMap<String, RawUnitDef> = parse_json_object_no_dups(layer, "units")?;
             for (name, def) in parsed {
+                let expanded_prefixes = match &def.prefixes {
+                    Some(raw_prefixes) => {
+                        let limit = is_custom.then_some(limits.max_prefixes_per_unit);
+                        Some(expand_unit_prefixes(raw_prefixes, limit)?)
+                    }
+                    None => None,
+                };
                 if is_custom {
                     if let Some(raw_dims) = &def.dimensions {
                         if raw_dims.len() > limits.max_dimensions_per_item {
@@ -554,15 +656,6 @@ impl UnitRegistry {
                                 kind: "dimensions per unit",
                                 limit: limits.max_dimensions_per_item,
                                 actual: raw_dims.len(),
-                            });
-                        }
-                    }
-                    if let Some(prefixes) = &def.prefixes {
-                        if prefixes.len() > limits.max_prefixes_per_unit {
-                            return Err(QuantulumError::ResourceLimitExceeded {
-                                kind: "prefixes per unit",
-                                limit: limits.max_prefixes_per_unit,
-                                actual: prefixes.len(),
                             });
                         }
                     }
@@ -596,7 +689,7 @@ impl UnitRegistry {
                 }
 
                 // Prefix expansion (upstream load.py:510-531)
-                if let Some(prefixes) = &def.prefixes {
+                if let Some(prefixes) = &expanded_prefixes {
                     if dims.len() > 1 {
                         return Err(QuantulumError::PrefixWithMultipleDimensions { unit: name });
                     }
@@ -621,7 +714,7 @@ impl UnitRegistry {
                     for prefix in prefixes {
                         let (_, prefix_word) = METRIC_PREFIXES
                             .iter()
-                            .find(|(p, _)| p == prefix)
+                            .find(|(p, _)| p == &prefix.as_str())
                             .ok_or_else(|| QuantulumError::UnsupportedPrefix {
                                 unit: name.clone(),
                                 prefix: prefix.clone(),

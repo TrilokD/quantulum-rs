@@ -506,3 +506,56 @@ def test_stage20_grouped_compounds():
     q4 = strict_p.parse("5 (kg*m)/(s^2)")[0]
     dims4 = sorted((d.base, d.power) for d in q4.unit.dimensions)
     assert dims4 == [("kilogram", 1), ("metre", 1), ("second", -2)]
+
+
+def test_stage21_registry_macros_and_significant_digits():
+    import json
+    from quantulum_rs import QuantulumParser, SourceMetadata, parse_with_metadata
+
+    units_json = json.dumps(
+        {
+            "widget": {
+                "entity": "length",
+                "URI": "Widget",
+                "surfaces": ["widget"],
+                "symbols": ["wdg"],
+                "prefixes": ["all_SI"],
+            },
+            "blob": {
+                "entity": "data storage",
+                "URI": "Blob",
+                "surfaces": ["blob"],
+                "symbols": ["blb"],
+                "prefixes": ["k", "all_binary", "k"],
+            },
+        }
+    )
+    parser = QuantulumParser(units_json=units_json)
+    parsed = parser.parse("12 µwdg and 5 Kiblb")
+    assert len(parsed) == 2
+    assert parsed[0].unit.name == "microwidget"
+    assert parsed[1].unit.name == "kibiblob"
+
+    # Significant digits via parse_with_metadata and SourceMetadata
+    sig_cases = [
+        ("1.200 m", 4),
+        ("0.00450 kg", 3),
+        ("1.20e3 m", 3),
+        ("1.20 × 10^3 m", 3),
+        ("1200.0 m", 5),
+        ("1200 m", None),
+        ("1,200.0 m", 5),
+        ("0 m", 1),
+        ("0.00 m", 2),
+        ("1 1/2 cups", None),
+        ("five metres", None),
+        ("between 1 and 2 million dollars", None),
+    ]
+    for text, expected in sig_cases:
+        qs = parse_with_metadata(text)
+        assert len(qs) == 1, f"unexpected count for {text!r}: {qs}"
+        assert qs[0].significant_digits() == expected, f"text={text!r}"
+        assert qs[0].source_metadata.significant_digits() == expected, f"text={text!r}"
+
+    assert SourceMetadata(numeric_surface="1.200").significant_digits() == 4
+    assert SourceMetadata().significant_digits() is None

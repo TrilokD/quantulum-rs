@@ -78,6 +78,9 @@ fuzz_target!(|data: &str| {
                 assert!(sp.0 <= sp.1 && sp.1 <= char_len);
                 assert_eq!(slice_char_span(data, sp).expect("valid unit comp"), surf);
             }
+            if let Some(sd) = meta.significant_digits() {
+                assert!(sd >= 1 && meta.numeric_spans.is_empty());
+            }
         }
     }
 });

@@ -595,6 +595,10 @@ impl PySourceMetadata {
         }
     }
 
+    fn significant_digits(&self) -> Option<usize> {
+        RustSourceMetadata::from(self).significant_digits()
+    }
+
     fn __repr__(&self) -> String {
         format!(
             "SourceMetadata(raw_unit={:?}, numeric_surface={:?}, numeric_span={:?}, unit_span={:?})",
@@ -796,6 +800,18 @@ impl PyQuantity {
             unit_span: unit_span.or(self.unit_span),
             source_metadata: source_metadata.or_else(|| self.source_metadata.clone()),
         }
+    }
+
+    fn significant_digits(&self) -> Option<usize> {
+        if let Some(meta) = &self.source_metadata {
+            return RustSourceMetadata::from(meta).significant_digits();
+        }
+        let numeric_surface = self.numeric_surface.as_ref()?;
+        RustSourceMetadata {
+            numeric_surface: Some(numeric_surface.clone()),
+            ..Default::default()
+        }
+        .significant_digits()
     }
 
     #[pyo3(signature = (lang=None))]

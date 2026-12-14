@@ -4,6 +4,10 @@ All notable changes to `quantulum-rs` will be documented in this file.
 
 ## [Unreleased]
 
+### Added (Stage 21 — Registry Prefix Macros & Significant Digits)
+- Added `"all_SI"` and `"all_binary"` prefix macro expansion in `src/registry.rs` (`SI_PREFIXES`, `BINARY_PREFIXES`, `expand_unit_prefixes`, addressing **GH #184**) with deterministic deduplication, unknown-prefix validation, pre-expansion DoS caps, and post-expansion `RegistryLimits::max_prefixes_per_unit` / `max_units` enforcement.
+- Added opt-in `SourceMetadata::significant_digits(&self) -> Option<usize>` in `src/quantity.rs` and exposed `significant_digits()` on Python `SourceMetadata` and `Quantity` (addressing **GH #56**), deriving significant figures strictly from contiguous `numeric_surface` without `f64` precision loss or ordinary-path allocation overhead.
+
 ### Added (Stage 20 — Advanced Compound Unit Parsing)
 - Extended `src/unit_scanner.rs` with bounded recursive-descent grouped compound unit parsing (`scan_grouped_expr`, `parse_group_term`, `parse_group_exponent`, exporting `MAX_GROUP_DEPTH = 4`) addressing remaining **GH #6** cases: supports nested parentheses (`5 kg/(m*(s^2))`), parenthesized numerators (`10 (N*m)/s`), division inside groups (`5 kg/(m/s)`), mixed grouped numerators/denominators (`5 (kg*m)/(s^2)`), and integer/superscript group exponents (`10 (m/s)^2`, `10 (m/s)²`), enforcing `MAX_GROUP_DEPTH = 4`, `MAX_COMPOUND_UNITS = 4`, and `MAX_UNIT_POWER = 12` with checked arithmetic and safe malformed-input rollback.
 - Updated `src/measurement.rs` (`unit_expr_start_byte`) so `SourceMetadata.raw_unit` and `unit_span` include the opening `'('` of grouped numerators (e.g., `10 (N*m)/s` -> `raw_unit = "(N*m)/s"`, `unit_span = (3, 10)`).
