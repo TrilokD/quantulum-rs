@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Concrete Regression Specifications for Confirmed Defects (Stage 25.1 Scope)
+## 1. Concrete Regression Specifications for Confirmed Defects (Stage 25.1 Scope — IMPLEMENTED)
 
 ### DEF-01: Unanchored Ordinal Filter (`GH #264`, Target B)
 - **Original Input**: `"The wrestler is 11st 6lb"`, `"baby weighed 4.1st"`, `"10st"`

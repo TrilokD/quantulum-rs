@@ -262,15 +262,53 @@ impl QuantulumParser {
                 unit.entity = (**chosen_ent).clone();
             }
 
+            let mut final_surface = cand.surface;
+            let mut final_span = cand.span;
+            let mut final_meta = cand.source_metadata;
+
+            // DEF-05: If UnitScanner absorbed a sentence-ending '.' (e.g. via "C." centavo)
+            // but disambiguation selected a unit without a trailing '.' (e.g. degree Celsius, coulomb),
+            // trim the trailing period consistently across surface, span, and metadata.
+            if final_surface.ends_with('.')
+                && final_span.1 > final_span.0
+                && !unit
+                    .symbols
+                    .iter()
+                    .chain(unit.surfaces.iter())
+                    .any(|s| s.ends_with('.'))
+            {
+                let old_end = final_span.1;
+                final_surface.pop();
+                final_span.1 -= 1;
+                if let Some(sm) = final_meta.as_mut() {
+                    if let Some(us) = sm.unit_span.as_mut() {
+                        if us.1 == old_end && us.1 > us.0 {
+                            us.1 -= 1;
+                        }
+                    }
+                    if let Some(raw) = sm.raw_unit.as_mut() {
+                        if raw.ends_with('.') {
+                            raw.pop();
+                        }
+                    }
+                    for (sp, raw) in sm.unit_spans.iter_mut().zip(sm.raw_units.iter_mut()) {
+                        if sp.1 == old_end && sp.1 > sp.0 && raw.ends_with('.') {
+                            sp.1 -= 1;
+                            raw.pop();
+                        }
+                    }
+                }
+            }
+
             let quantity = Quantity {
                 value: cand.value,
                 unit,
-                surface: Some(cand.surface),
-                span: Some(cand.span),
+                surface: Some(final_surface),
+                span: Some(final_span),
                 uncertainty: cand.uncertainty,
                 lang: self.registry.lang.clone(),
             };
-            sink(quantity, cand.source_metadata);
+            sink(quantity, final_meta);
         }
 
         Ok(())

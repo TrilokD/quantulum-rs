@@ -4,6 +4,15 @@ All notable changes to `quantulum-rs` will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Stage 25.1 — Core Parser Correctness)
+- **DEF-01 (`GH #264`)**: Replaced unanchored substring ordinal filtering in `src/postprocess.rs` (`is_english_ordinal_surface`) with exact English ordinal grammar validation (`1st`/`2nd`/`3rd`/`4th`/`11th`–`13th`/`21st` suppressed; `"11st"`, `"4.1st"`, `"10st"`, `"12nd"`, `"13rd"`, `"The wrestler is 11st 6lb"` preserved as `stere`/`pound-mass`).
+- **DEF-02 (`GH #263`)**: Exempted valid capital-`E` scientific notation (`SCI_CAP_E_RE`) from alphanumeric-code rejection in `src/postprocess.rs` (`is_alphanumeric_code`) while rejecting embedded/malformed codes (`"42A12"`, `"A1E3"`, `"1E3X"`).
+- **DEF-03 (`GH #283`)**: Propagated attached lowercase `'k'` magnitude suffixes in ranges even before symbolic compound units (`"2-3k m"` -> `2500 ± 500 metre`) in `src/postprocess.rs` while preserving Kelvin (`"300 K"`, `"2-3 K"`).
+- **DEF-04**: Restricted `^`/`×`/`·`/`/`/`⁻`/`⁺` spellout-`"a"` prefix guard to `extract_spellout_values` in `src/numbers.rs` so `"1.2×10⁻³ A"` preserves `"A"` (`0.0012 ampere`) without breaking `"5 m^2"`.
+- **DEF-05**: Added post-disambiguation sentence-final `'.'` trimming in `src/parser.rs` when the selected unit has no `.`-ending symbol/surface (`"23 C."`, `"6.4 C."` -> `"23 C"` / `"6.4 C"` `degree Celsius`), plus currency/temperature domain cues (`centavo`, `peso`, `coin`, `ambient`, `heated`, `cooled`) in `src/disambiguate.rs`.
+- **DEF-06**: Added `is_valid_unit_end` in `src/unit_scanner.rs` rejecting unit tokens followed by `'-'` + alphabetic character so hyphenated prose (`"14 to 18 °C year-round"`) is not absorbed as a unit, while preserving `"2in-100in"` and `"ampere-turn"`.
+- **DEF-07**: Prevented `is_ranged` in `src/postprocess.rs` from merging accounting-parenthesized negative currency expressions across `"to"` (`"(£18.5K) to £410K"` -> two separate quantities `-18500.0` and `410000.0`).
+
 ## [0.3.0] - 2026-12-14
 
 All three distributions (`quantulum-rs` core, `quantulum-potion` neural backend, and `quantulum-rs` PyPI Python bindings) are synchronized at `0.3.0`. Public API additions in `0.3.0` (`SI_PREFIXES`, `BINARY_PREFIXES`, `MAX_GROUP_DEPTH`, `SourceMetadata::significant_digits()`, and Python `SourceMetadata.significant_digits()` / `Quantity.significant_digits()`) are non-breaking and additive relative to `0.2.0`.

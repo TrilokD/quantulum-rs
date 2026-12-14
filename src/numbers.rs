@@ -549,7 +549,9 @@ pub fn extract_spellout_values(cleaned_text: &str) -> Vec<SpelloutReplacement> {
             {
                 match_start_b += 1;
             } else if let Some(prev) = cleaned_text[..match_start_b].chars().next_back() {
-                if is_disallowed_prefix_char(prev) {
+                if is_disallowed_prefix_char(prev)
+                    || matches!(prev, '^' | '×' | '·' | '/' | '⁻' | '⁺')
+                {
                     continue;
                 }
             }
@@ -581,6 +583,18 @@ pub fn extract_spellout_values(cleaned_text: &str) -> Vec<SpelloutReplacement> {
     }
 
     for (seq, span, approx_byte_pos) in candidates {
+        // Standalone "A"/"a" immediately after a numeric/superscript token (e.g. "1.2×10⁻³ A", "5 A")
+        // is a unit/operator candidate (ampere / per), never the English article "a" = 1.
+        if seq.trim().eq_ignore_ascii_case("a") && approx_byte_pos > 0 {
+            let before = cleaned_text[..approx_byte_pos].trim_end_matches([' ', '\t']);
+            if before.chars().next_back().is_some_and(|c| {
+                c.is_ascii_digit()
+                    || superscript_to_ascii(c).is_some()
+                    || unicode_fraction_value(c).is_some()
+            }) {
+                continue;
+            }
+        }
         let prev_words = words_before_byte_pos(cleaned_text, approx_byte_pos, 3);
         if prev_words
             .iter()

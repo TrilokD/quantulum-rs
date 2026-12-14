@@ -51,6 +51,7 @@ Proceeding with `quantulum-rs` is **technically feasible and strategically clear
 ### Stage 5–10 Status Summary
 - **Stages 1–9**: Complete (`quantulum-rs` core, `crates/quantulum-potion` ONNX backend, `python/` PyO3 `abi3-py310` bindings, fuzzing, mutation testing, and benchmarks).
 - **Stage 10–24.1 (Audit, CI/CD, `v0.2.0` & `v0.3.0` Releases, and Stage 24/24.1 Parity Audit)**: `v0.3.0` (`899d045`) is synchronized and validated; Stage 24/24.1 reconciled all `41` open upstream issues + `4` closed issues (`#264`, `#263`, `#241`, `#239`) in [UPSTREAM_PARITY_AUDIT_V0.3.0.md](UPSTREAM_PARITY_AUDIT_V0.3.0.md) and defined the `Stage 25.1`–`Stage 30` implementation specifications in [PARITY_IMPLEMENTATION_SPEC.md](PARITY_IMPLEMENTATION_SPEC.md).
+- **Stage 25.1 (Core Parser Correctness — Complete)**: Implemented `DEF-01` (`GH #264`), `DEF-02` (`GH #263`), `DEF-03` (`GH #283`), `DEF-04` (`1.2×10⁻³ A`), `DEF-05` (`23 C.`), `DEF-06` (`year-round`), and `DEF-07` (`(£18.5K) to £410K`) with `120` integration tests + `1` doctest, `14` Python tests, `4` live Potion tests, `400,000` WSL2 fuzz executions (`0` crashes/timeouts), and `117` targeted diff mutants.
 
 ---
 

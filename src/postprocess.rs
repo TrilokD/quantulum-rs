@@ -158,10 +158,40 @@ static COLON_AM_PM_TAIL_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^:[0-5]\d\s*(?:[ap]m(?:$|[^a-z0-9_])|[ap]\.\s?m(?:\.|$|[^a-z0-9_]))")
         .expect("COLON_AM_PM_TAIL_RE valid")
 });
-static ORDINAL_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"1st|2nd|3rd|[04-9]th").expect("ORDINAL_RE valid"));
+static SCI_CAP_E_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[+-]?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+)E[+-]?\d+(?:$|[^a-zA-Z0-9_])")
+        .expect("SCI_CAP_E_RE valid")
+});
 static CODE_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\d+[A-Z]+\d+").expect("CODE_RE valid"));
+
+fn is_english_ordinal_surface(surface: &str) -> bool {
+    let s = surface.trim();
+    let unsigned = s.strip_prefix(['+', '-', '−']).unwrap_or(s);
+    if unsigned.len() < 3 || !unsigned.is_ascii() {
+        return false;
+    }
+    let (digits, suffix) = unsigned.split_at(unsigned.len() - 2);
+    if !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    let last2: u8 = digits
+        .get(digits.len().saturating_sub(2)..)
+        .and_then(|d| d.parse().ok())
+        .unwrap_or(0);
+    let last1 = last2 % 10;
+    match suffix {
+        "st" => last2 != 11 && last1 == 1,
+        "nd" => last2 != 12 && last1 == 2,
+        "rd" => last2 != 13 && last1 == 3,
+        "th" => matches!(last2, 11..=13) || matches!(last1, 0 | 4..=9),
+        _ => false,
+    }
+}
+
+fn is_alphanumeric_code(surface: &str) -> bool {
+    CODE_RE.is_match(surface) && !SCI_CAP_E_RE.is_match(surface.trim())
+}
 static A_SECOND_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)\ba second\b").expect("A_SECOND_RE valid"));
 static QUOTE_SPAN_RE: LazyLock<Regex> =
@@ -551,14 +581,17 @@ fn postprocess_measurements_with_index(
                 } else if !orig_dims.is_empty() {
                     if let Some(surf0) = orig_dims[0].surface.as_deref() {
                         if let Some(mult) = suffix_multiplier(surf0) {
-                            let symbolic = orig_dims[1..].iter().all(|d| {
-                                d.surface.as_deref().is_some_and(|s| {
-                                    registry
-                                        .units
-                                        .get(&d.base)
-                                        .is_some_and(|u| u.symbols.iter().any(|sym| sym == s))
-                                })
-                            });
+                            let attached_lower_k = surf0 == "k"
+                                && m.unit_span.is_some_and(|us| us.0 == m.numeric_span.1);
+                            let symbolic = !attached_lower_k
+                                && orig_dims[1..].iter().all(|d| {
+                                    d.surface.as_deref().is_some_and(|s| {
+                                        registry
+                                            .units
+                                            .get(&d.base)
+                                            .is_some_and(|u| u.symbols.iter().any(|sym| sym == s))
+                                    })
+                                });
                             if !symbolic {
                                 let scaled = m.value * mult;
                                 if scaled.is_finite() {
@@ -810,9 +843,17 @@ fn postprocess_measurements_with_index(
         // 10. Discard meaningless quantities (cardinals, ordinals, codes, "a second", "upon a time")
         let lower_surf = m.surface.to_lowercase();
         if matches!(lower_surf.as_str(), "a" | "an" | "one")
-            || ORDINAL_RE.is_match(&m.surface)
-            || CODE_RE.is_match(&m.surface)
+            || is_english_ordinal_surface(&m.surface)
+            || is_alphanumeric_code(&m.surface)
             || A_SECOND_RE.is_match(&m.surface)
+            || (is_dimensionless(&m)
+                && m.surface.contains(['e', 'E'])
+                && m.span.1 < char_idx.char_len()
+                && char_idx
+                    .slice((m.span.1, m.span.1 + 1))?
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_'))
         {
             continue;
         }
@@ -836,6 +877,15 @@ fn is_ranged(
     char_idx: &CharIndex<'_>,
 ) -> Option<((usize, usize), f64)> {
     if q1.span.1 > q2.span.0 {
+        return None;
+    }
+    // Accounting-parenthesized negative currency (e.g. "fell by (£18.5K) to £410K")
+    // is an asymmetric financial delta, not a range lower bound.
+    if q1.value < 0.0
+        && q1.surface.starts_with('(')
+        && q1.surface.ends_with(')')
+        && !q2.surface.starts_with('(')
+    {
         return None;
     }
     let same_unit = q1.unit_candidates.first().map(|u| u.name.as_str())

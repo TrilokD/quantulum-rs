@@ -384,7 +384,7 @@ impl UnitScanner {
                         strict_compound_delimiters,
                         registry,
                     ) {
-                        if !text[end_b..].chars().next().is_some_and(is_word_char) {
+                        if is_valid_unit_end(&text[end_b..]) {
                             parts.extend(g_parts);
                             cursor = end_b;
                             last_valid = Some((parts.len(), cursor));
@@ -406,7 +406,7 @@ impl UnitScanner {
                     }
                     cursor = part.byte_span.1;
                     parts.push(part);
-                    if !text[cursor..].chars().next().is_some_and(is_word_char) {
+                    if is_valid_unit_end(&text[cursor..]) {
                         last_valid = Some((parts.len(), cursor));
                     }
                 } else {
@@ -427,7 +427,7 @@ impl UnitScanner {
                             strict_compound_delimiters,
                             registry,
                         ) {
-                            if !text[end_b..].chars().next().is_some_and(is_word_char) {
+                            if is_valid_unit_end(&text[end_b..]) {
                                 parts.extend(g_parts);
                                 cursor = end_b;
                                 last_valid = Some((parts.len(), cursor));
@@ -441,7 +441,7 @@ impl UnitScanner {
                         }
                         cursor = part.byte_span.1;
                         parts.push(part);
-                        if !text[cursor..].chars().next().is_some_and(is_word_char) {
+                        if is_valid_unit_end(&text[cursor..]) {
                             last_valid = Some((parts.len(), cursor));
                         }
                     } else {
@@ -505,7 +505,7 @@ impl UnitScanner {
         }
 
         let mut last_valid: Option<(usize, usize)> =
-            (!text[cur..].chars().next().is_some_and(is_word_char)).then_some((parts.len(), cur));
+            is_valid_unit_end(&text[cur..]).then_some((parts.len(), cur));
         let mut mul_op: Option<&'static str> = None;
         while parts.len() < max_slots {
             let (op_opt, after_op_b) = self.match_operator(text, cur);
@@ -538,7 +538,7 @@ impl UnitScanner {
             } else {
                 break;
             }
-            if !text[cur..].chars().next().is_some_and(is_word_char) {
+            if is_valid_unit_end(&text[cur..]) {
                 last_valid = Some((parts.len(), cur));
             }
         }
@@ -814,6 +814,18 @@ fn starts_with_ci_ascii_or_utf8(haystack: &str, lower_needle: &str) -> bool {
 
 fn is_word_char(ch: char) -> bool {
     ch.is_alphanumeric() || ch == '_'
+}
+
+fn is_valid_unit_end(rest: &str) -> bool {
+    if rest.chars().next().is_some_and(is_word_char) {
+        return false;
+    }
+    if let Some(after_hyphen) = rest.strip_prefix('-') {
+        if after_hyphen.chars().next().is_some_and(char::is_alphabetic) {
+            return false;
+        }
+    }
+    true
 }
 
 fn superscript_digit_or_sign(ch: char) -> Option<char> {

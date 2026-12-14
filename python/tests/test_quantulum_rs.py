@@ -559,3 +559,42 @@ def test_stage21_registry_macros_and_significant_digits():
 
     assert SourceMetadata(numeric_surface="1.200").significant_digits() == 4
     assert SourceMetadata().significant_digits() is None
+
+
+def test_stage25_1_core_correctness():
+    from quantulum_rs import parse, parse_with_metadata
+
+    # DEF-01: stere preserved, genuine ordinals filtered
+    st = parse("11st")
+    assert len(st) == 1 and st[0].value == 11.0 and st[0].unit.name == "stere"
+    assert parse("1st") == [] and parse("21st") == [] and parse("11th") == []
+
+    # DEF-02: capital-E scientific notation preserved, codes rejected
+    sci = parse("2.5E-4 kg")
+    assert len(sci) == 1 and abs(sci[0].value - 0.00025) < 1e-12 and sci[0].unit.name == "kilogram"
+    assert parse("42A12") == [] and parse("A1E3") == []
+
+    # DEF-03: attached lowercase k range propagation
+    rng = parse("2-3k m")
+    assert len(rng) == 1 and rng[0].value == 2500.0 and rng[0].uncertainty == 500.0
+    assert rng[0].unit.name == "metre"
+    kelvin = parse("300 K")
+    assert len(kelvin) == 1 and kelvin[0].unit.name == "kelvin"
+
+    # DEF-04: Unicode scientific notation with attached unit
+    amp = parse_with_metadata("1.2×10⁻³ A")
+    assert len(amp) == 1 and abs(amp[0].value - 0.0012) < 1e-12
+    assert amp[0].unit.name == "ampere" and amp[0].raw_unit == "A"
+
+    # DEF-05: trailing dot trimmed when non-dot unit selected
+    c_qs = parse("The ambient temperature was 23 C.")
+    assert len(c_qs) == 1 and c_qs[0].unit.name == "degree Celsius" and c_qs[0].surface == "23 C"
+
+    # DEF-06: hyphenated prose not absorbed into unit
+    yr = parse("Temperatures average 14 to 18 °C year-round.")
+    assert len(yr) == 1 and yr[0].value == 16.0 and yr[0].uncertainty == 2.0
+    assert yr[0].unit.name == "degree Celsius" and yr[0].surface == "14 to 18 °C"
+
+    # DEF-07: accounting parenthesized negative currency not merged across "to"
+    acc = parse("Revenue fell by (£18.5K) to £410K")
+    assert len(acc) == 2 and acc[0].value == -18500.0 and acc[1].value == 410000.0
