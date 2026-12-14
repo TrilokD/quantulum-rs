@@ -706,3 +706,60 @@ def test_stage26_1_compound_aggregation():
     assert len(agg_p.parse("20 °C and 5 °C")) == 2
     assert len(agg_p.parse("6 ft × 2 ft")) == 2
     assert len(agg_p.parse("1 year 30 minutes")) == 2
+
+
+def test_stage26_2_advanced_measurements():
+    from quantulum_rs import QuantulumParser, parse, parse_structured
+
+    # GH #207: Interleaved equivalent-unit ranges
+    temp = parse_structured("30 °F (−1.1 °C) to 40 °F (4.4 °C)")
+    assert len(temp.equivalent_ranges) == 1
+    r = temp.equivalent_ranges[0]
+    assert r.low.primary.unit.name == "degree fahrenheit"
+    assert r.low.equivalent is not None and r.low.equivalent.unit.name == "degree Celsius"
+    assert r.high.primary.unit.name == "degree fahrenheit"
+    assert r.high.equivalent is not None and r.high.equivalent.unit.name == "degree Celsius"
+    assert "30 °F (−1.1 °C) to 40 °F (4.4 °C)"[r.span[0]:r.span[1]] == r.surface
+
+    dist = parse_structured("10 miles (16.1 km) to 20 miles (32.2 km)")
+    assert len(dist.equivalent_ranges) == 1
+
+    # Negative GH #207: unrelated parenthesized measurements
+    assert len(parse_structured("10 miles (5 kg) to 20 miles (10 kg)").equivalent_ranges) == 0
+    assert len(parse_structured("30 °F (100 °C) to 40 °F (200 °C)").equivalent_ranges) == 0
+
+    # GH #205: Vague lexical expressions
+    v1 = parse_structured("a couple hundred years ago")
+    assert len(v1.vague_quantities) == 1
+    assert v1.vague_quantities[0].precision == "approximate"
+    assert v1.vague_quantities[0].approximate_value == 200.0
+    assert v1.vague_quantities[0].unit.name == "year"
+
+    v2 = parse_structured("hundreds of kilometres")
+    assert len(v2.vague_quantities) == 1
+    assert v2.vague_quantities[0].precision == "indeterminate"
+    assert v2.vague_quantities[0].approximate_value is None
+    assert v2.vague_quantities[0].bounds is None
+    assert v2.vague_quantities[0].unit.name == "kilometre"
+
+    assert len(parse_structured("several people attended").vague_quantities) == 0
+
+    # GH #158: Multi-axis geometric dimensions
+    g1 = parse_structured("16 by 18 inches")
+    assert len(g1.geometric_dimensions) == 1
+    assert [a.value for a in g1.geometric_dimensions[0].axes] == [16.0, 18.0]
+    assert all(a.unit.name == "inch" for a in g1.geometric_dimensions[0].axes)
+
+    g2 = parse_structured("10 × 20 × 30 cm")
+    assert len(g2.geometric_dimensions) == 1
+    assert [a.value for a in g2.geometric_dimensions[0].axes] == [10.0, 20.0, 30.0]
+
+    # Negative GH #158: scientific notation / compound multiplication
+    for neg in ["1.2 × 10^3 m", "5 kg × 2", "10 N*m", "2^4"]:
+        assert len(parse_structured(neg).geometric_dimensions) == 0
+
+    # Backward compatibility with parse() and parser options
+    sample = "Room is 16 × 18 inches and 10 miles (16.1 km) to 20 miles (32.2 km)."
+    assert parse(sample) == parse_structured(sample).quantities
+    p = QuantulumParser(strict_compound_delimiters=True, aggregate_compounds=True)
+    assert len(p.parse_structured(sample).geometric_dimensions) == 1

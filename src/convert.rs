@@ -84,3 +84,52 @@ pub(crate) fn convert_within_family(value: f64, from_factor: f64, to_factor: f64
     let out = value * ratio;
     out.is_finite().then_some(out)
 }
+
+/// Converts a temperature value between `"degree Celsius"`, `"degree fahrenheit"`,
+/// and `"kelvin"` using exact affine formulas.
+#[must_use]
+pub(crate) fn convert_temperature(value: f64, from_unit: &str, to_unit: &str) -> Option<f64> {
+    if !value.is_finite() {
+        return None;
+    }
+    let celsius = match from_unit {
+        "degree Celsius" => value,
+        "degree fahrenheit" => (value - 32.0) * (5.0 / 9.0),
+        "kelvin" => value - 273.15,
+        _ => return None,
+    };
+    let out = match to_unit {
+        "degree Celsius" => celsius,
+        "degree fahrenheit" => celsius * (9.0 / 5.0) + 32.0,
+        "kelvin" => celsius + 273.15,
+        _ => return None,
+    };
+    out.is_finite().then_some(out)
+}
+
+/// Checks whether two unit values are approximately equivalent (within generous
+/// publication rounding tolerance, e.g. `30 °F` vs `-1.1 °C`, `10 miles` vs `16.1 km`).
+#[must_use]
+pub(crate) fn are_approximately_equivalent(v1: f64, unit1: &str, v2: f64, unit2: &str) -> bool {
+    if unit1 == unit2 || !v1.is_finite() || !v2.is_finite() {
+        return false;
+    }
+    let expected_v2 = if let Some(temp) = convert_temperature(v1, unit1, unit2) {
+        temp
+    } else if let (Some((fam1, f1)), Some((fam2, f2))) =
+        (unit_family_factor(unit1), unit_family_factor(unit2))
+    {
+        if fam1 != fam2 {
+            return false;
+        }
+        let Some(c) = convert_within_family(v1, f1, f2) else {
+            return false;
+        };
+        c
+    } else {
+        return false;
+    };
+    let diff = (expected_v2 - v2).abs();
+    let tol = (0.15 * expected_v2.abs()).max(1.0);
+    diff <= tol
+}

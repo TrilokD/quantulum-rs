@@ -23,6 +23,7 @@ pub mod registry;
 pub mod serialization;
 pub mod span;
 pub mod speak;
+pub mod structured;
 pub mod unit;
 pub mod unit_scanner;
 
@@ -45,7 +46,7 @@ pub use numbers::{
 };
 pub use parser::{
     QuantulumParser, QuantulumParserBuilder, inline_parse, inline_parse_and_expand,
-    inline_parse_and_replace, parse, parse_with_metadata,
+    inline_parse_and_replace, parse, parse_structured, parse_with_metadata,
 };
 pub use postprocess::{
     CommonWords, CommonWordsLimits, parse_candidates, postprocess_measurements,
@@ -58,6 +59,10 @@ pub use registry::{
 };
 pub use span::{byte_span_to_char_span, char_span_to_byte_span, slice_char_span};
 pub use speak::number_to_words_en;
+pub use structured::{
+    DimensionAxis, EquivalentRange, GeometricDimension, MAX_GEOMETRIC_AXES, RangeEndpoint,
+    StructuredExtraction, VaguePrecision, VagueQuantity,
+};
 pub use unit::Unit;
 pub use unit_scanner::{
     MAX_COMPOUND_UNITS, MAX_GROUP_DEPTH, MAX_UNIT_POWER, ScannedUnitExpr, ScannedUnitPart,

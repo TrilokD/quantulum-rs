@@ -198,6 +198,42 @@ class UnitPreferenceLimits:
         max_name_bytes: int = ...,
     ) -> None: ...
 
+class RangeEndpoint:
+    primary: Quantity
+    equivalent: Optional[Quantity]
+
+class EquivalentRange:
+    low: RangeEndpoint
+    high: RangeEndpoint
+    surface: str
+    span: Tuple[int, int]
+
+class VagueQuantity:
+    lexical_expression: str
+    approximate_value: Optional[float]
+    bounds: Optional[Tuple[float, float]]
+    precision: str
+    unit: Unit
+    surface: str
+    span: Tuple[int, int]
+
+class DimensionAxis:
+    value: float
+    unit: Unit
+    surface: str
+    span: Tuple[int, int]
+
+class GeometricDimension:
+    axes: list[DimensionAxis]
+    surface: str
+    span: Tuple[int, int]
+
+class StructuredExtraction:
+    quantities: list[Quantity]
+    equivalent_ranges: list[EquivalentRange]
+    vague_quantities: list[VagueQuantity]
+    geometric_dimensions: list[GeometricDimension]
+
 class QuantulumParser:
     def __init__(
         self,
@@ -224,6 +260,7 @@ class QuantulumParser:
     def parse_many(self, texts: Iterable[str]) -> list[list[Quantity]]: ...
     def parse_with_metadata(self, text: str) -> list[Quantity]: ...
     def parse_many_with_metadata(self, texts: Iterable[str]) -> list[list[Quantity]]: ...
+    def parse_structured(self, text: str) -> StructuredExtraction: ...
     def inline_parse(self, text: str) -> str: ...
     def inline_parse_and_replace(self, text: str) -> str: ...
     def inline_parse_and_expand(self, text: str) -> str: ...
@@ -232,6 +269,7 @@ def parse(text: str, lang: str = "en_US") -> list[Quantity]: ...
 def parse_many(texts: Iterable[str], lang: str = "en_US") -> list[list[Quantity]]: ...
 def parse_with_metadata(text: str, lang: str = "en_US") -> list[Quantity]: ...
 def parse_many_with_metadata(texts: Iterable[str], lang: str = "en_US") -> list[list[Quantity]]: ...
+def parse_structured(text: str, lang: str = "en_US") -> StructuredExtraction: ...
 def inline_parse(text: str, lang: str = "en_US") -> str: ...
 def inline_parse_and_replace(text: str, lang: str = "en_US") -> str: ...
 def inline_parse_and_expand(text: str, lang: str = "en_US") -> str: ...

@@ -13,9 +13,13 @@ use quantulum_rs::{
     AnnotatedQuantity as RustAnnotatedQuantity, CommonWords,
     CommonWordsLimits as RustCommonWordsLimits, ContextDataset,
     ContextDatasetLimits as RustContextDatasetLimits, Dimension as RustDimension,
-    Entity as RustEntity, Quantity as RustQuantity, QuantulumError, QuantulumParser as RustParser,
-    RegistryBuilder, RegistryLimits as RustRegistryLimits, SourceMetadata as RustSourceMetadata,
+    DimensionAxis as RustDimensionAxis, Entity as RustEntity,
+    EquivalentRange as RustEquivalentRange, GeometricDimension as RustGeometricDimension,
+    Quantity as RustQuantity, QuantulumError, QuantulumParser as RustParser,
+    RangeEndpoint as RustRangeEndpoint, RegistryBuilder, RegistryLimits as RustRegistryLimits,
+    SourceMetadata as RustSourceMetadata, StructuredExtraction as RustStructuredExtraction,
     Unit as RustUnit, UnitPreferenceLimits as RustUnitPreferenceLimits, UnitPreferences,
+    VaguePrecision as RustVaguePrecision, VagueQuantity as RustVagueQuantity,
 };
 
 const MAX_BATCH_TEXTS: usize = 1_000_000;
@@ -1246,6 +1250,16 @@ impl PyQuantulumParser {
         Ok(quantities.iter().map(PyQuantity::from).collect())
     }
 
+    /// Parses `text` and returns a [`StructuredExtraction`] containing the
+    /// standard quantities alongside opt-in structured forms (releasing the GIL).
+    fn parse_structured(&self, py: Python<'_>, text: &str) -> PyResult<PyStructuredExtraction> {
+        let parser = Arc::clone(&self.inner);
+        let extraction = py
+            .detach(|| parser.parse_structured(text))
+            .map_err(map_quantulum_err)?;
+        Ok(PyStructuredExtraction::from(&extraction))
+    }
+
     /// Parses a sequence of `texts` in order (releasing the Python GIL during Rust parsing).
     fn parse_many(
         &self,
@@ -1512,6 +1526,284 @@ fn inline_parse_and_expand(py: Python<'_>, text: &str, lang: &str) -> PyResult<S
         .map_err(map_quantulum_err)
 }
 
+/// A range endpoint pairing a primary quantity with an optional equivalent-unit quantity.
+#[pyclass(
+    name = "RangeEndpoint",
+    frozen,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone)]
+pub struct PyRangeEndpoint {
+    #[pyo3(get)]
+    pub primary: PyQuantity,
+    #[pyo3(get)]
+    pub equivalent: Option<PyQuantity>,
+}
+
+impl From<&RustRangeEndpoint> for PyRangeEndpoint {
+    fn from(ep: &RustRangeEndpoint) -> Self {
+        Self {
+            primary: PyQuantity::from(&ep.primary),
+            equivalent: ep.equivalent.as_ref().map(PyQuantity::from),
+        }
+    }
+}
+
+#[pymethods]
+impl PyRangeEndpoint {
+    fn __repr__(&self) -> String {
+        format!(
+            "RangeEndpoint(primary={:?}, equivalent={:?})",
+            self.primary, self.equivalent
+        )
+    }
+}
+
+/// An interval pairing two endpoints that may carry parenthesized equivalent-unit annotations.
+#[pyclass(
+    name = "EquivalentRange",
+    frozen,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone)]
+pub struct PyEquivalentRange {
+    #[pyo3(get)]
+    pub low: PyRangeEndpoint,
+    #[pyo3(get)]
+    pub high: PyRangeEndpoint,
+    #[pyo3(get)]
+    pub surface: String,
+    #[pyo3(get)]
+    pub span: (usize, usize),
+}
+
+impl From<&RustEquivalentRange> for PyEquivalentRange {
+    fn from(r: &RustEquivalentRange) -> Self {
+        Self {
+            low: PyRangeEndpoint::from(&r.low),
+            high: PyRangeEndpoint::from(&r.high),
+            surface: r.surface.clone(),
+            span: r.span,
+        }
+    }
+}
+
+#[pymethods]
+impl PyEquivalentRange {
+    fn __repr__(&self) -> String {
+        format!(
+            "EquivalentRange(surface={:?}, span={:?})",
+            self.surface, self.span
+        )
+    }
+}
+
+/// A vague lexical quantity expression (e.g., "a couple hundred years").
+#[pyclass(
+    name = "VagueQuantity",
+    frozen,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone)]
+pub struct PyVagueQuantity {
+    #[pyo3(get)]
+    pub lexical_expression: String,
+    #[pyo3(get)]
+    pub precision: String,
+    #[pyo3(get)]
+    pub approximate_value: Option<f64>,
+    #[pyo3(get)]
+    pub bounds: Option<(f64, f64)>,
+    #[pyo3(get)]
+    pub unit: PyUnit,
+    #[pyo3(get)]
+    pub surface: String,
+    #[pyo3(get)]
+    pub span: (usize, usize),
+}
+
+impl From<&RustVagueQuantity> for PyVagueQuantity {
+    fn from(v: &RustVagueQuantity) -> Self {
+        let precision = match v.precision {
+            RustVaguePrecision::Approximate => "approximate".to_string(),
+            RustVaguePrecision::Indeterminate => "indeterminate".to_string(),
+        };
+        Self {
+            lexical_expression: v.lexical_expression.clone(),
+            precision,
+            approximate_value: v.approximate_value,
+            bounds: v.bounds,
+            unit: PyUnit::from(&v.unit),
+            surface: v.surface.clone(),
+            span: v.span,
+        }
+    }
+}
+
+#[pymethods]
+impl PyVagueQuantity {
+    fn __repr__(&self) -> String {
+        format!(
+            "VagueQuantity(lexical_expression={:?}, precision={:?}, unit={:?}, span={:?})",
+            self.lexical_expression, self.precision, self.unit.name, self.span
+        )
+    }
+}
+
+/// A single axis in a multi-axis geometric dimension expression.
+#[pyclass(
+    name = "DimensionAxis",
+    frozen,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone)]
+pub struct PyDimensionAxis {
+    #[pyo3(get)]
+    pub value: f64,
+    #[pyo3(get)]
+    pub unit: PyUnit,
+    #[pyo3(get)]
+    pub surface: String,
+    #[pyo3(get)]
+    pub span: (usize, usize),
+}
+
+impl From<&RustDimensionAxis> for PyDimensionAxis {
+    fn from(a: &RustDimensionAxis) -> Self {
+        Self {
+            value: a.value,
+            unit: PyUnit::from(&a.unit),
+            surface: a.surface.clone(),
+            span: a.span,
+        }
+    }
+}
+
+#[pymethods]
+impl PyDimensionAxis {
+    fn __repr__(&self) -> String {
+        format!(
+            "DimensionAxis(value={}, unit={:?}, span={:?})",
+            self.value, self.unit.name, self.span
+        )
+    }
+}
+
+/// A multi-axis geometric measurement (e.g., "16 x 18 inches", "10 x 20 x 30 cm").
+#[pyclass(
+    name = "GeometricDimension",
+    frozen,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone)]
+pub struct PyGeometricDimension {
+    #[pyo3(get)]
+    pub axes: Vec<PyDimensionAxis>,
+    #[pyo3(get)]
+    pub surface: String,
+    #[pyo3(get)]
+    pub span: (usize, usize),
+}
+
+impl From<&RustGeometricDimension> for PyGeometricDimension {
+    fn from(g: &RustGeometricDimension) -> Self {
+        Self {
+            axes: g.axes.iter().map(PyDimensionAxis::from).collect(),
+            surface: g.surface.clone(),
+            span: g.span,
+        }
+    }
+}
+
+#[pymethods]
+impl PyGeometricDimension {
+    fn __repr__(&self) -> String {
+        format!(
+            "GeometricDimension(axes={}, surface={:?}, span={:?})",
+            self.axes.len(),
+            self.surface,
+            self.span
+        )
+    }
+}
+
+/// Opt-in structured extraction result combining ordinary quantities with
+/// equivalent-unit ranges, vague lexical expressions, and geometric dimensions.
+#[pyclass(
+    name = "StructuredExtraction",
+    frozen,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone)]
+pub struct PyStructuredExtraction {
+    #[pyo3(get)]
+    pub quantities: Vec<PyQuantity>,
+    #[pyo3(get)]
+    pub equivalent_ranges: Vec<PyEquivalentRange>,
+    #[pyo3(get)]
+    pub vague_quantities: Vec<PyVagueQuantity>,
+    #[pyo3(get)]
+    pub geometric_dimensions: Vec<PyGeometricDimension>,
+}
+
+impl From<&RustStructuredExtraction> for PyStructuredExtraction {
+    fn from(s: &RustStructuredExtraction) -> Self {
+        Self {
+            quantities: s.quantities.iter().map(PyQuantity::from).collect(),
+            equivalent_ranges: s
+                .equivalent_ranges
+                .iter()
+                .map(PyEquivalentRange::from)
+                .collect(),
+            vague_quantities: s
+                .vague_quantities
+                .iter()
+                .map(PyVagueQuantity::from)
+                .collect(),
+            geometric_dimensions: s
+                .geometric_dimensions
+                .iter()
+                .map(PyGeometricDimension::from)
+                .collect(),
+        }
+    }
+}
+
+#[pymethods]
+impl PyStructuredExtraction {
+    fn __repr__(&self) -> String {
+        format!(
+            "StructuredExtraction(quantities={}, equivalent_ranges={}, vague_quantities={}, geometric_dimensions={})",
+            self.quantities.len(),
+            self.equivalent_ranges.len(),
+            self.vague_quantities.len(),
+            self.geometric_dimensions.len(),
+        )
+    }
+}
+
+/// Extracts structured measurements (quantities, equivalent-unit ranges,
+/// vague lexical expressions, and geometric dimensions) from `text`.
+#[pyfunction]
+#[pyo3(signature = (text, lang="en_US"))]
+fn parse_structured(py: Python<'_>, text: &str, lang: &str) -> PyResult<PyStructuredExtraction> {
+    if lang != "en_US" {
+        return Err(PyValueError::new_err(format!(
+            "unsupported language {lang:?}; only \"en_US\" is supported"
+        )));
+    }
+    let extraction = py
+        .detach(|| quantulum_rs::parse_structured(text))
+        .map_err(map_quantulum_err)?;
+    Ok(PyStructuredExtraction::from(&extraction))
+}
+
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
@@ -1520,6 +1812,12 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyUnit>()?;
     m.add_class::<PySourceMetadata>()?;
     m.add_class::<PyQuantity>()?;
+    m.add_class::<PyRangeEndpoint>()?;
+    m.add_class::<PyEquivalentRange>()?;
+    m.add_class::<PyVagueQuantity>()?;
+    m.add_class::<PyDimensionAxis>()?;
+    m.add_class::<PyGeometricDimension>()?;
+    m.add_class::<PyStructuredExtraction>()?;
     m.add_class::<PyRegistryLimits>()?;
     m.add_class::<PyCommonWordsLimits>()?;
     m.add_class::<PyContextDatasetLimits>()?;
@@ -1529,6 +1827,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(parse_many, m)?)?;
     m.add_function(wrap_pyfunction!(parse_with_metadata, m)?)?;
     m.add_function(wrap_pyfunction!(parse_many_with_metadata, m)?)?;
+    m.add_function(wrap_pyfunction!(parse_structured, m)?)?;
     m.add_function(wrap_pyfunction!(inline_parse, m)?)?;
     m.add_function(wrap_pyfunction!(inline_parse_and_replace, m)?)?;
     m.add_function(wrap_pyfunction!(inline_parse_and_expand, m)?)?;

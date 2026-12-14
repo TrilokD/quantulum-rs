@@ -11,6 +11,10 @@ use crate::normalize::OffsetMap;
 use crate::postprocess::{CommonWords, parse_candidates_with_full_options};
 use crate::quantity::{AnnotatedQuantity, Quantity};
 use crate::registry::Registry;
+use crate::structured::{
+    StructuredExtraction, extract_equivalent_ranges, extract_geometric_dimensions,
+    extract_vague_quantities,
+};
 use crate::unit::Unit;
 use crate::unit_scanner::UnitScanner;
 
@@ -42,6 +46,16 @@ pub fn parse_with_metadata(text: &str) -> Result<Vec<AnnotatedQuantity>, Quantul
         .as_ref()
         .map_err(|e| QuantulumError::RegistryInit(e.clone()))?;
     parser.parse_with_metadata(text)
+}
+
+/// Extracts structured measurements (ordinary quantities plus interleaved
+/// equivalent-unit ranges, vague lexical expressions, and multi-axis geometric
+/// dimensions) from English (`en_US`) text using the shared default registry.
+pub fn parse_structured(text: &str) -> Result<StructuredExtraction, QuantulumError> {
+    let parser = DEFAULT_PARSER
+        .as_ref()
+        .map_err(|e| QuantulumError::RegistryInit(e.clone()))?;
+    parser.parse_structured(text)
 }
 
 /// Parses `text` and inserts `{<spoken>}` annotations after each quantity span,
@@ -168,6 +182,23 @@ impl QuantulumParser {
             ));
         })?;
         Ok(out)
+    }
+
+    /// Parses `text` and returns a [`StructuredExtraction`] containing the
+    /// standard annotated quantities alongside opt-in structured forms:
+    /// interleaved equivalent-unit ranges (`GH #207`), vague lexical expressions
+    /// (`GH #205`), and multi-axis geometric dimensions (`GH #158`).
+    pub fn parse_structured(&self, text: &str) -> Result<StructuredExtraction, QuantulumError> {
+        let quantities = self.parse_with_metadata(text)?;
+        let equivalent_ranges = extract_equivalent_ranges(text, &quantities);
+        let vague_quantities = extract_vague_quantities(text, &self.registry);
+        let geometric_dimensions = extract_geometric_dimensions(text, &quantities, &self.registry)?;
+        Ok(StructuredExtraction {
+            quantities,
+            equivalent_ranges,
+            vague_quantities,
+            geometric_dimensions,
+        })
     }
 
     /// Parses a slice of texts in order without metadata allocation overhead.

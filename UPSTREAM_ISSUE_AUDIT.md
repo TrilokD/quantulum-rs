@@ -96,17 +96,17 @@
 
 ### Issue #207 — Handle wikipedia-esk coordination structures
 - **URL**: https://github.com/nielstron/quantulum3/issues/207
-- **Primary Status**: `FEATURE_REQUEST`
+- **Primary Status**: `FEATURE_REQUEST` *(Implemented in `quantulum-rs` Stage 26.2 via opt-in `parse_structured()` -> `EquivalentRange`)*
 - **Reproduction Input**: `"this means that the plant can withstand a minimum temperature of 30 °F (−1.1 °C) to 40 °F (4.4 °C)."`
-- **Observed Outputs**: All 4 backends return 4 separate quantities (`30 °F`, `−1.1 °C`, `40 °F`, `4.4 °C`) instead of two paired ranges (`30–40 °F`, `−1.1–4.4 °C`).
+- **Observed Outputs**: Upstream and default `parse()` return 4 separate quantities (`30 °F`, `−1.1 °C`, `40 °F`, `4.4 °C`); `quantulum_rs::parse_structured()` additionally extracts `EquivalentRange { low: (30 °F, −1.1 °C), high: (40 °F, 4.4 °C) }`.
 - **Root Cause**: `handle_consecutive_quantities` (`quantulum3/parser.py:531`, `src/postprocess.rs`) only reconciles adjacent quantities separated by `to`/`-`/`and`/`or`, not interleaved parenthetical conversions.
 - **Proposed Fix / Complexity**: High (cross-parenthetical coordination). Priority: Low.
 
 ### Issue #205 — Interpret several/couple as ranges
 - **URL**: https://github.com/nielstron/quantulum3/issues/205
-- **Primary Status**: `FEATURE_REQUEST`
+- **Primary Status**: `FEATURE_REQUEST` *(Implemented in `quantulum-rs` Stage 26.2 via opt-in `parse_structured()` -> `VagueQuantity` without fabricated bounds)*
 - **Reproduction Input**: `"a couple hundred years ago XY happened"`
-- **Observed Outputs**: `[]` across all 4 backends (`quantulum-rs` explicitly skips `several`/`couple`/`some` per `0.11.0` `words_before_span`).
+- **Observed Outputs**: Upstream and default `parse()` return `[]`; `quantulum_rs::parse_structured()` extracts `VagueQuantity { lexical_expression: "a couple hundred", precision: Approximate, approximate_value: Some(200.0), bounds: None, unit: year }`.
 - **Proposed Fix / Complexity**: Medium (requires inventing subjective numeric bounds like `2..10`). Priority: Low.
 
 ### Issue #198 — Per cent parsing
@@ -182,9 +182,9 @@
 
 ### Issue #158 — More complicated area and volume
 - **URL**: https://github.com/nielstron/quantulum3/issues/158
-- **Primary Status**: `FEATURE_REQUEST`
+- **Primary Status**: `FEATURE_REQUEST` *(Implemented in `quantulum-rs` Stage 26.2 via opt-in `parse_structured()` -> `GeometricDimension`)*
 - **Reproduction Input**: `"16 x 18 inch"`
-- **Observed Outputs**: All 4 backends return `[16.0 dimensionless, 18.0 inch]`.
+- **Observed Outputs**: Upstream and default `parse()` return `[16.0 dimensionless, 18.0 inch]`; `quantulum_rs::parse_structured()` extracts `GeometricDimension { axes: [16.0 inch, 18.0 inch] }`.
 - **Proposed Fix / Complexity**: High (requires a new `QuantityTuple` / multi-dimensional geometry representation). Priority: Low.
 
 ### Issue #156 — Hi I'm adding a new language (Spanish) and i have an issue!
@@ -408,5 +408,5 @@ Reaudited on 2026-12-10 against published `quantulum-rs` `0.2.0` (`quantulum_rs-
    - **`SourceMetadata::significant_digits()` helper (`#56`)** in `src/quantity.rs`: Additive helper deriving sig figs from `numeric_surface` (`"1.200"` -> `4`) with zero breaking changes.
    - **Registry prefix-group shorthands (`#184`)** (`"all_SI"`, `"all_binary"`) in `src/registry.rs` for custom registries.
 3. **Priority 3 — Deferred / Opt-In Only (High Complexity or High FP Risk)**:
-- **Resolved in `quantulum-rs` (Stages 25.1–25.3)**: `#264`, `#263`, `#283`, and `#183` (`<prefix><unit_surface>`). Remaining enhancement targets: `#207` (nested conversion ranges), `#158` (`QuantityTuple`), `#133`/`#3` (`pint` Python helper), `#156`/`#94` (multi-language registries).
-   - **Keep out of scope**: `#226` (bare units), `#205` (vague ranges), `#25` (arbitrary nouns as units), `#4` (date parsing), `#7` (`wontfix`).
+- **Resolved in `quantulum-rs` (Stages 25.1–26.2)**: `#264`, `#263`, `#283`, `#183` (`<prefix><unit_surface>`), `#134` (opt-in `aggregate_compounds`), and `#207`/`#205`/`#158` (opt-in `parse_structured`). Remaining enhancement targets: `#133`/`#3` (`pint` Python helper), `#156`/`#94` (multi-language registries).
+   - **Keep out of scope**: `#226` (bare units), `#25` (arbitrary nouns as units), `#4` (date parsing), `#7` (`wontfix`).

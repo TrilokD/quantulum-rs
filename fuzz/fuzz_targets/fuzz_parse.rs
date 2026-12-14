@@ -3,7 +3,10 @@
 use std::sync::LazyLock;
 
 use libfuzzer_sys::fuzz_target;
-use quantulum_rs::{QuantulumParser, UnitPreferences, parse, parse_with_metadata, slice_char_span};
+use quantulum_rs::{
+    MAX_GEOMETRIC_AXES, QuantulumParser, UnitPreferences, parse, parse_structured,
+    parse_with_metadata, slice_char_span,
+};
 
 static PREF_PARSER: LazyLock<QuantulumParser> = LazyLock::new(|| {
     let mut prefs = UnitPreferences::new();
@@ -114,6 +117,47 @@ fuzz_target!(|data: &str| {
             for (&sp, surf) in meta.unit_spans.iter().zip(&meta.raw_units) {
                 assert!(sp.0 <= sp.1 && sp.1 <= char_len);
                 assert_eq!(slice_char_span(data, sp).expect("agg unit comp"), surf);
+            }
+        }
+
+        let st = parse_structured(data).expect("parse_structured");
+        assert_eq!(st.quantities, aqs);
+        for er in &st.equivalent_ranges {
+            assert!(er.span.0 <= er.span.1 && er.span.1 <= char_len);
+            assert_eq!(
+                slice_char_span(data, er.span).expect("valid eq range span"),
+                er.surface
+            );
+            assert!(er.low.primary.value.is_finite());
+            assert!(er.high.primary.value.is_finite());
+        }
+        for vq in &st.vague_quantities {
+            assert!(vq.span.0 <= vq.span.1 && vq.span.1 <= char_len);
+            assert_eq!(
+                slice_char_span(data, vq.span).expect("valid vague span"),
+                vq.surface
+            );
+            if let Some(av) = vq.approximate_value {
+                assert!(av.is_finite());
+            }
+            if let Some((b0, b1)) = vq.bounds {
+                assert!(b0.is_finite() && b1.is_finite() && b0 <= b1);
+            }
+        }
+        for gd in &st.geometric_dimensions {
+            assert!(gd.axes.len() >= 2 && gd.axes.len() <= MAX_GEOMETRIC_AXES);
+            assert!(gd.span.0 <= gd.span.1 && gd.span.1 <= char_len);
+            assert_eq!(
+                slice_char_span(data, gd.span).expect("valid geom span"),
+                gd.surface
+            );
+            for ax in &gd.axes {
+                assert!(ax.value.is_finite());
+                assert!(ax.span.0 <= ax.span.1 && ax.span.1 <= char_len);
+                assert_eq!(
+                    slice_char_span(data, ax.span).expect("valid axis span"),
+                    ax.surface
+                );
             }
         }
     }
