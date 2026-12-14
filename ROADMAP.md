@@ -50,7 +50,7 @@ Proceeding with `quantulum-rs` is **technically feasible and strategically clear
 
 ### Stage 5–10 Status Summary
 - **Stages 1–9**: Complete (`quantulum-rs` core, `crates/quantulum-potion` ONNX backend, `python/` PyO3 `abi3-py310` bindings, fuzzing, mutation testing, and benchmarks).
-- **Stage 10–22 (Audit, CI/CD, Parser Correctness, Source Metadata, Strict Delimiters, Unit Preferences, `v0.2.0` Release, Stages 18–21 Features & `v0.3.0` Release Validation)**: `v0.2.0` is published and consumer-verified across `quantulum-rs` and `quantulum-potion` on crates.io, and `quantulum-rs` on PyPI. Stage 22 (`v0.3.0` RC `3b931d6` covering Stage 18/18.1 informal-text hardening, Stage 19 ISO currency prefixes, Stage 20 bounded nested/grouped compounds `GH #6`, and Stage 21 `"all_SI"`/`"all_binary"` prefix macros `GH #184` + `SourceMetadata::significant_digits()` `GH #56`) achieved `CONDITIONAL PASS` in [RELEASE_VALIDATION_V0.3.0.md](RELEASE_VALIDATION_V0.3.0.md), awaiting Stage 23 version synchronization (`0.3.0`) and CI/macOS/ORT `1.32.0` verification.
+- **Stage 10–24.1 (Audit, CI/CD, `v0.2.0` & `v0.3.0` Releases, and Stage 24/24.1 Parity Audit)**: `v0.3.0` (`899d045`) is synchronized and validated; Stage 24/24.1 reconciled all `41` open upstream issues + `4` closed issues (`#264`, `#263`, `#241`, `#239`) in [UPSTREAM_PARITY_AUDIT_V0.3.0.md](UPSTREAM_PARITY_AUDIT_V0.3.0.md) and defined the `Stage 25.1`–`Stage 30` implementation specifications in [PARITY_IMPLEMENTATION_SPEC.md](PARITY_IMPLEMENTATION_SPEC.md).
 
 ---
 

@@ -1,0 +1,75 @@
+# PARITY_IMPLEMENTATION_SPEC.md — Stage 24.1 Defect Specifications & Complete Roadmap
+
+- **Baseline**: `quantulum-rs` `v0.3.0` (`899d045`)
+- **Comparison Targets**:
+  - **Target A**: Pinned upstream `quantulum3` `0.11.0` (`b43222f`)
+  - **Target B**: Post-`0.11.0` upstream fixes & merged PRs (`#263`, `#264`, `#273`–`#287`)
+  - **Target C**: Additional capabilities requested in upstream issues & modern standards (`SI`/`IEC`, `ISO 4217`, `pint`, multilingual)
+
+---
+
+## 1. Concrete Regression Specifications for Confirmed Defects (Stage 25.1 Scope)
+
+### DEF-01: Unanchored Ordinal Filter (`GH #264`, Target B)
+- **Original Input**: `"The wrestler is 11st 6lb"`, `"baby weighed 4.1st"`, `"10st"`
+- **Actual (`0.11.0` & `quantulum-rs 0.3.0`)**: `"11st"` -> `[]`, `"4.1st"` -> `[]`, `"10st"` -> `10.0 stere`, `"The wrestler is 11st 6lb"` -> `[(6.0, 'pound-mass', '6lb', (21, 24))]` (`11st` dropped).
+- **Justified Expected Behavior**:
+  - Genuine English ordinals (`"1st"`, `"2nd"`, `"3rd"`, `"4th"`, `"11th"`, `"21st"`, `"1st place"`, `"102nd"`) MUST be suppressed (`[]`).
+  - Invalid ordinal suffixes or number+unit surfaces (`"11st"`, `"4.1st"`, `"10st"`, `"The wrestler is 11st 6lb"`) MUST NOT be dropped by unanchored `"1st"`/`"2nd"`/`"3rd"` substring matching (`"11st"` -> `11.0 stere`, `"4.1st"` -> `4.1 stere`, `"11st 6lb"` -> `11.0 stere` + `6.0 pound-mass` with spans `(16, 20)` and `(21, 24)`).
+- **Positive / Negative / Boundary Cases**: `"1st"` -> `[]`, `"21st"` -> `[]`, `"11th"` -> `[]` (ordinal, not `11 tonne hour`), `"4.1st"` -> `4.1 stere`, `"11st"` -> `11.0 stere`, `"x86_64"` -> `[]`.
+- **Acceptance**: Rust `parse` / `parse_with_metadata` and Python `quantulum_rs.parse` pass all cases with exact Unicode spans.
+
+### DEF-02: Capital-`E` Scientific Notation Discarded as Code (`GH #263`, Target B)
+- **Original Input**: `"1E3 m"`, `"1E3"`
+- **Actual (`0.11.0` & `quantulum-rs 0.3.0`)**: `[]` (discarded by code/identifier filter).
+- **Justified Expected Behavior**: `"1E3 m"` -> `[(1000.0, 'metre', '1E3 m', (0, 5))]`; `"1E3"` -> `[(1000.0, 'dimensionless', '1E3', (0, 3))]`; `"2.5E-4 kg"` -> `[(0.00025, 'kilogram', '2.5E-4 kg', (0, 9))]`.
+- **Negative / Boundary Cases**: Alphanumeric codes such as `"42A12"`, `"A1E3"`, `"E3"`, `"1E3X"` MUST remain suppressed (`[]`).
+
+### DEF-03: Range Magnitude Suffix Before Unit Symbol (`GH #283`, Target B)
+- **Original Input**: `"2-3k m"`
+- **Actual (`0.11.0` & `quantulum-rs 0.3.0`)**: `[(2.5, ±0.5, 'kelvin metre', '2-3k m', (0, 6))]` (`k` scanned as `kelvin` instead of `10^3` multiplier).
+- **Justified Expected Behavior**: `[(2500.0, ±500.0, 'metre', '2-3k m', (0, 6))]`.
+- **Negative / Boundary Cases**: `"300 K"` -> `300.0 kelvin`, `"2-3 K"` -> `2.5 ± 0.5 kelvin` (uppercase `K` with space is kelvin), `"2-3k"` -> `2500.0 ± 500.0 dimensionless`.
+
+### DEF-04: Multiplication-Exponent Dropping Following Unit (`1.2×10⁻³ A`, Stage 24 Holdout)
+- **Original Input**: `"1.2×10⁻³ A"` / `"Graphene ribbon 50 µm wide carried 1.2×10⁻³ A at ΔT = 2.5 K."`
+- **Actual (`quantulum-rs 0.3.0`)**: `[(0.0012, 'dimensionless', '1.2×10⁻³', (0, 8))]` (`"A"` dropped).
+- **Justified Expected Behavior**: `[(0.0012, 'ampere', '1.2×10⁻³ A', (0, 10))]`, and full sentence preserves `50 µm`, `0.0012 A` (`(35, 45)`), `2.5 K` (`(54, 59)`).
+- **Negative / Boundary Cases**: `"1.2×10⁻³ at"` (prose `"at"`) does not attach `ampere-turn`; `"5.5×10⁻³ N/mm²"` remains `0.0055 newton per square millimetre`.
+
+### DEF-05: Trailing Sentence Period Absorbed by `"C."` `centavo` Symbol (Stage 24 Holdout)
+- **Original Input**: `"Ambient laboratory temperature was 23 C."`, `"Electric charge on the sphere measured 6.4 C."`
+- **Actual (`quantulum-rs 0.3.0`)**: `surface = "23 C."` / `"6.4 C."` (consumes trailing `.` because `units.json` defines `"C."` for `centavo`).
+- **Justified Expected Behavior**:
+  - Retain valid `centavo` recognition when currency context or explicit `"C."` mid-sentence/currency usage is present (e.g. `"The price is 50 C. plus tax"` or `"23 C$"`).
+  - When `"C."` sits at sentence end (`.`, followed by EOF or whitespace + capital/sentence boundary) and disambiguation selects `degree Celsius` or `coulomb` (whose symbol is `"C"`, NOT `"C."`), trim the sentence-final period so `surface` is `"23 C"` (`(35, 39)`) / `"6.4 C"` (`(39, 44)`).
+- **Non-Goal**: Do not strip `"C."` globally from `units.json` or rename canonical units (`milliampere-hour`).
+
+### DEF-06: Hyphenated Compound-Word Bleed (`"14 to 18 °C year-round"`, Stage 24 Holdout)
+- **Original Input**: `"Storage vault maintains 14 to 18 °C year-round."`
+- **Actual (`quantulum-rs 0.3.0`)**: `[(16.0, ±2.0, 'degree Celsius year', '14 to 18 °C year', (24, 40))]`.
+- **Justified Expected Behavior**: `[(16.0, ±2.0, 'degree Celsius', '14 to 18 °C', (24, 35))]` — unit tokens immediately followed by `'-'` + ASCII letter (`year-round`, `inch-long`, `foot-wide`) are hyphenated modifiers and MUST NOT be absorbed as trailing unit factors.
+- **Negative / Boundary Cases**: `"2in-100in"` (followed by `-` + digit), `"5 m-2"` (negative exponent), and `"10 m-kg"`? (`"year-round"` is followed by `-[a-zA-Z]`, not a unit range `-<digit>`).
+
+### DEF-07: Accounting Range Merging Across `"to"` (`"fell by (£18.5K) to £410K"`, Stage 24 Holdout)
+- **Original Input**: `"Deferred tax liability fell by (£18.5K) to £410K."`
+- **Actual (`quantulum-rs 0.3.0`)**: `[(195750.0, ±214250.0, 'pound sterling', '(£18.5K) to £410K', (31, 48))]`.
+- **Justified Expected Behavior**: Do not merge an accounting-parenthesized negative quantity `(£18.5K)` (`-18500`) with a positive target `(£410K)` across `"to"` when the LHS is parenthesized accounting notation; extract 2 separate quantities `-18500.0 pound sterling` (`(31, 39)`) and `410000.0 pound sterling` (`(43, 48)`).
+- **Positive Range Preserved**: `"$100 to $200"`, `"1 to 2 million dollars"`, `"-8 to -2 °C"` remain single reconciled ranges.
+
+---
+
+## 2. Complete Traceable Roadmap (All Unresolved & Excluded Capabilities)
+
+| ID | Capability / Issue | Target | Dependencies | Proposed Architecture | Compatibility / Licensing Risk | Acceptance Criteria | Stage |
+| :--- | :--- | :---: | :--- | :--- | :--- | :--- | :---: |
+| **CAP-01** | Numeric & scanner defects (`#264`, `#263`, `#283`, `1.2×10⁻³ A`, `"C."`, `year-round`, accounting `to`) | B | None (pure Rust core) | Targeted fixes in `numbers.rs`, `unit_scanner.rs`, `postprocess.rs` | Low; preserve `eval_corpus` & `expanded_eval` 100% | All 7 DEF-01..07 specs pass in Rust & Python | **Stage 25.1** |
+| **CAP-02** | Prefixed unit surfaces (`#183` `"15 Mlitre/day"`) | A/B | `UnitRegistry`, `UnitScanner` | Opt-in or boundary-safe SI-prefix + full-surface matching in `UnitScanner` (`prefix_word` + `surface` / `prefix_sym` + `surface`) guarded by word boundaries | Medium FP risk on English words (`M`+`in` -> `Min`) | `"15 Mlitre/day"` -> `15e6 litre/day` without breaking `"5 in"` or common words | **Stage 26** |
+| **CAP-03** | Registry completeness (`hectare`, `2022 CGPM R/Q/r/q`, extended `ISO 4217`) | C | `RegistryBuilder` | Opt-in modern-standards layer or additive registry entries (`hectare`, `R`/`Q`/`r`/`q`, `SEK`/`NOK`/`SGD`/etc.) keeping `0.11.0` default counts testable | Low; keep default `0.11.0` parity mode or document additive counts | `"12.5 hectares"` -> `12.5 hectare`; `"5 Rg"` / `"5 Qg"` opt-in | **Stage 26** |
+| **CAP-04** | Compound height/time & cross-unit aggregation (`#134`, `#280`: `"6ft2in"`, `"6'2\""`, `"1 hour 30 minutes"`, `"4 years and 6 months"`) | B/C | `postprocess.rs` | Post-processing compound-pair combiner for compatible-entity adjacent units (`ft`+`in`, `hr`+`min`, `yr`+`mo`), opt-in or unit-family scoped | Medium; changes quantity count for `"4 years and 6 months"` | `"6ft2in"` -> `74 in` (or `6.167 ft`), `"1 hour 30 minutes"` -> `90 min` | **Stage 27** |
+| **CAP-05** | Interleaved equivalent-unit ranges (`#207`: `"30 °F (-1.1 °C) to 40 °F (4.4 °C)"`) & geometric dimensions (`#158`: `"16 x 18 inch"`) | C | `postprocess.rs`, `Quantity` | Structured `QuantityTuple` / parenthetical-conversion detector | Medium; new output shape for `#158` | `"16 x 18 inch"` returns 2D dimensions; `#207` reconciles `30..40 °F` | **Stage 27** |
+| **CAP-06** | Bare units (`#226`), vague ranges (`#205`), non-currency preceding units (`#168`), proper nouns (`#25`), fractional group exponents (`#6` `^0.5`) | C | `QuantulumParserBuilder` | Strictly **opt-in** parser modes (`allow_bare_units`, `allow_vague_ranges`, `preceding_unit_mode`, NER/proper-noun filter) | High FP risk if enabled by default; zero-cost when disabled | Disabled by default; opt-in tests pass with bounded FPs | **Stage 28** |
+| **CAP-07** | Python `Potion` bindings & trainable classifier (`#116`, `#116` vs `PotionDisambiguator`) | A/C | `crates/quantulum-potion`, `python/` | Expose `PotionDisambiguator` as optional Python wheel extra (`quantulum-rs[potion]`) + document external training scripts (`model.onnx` not bundled for licensing) | Asset provenance (`MIT` code vs `CC BY-SA` training prose) | Python `QuantulumParser(potion_model_dir=...)` matches Rust `4/4` | **Stage 29** |
+| **CAP-08** | Unit conversion APIs (`#133`, `#3`) | C | Optional `pint` (Py) / Rust conversion table | Thin `Quantity.to_pint()` Python adapter + optional Rust SI factor table | Zero core dependencies (`pint` optional in Python) | `q.to_pint()` converts `12.5 km` to `pint.Quantity` | **Stage 29** |
+| **CAP-09** | Multilingual architecture (`#156` Spanish, `#94` Russian) | C | `Registry`, `numbers.rs`, `speak.rs` | Locale trait/data bundles (`es_ES`, `ru_RU`) for spellout, pluralization, and `units.json` | High effort; requires native locale fixtures | `QuantulumParser(lang="es_ES")` / `"ru_RU"` | **Stage 30** |
+| **CAP-10** | Excluded issues extension architectures (`#127`, `#35`, `#7`, `#4`) | A/C | `UnitScanner` / separate date crate | `#127`/`#35` already solved via `strict_compound_delimiters=True`; `#7` (`W/m*k`) stays `wontfix` per PEMDAS; `#4` (dates) out of scope (dedicated date parser) | Preserves `0.11.0` default behavior | Documented in `COMPATIBILITY.md` | **Complete / Excluded** |
