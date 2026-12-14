@@ -5,7 +5,7 @@
 //! `PYTHONHASHSEED` nondeterminism (`GH #212`) and backtracking (`Audit-03`).
 
 use std::cmp::Reverse;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use crate::registry::UnitRegistry;
@@ -67,6 +67,8 @@ pub struct UnitScanner {
     trie: Vec<TrieNode>,
     /// Currency prefix symbols sorted by `(Reverse(char_len), symbol)`.
     prefix_symbols: Vec<String>,
+    /// Exact-case ISO currency codes (`Unit::currency_code`) -> deterministic candidate units.
+    currency_codes: HashMap<String, Vec<Arc<Unit>>>,
     /// All operators sorted deterministically by `(Reverse(char_len), op)`.
     all_operators: Vec<(&'static str, bool)>, // (op, is_division)
 }
@@ -121,6 +123,34 @@ impl UnitScanner {
                 .then_with(|| a.cmp(b))
         });
 
+        let mut raw_cc: HashMap<String, BTreeMap<String, Arc<Unit>>> = HashMap::new();
+        for unit in registry.names.values() {
+            if unit.entity.name == "currency" {
+                if let Some(cc) = unit
+                    .currency_code
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    raw_cc
+                        .entry(cc.to_string())
+                        .or_default()
+                        .insert(unit.name.clone(), Arc::clone(unit));
+                }
+            }
+        }
+        let mut currency_codes: HashMap<String, Vec<Arc<Unit>>> =
+            HashMap::with_capacity(raw_cc.len());
+        for (code, map) in raw_cc {
+            let all: Vec<Arc<Unit>> = map.into_values().collect();
+            let explicit: Vec<Arc<Unit>> = all
+                .iter()
+                .filter(|u| u.symbols.iter().any(|s| s == &code))
+                .cloned()
+                .collect();
+            currency_codes.insert(code, if explicit.is_empty() { all } else { explicit });
+        }
+
         let mut ops: Vec<(&'static str, bool)> = Vec::new();
         for &op in MULTIPLICATION_OPERATORS {
             ops.push((op, false));
@@ -137,6 +167,7 @@ impl UnitScanner {
         Self {
             trie,
             prefix_symbols,
+            currency_codes,
             all_operators: ops,
         }
     }
@@ -174,7 +205,8 @@ impl UnitScanner {
         Vec::new()
     }
 
-    /// Checks if a currency prefix symbol immediately precedes `num_start_b` in `text`.
+    /// Checks if a currency prefix symbol or whitespace-separated ISO currency code
+    /// immediately precedes `num_start_b` in `text`.
     /// Enforces `(?<!\w)` before prefix and `(?![a-zA-Z])` after prefix.
     #[must_use]
     pub fn match_prefix(
@@ -183,6 +215,9 @@ impl UnitScanner {
         num_start_b: usize,
         registry: &UnitRegistry,
     ) -> Option<ScannedUnitPart> {
+        if num_start_b == 0 {
+            return None;
+        }
         let before = &text[..num_start_b];
         for sym in &self.prefix_symbols {
             if before.ends_with(sym.as_str()) {
@@ -212,7 +247,50 @@ impl UnitScanner {
                 }
             }
         }
+
+        // Fast-path: only check whitespace-separated ISO currency codes when the byte
+        // immediately preceding the number is horizontal ASCII whitespace or non-ASCII (Unicode ws).
+        let prev_b = before.as_bytes()[num_start_b - 1];
+        if prev_b == b' ' || prev_b == b'\t' || prev_b >= 0x80 {
+            let ws_trimmed =
+                before.trim_end_matches(|c: char| c.is_whitespace() && !matches!(c, '\n' | '\r'));
+            if ws_trimmed.len() < num_start_b {
+                let tok_start = ws_trimmed
+                    .char_indices()
+                    .rev()
+                    .find(|&(_, c)| !is_word_char(c))
+                    .map_or(0, |(idx, c)| idx + c.len_utf8());
+                let token = &ws_trimmed[tok_start..];
+                if let Some(candidates) = self.currency_codes.get(token) {
+                    if !candidates.is_empty() {
+                        return Some(ScannedUnitPart {
+                            unit_surface: token.to_string(),
+                            power: 1,
+                            byte_span: (tok_start, ws_trimmed.len()),
+                            candidates: candidates.clone(),
+                        });
+                    }
+                }
+            }
+        }
         None
+    }
+
+    fn is_currency_prefix_for_next_number(&self, unit_surface: &str, tail: &str) -> bool {
+        if !self.currency_codes.contains_key(unit_surface) {
+            return false;
+        }
+        let trimmed =
+            tail.trim_start_matches(|c: char| c.is_whitespace() && !matches!(c, '\n' | '\r'));
+        if trimmed.len() == tail.len() {
+            return false;
+        }
+        let mut chars = trimmed.chars();
+        match chars.next() {
+            Some(c) if c.is_ascii_digit() || c == '.' => true,
+            Some('+' | '-' | '−') => chars.next().is_some_and(|c| c.is_ascii_digit() || c == '.'),
+            _ => false,
+        }
     }
 
     /// Scans up to `MAX_COMPOUND_UNITS` `(operator, unit + exponent)` pairs starting at `num_end_b`.
@@ -307,6 +385,16 @@ impl UnitScanner {
                 }
 
                 if let Some(part) = self.match_unit_with_exp(text, after_op_b, slash, registry) {
+                    if prefix.is_some()
+                        && !slash
+                        && part.power == 1
+                        && self.is_currency_prefix_for_next_number(
+                            &part.unit_surface,
+                            &text[part.byte_span.1..],
+                        )
+                    {
+                        break;
+                    }
                     cursor = part.byte_span.1;
                     parts.push(part);
                     if !text[cursor..].chars().next().is_some_and(is_word_char) {

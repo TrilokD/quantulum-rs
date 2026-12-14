@@ -157,10 +157,12 @@
 
 ### Issue #168 — Preceding Unit Parsing
 - **URL**: https://github.com/nielstron/quantulum3/issues/168
-- **Primary Status**: `FEATURE_REQUEST`
-- **Reproduction Input**: `"on day 5"`
-- **Observed Outputs**: All 4 backends return `[(5.0, 'dimensionless', 'dimensionless', '5', (7, 8))]`.
-- **Root Cause**: Unit-before-number (except currency prefixes) intentionally unsupported to avoid false positives (`"day 5"` is an ordinal date/day reference, not `5 days`). Priority: Low.
+- **Primary Status**: `Partially fixed` *(Stage 19 implemented the ISO currency code prefix subset in `quantulum-rs`; general unit-before-number parsing remains `FEATURE_REQUEST` / out of scope)*
+- **Reproduction Inputs**: `"on day 5"`, `"USD 100"`, `"EUR 50.25"`, `"INR 5,000"`
+- **Observed Outputs**:
+  - `"on day 5"`: `[(5.0, 'dimensionless', 'dimensionless', '5', (7, 8))]` across all backends (general preceding non-currency units intentionally unsupported to avoid false positives).
+  - `"USD 100"` / `"EUR 50.25"` / `"INR 5,000"`: Upstream `0.11.0`, `HEAD`, and `quantulum_rs 0.2.0` returned `dimensionless`; Stage 19 `quantulum-rs` recognizes all 15 distinct registered ISO currency codes (`16` entries) plus custom `currency_code`s (`100.0 united states dollar`, `50.25 euro`, `5000.0 indian rupee`).
+- **Root Cause**: `UnitScanner::match_prefix` previously required zero whitespace between prefix symbols and numbers. Stage 19 indexes `Unit::currency_code` in `UnitScanner` and matches exact-case codes separated by horizontal whitespace while preserving identifier boundaries (`USD100` -> `[]`, `usd 100` -> `dimensionless`).
 
 ### Issue #163 — Nondeterministic disambiguation
 - **URL**: https://github.com/nielstron/quantulum3/issues/163

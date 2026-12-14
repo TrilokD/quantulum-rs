@@ -4,6 +4,12 @@ All notable changes to `quantulum-rs` will be documented in this file.
 
 ## [Unreleased]
 
+### Added (Stage 19 — ISO Currency Code Recognition)
+- Added registry-driven, case-sensitive ISO currency code prefix recognition in `src/unit_scanner.rs` (`UnitScanner::match_prefix`, partially addressing **GH #168**): recognizes all 15 distinct `currency_code` entries in `units.json` (`USD`, `EUR`, `GBP`, `CAD`, `AUD`, `NZD`, `JPY`, `CHF`, `ZAR`, `BRL`, `INR`, `MXN`, `RUB`, `CNY`, `KRW`) plus custom registered `currency_code`s when separated from a numeric/spellout quantity by horizontal ASCII or Unicode whitespace (`USD 100`, `EUR 50.25`, `INR 5,000`, `GBP -250`, `USD 1.5 million`, `USD one hundred`, `USD 100 to 200`, `USD 100 ± 5`, `USD 100/kg`, `USD\u{00A0}100`), while preventing adjacent-quantity prefix consumption (`USD 100 EUR 50`) and preserving identifier-boundary safety (`USD100`, `usd 100`, `MYUSD 100`).
+
+### Fixed (Stage 18.1 — False-Negative & Span Hardening)
+- Preserved scientific `am`/`pm` length units (`"The wavelength is 5 am."` -> `attometre`), electrical lowercase `" at"` (`"The coil has 5 at magnetomotive force."` -> `ampere-turn`), and duration-noun 2-digit seconds (`"the 60s interval"` -> `second`), while suppressing both hour and minute components of `"10:30 AM"`.
+
 ### Fixed (Stage 18 — Informal Text & False-Positive Hardening)
 - Extended `is_clock_time_expression` in `src/postprocess.rs` to filter uppercase `AM`/`PM`, dotted `a.m.`/`p.m.`/`A.M.`/`P.M.`, and colon-prefixed `10:30 AM` clock-time expressions (`"10 AM"`, `"6 p.m."`, `"11 A.M."`, `"Meet me at 10 AM."`, `"10:30 AM"`) while preserving legitimate `"150 am"` (`attometre`) and `"6 p."` (`penny`).
 - Extended decade filtering (`is_two_digit_decade`) in `src/postprocess.rs` for 2-digit decades/ages preceded by apostrophes or context cues (`"In the 60s it was popular."` -> `60.0 dimensionless`), while preserving standalone `"60s"` (`60.0 second`).

@@ -240,6 +240,26 @@ fn bench_workloads(c: &mut Criterion) {
         b.iter(|| black_box(pref_parser.parse(black_box(ambig_sample)).unwrap()))
     });
 
+    // Stage 19: ISO currency code prefix vs symbol currency prefix
+    c.bench_function("19a_iso_currency_prefix", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse(black_box("Invoice total: USD 100 and EUR 50.25."))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("19b_symbol_currency_prefix", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse(black_box("Invoice total: $100 and €50.25."))
+                    .unwrap(),
+            )
+        })
+    });
+
     // Batch scaling via Criterion (100 and 1,000 texts cycling 10-text shared corpus)
     let corpus = build_shared_corpus();
     let mut group = c.benchmark_group("batch_parse");

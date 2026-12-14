@@ -457,3 +457,28 @@ def test_stage14_unit_preferences():
             unit_preferences={"m": ["metre", "minute"]},
             unit_preference_limits=UnitPreferenceLimits(max_units_per_entry=1),
         )
+
+
+def test_stage19_iso_currency_prefixes():
+    from quantulum_rs import parse_with_metadata
+
+    q = parse("USD 100")[0]
+    assert q.value == 100.0
+    assert q.unit.name == "united states dollar"
+    assert q.unit.currency_code == "USD"
+    assert q.span == (0, 7)
+
+    q_eur = parse("EUR 50.25")[0]
+    assert q_eur.value == 50.25
+    assert q_eur.unit.name == "euro"
+    assert q_eur.unit.currency_code == "EUR"
+
+    q_meta = parse_with_metadata("INR 5,000")[0]
+    assert q_meta.value == 5000.0
+    assert q_meta.unit.name == "indian rupee"
+    assert q_meta.raw_unit == "INR"
+    assert q_meta.unit_span == (0, 3)
+    assert q_meta.numeric_span == (4, 9)
+
+    assert parse("usd 100")[0].unit.name == "dimensionless"
+    assert parse("XYZ 100")[0].unit.name == "dimensionless"
