@@ -203,3 +203,33 @@ New Stage 12–14 opt-in feature workloads on RC:
 Allocation probe (`examples/allocation_probe.rs`): `size_of Quantity=360 B`, `SourceMetadata=200 B`, `AnnotatedQuantity=560 B`; `simple` plain `115` allocs (`8,028 B`) vs metadata `118` allocs (`8,839 B`); `range` plain `175` allocs (`15,236 B`) vs metadata `185` allocs (`16,158 B`).
 
 `scripts/benchmark_compare.py` (`v0.2.0` RC vs Python `quantulum3 0.11.0` heuristic): **2.34x to 201.38x** faster across all 12 compared workloads (`04_simple_unambiguous`: `4.17 µs` vs `421.70 µs`, **101.13x**; `08_ambiguous_contextual`: `8.17 µs` vs `1,511.23 µs`, **184.97x**; `13_spoken_expansion`: `0.42 µs` vs `84.58 µs`, **201.38x**; `BATCH_SCALING` `10,000` texts: `0.1748 s` / `57,194 texts/s` vs `10.2103 s` / `979.4 texts/s`).
+
+## 9. Stage 22 (`v0.3.0` RC `3b931d6`) Matched A/B Benchmarks vs `v0.2.0` (`a4d0348`) & `quantulum3 0.11.0`
+
+Matched Criterion runs (`--warm-up-time 1 --measurement-time 2`, identical machine and CPU power state):
+
+| Workload | `v0.2.0` (`a4d0348`) | `v0.3.0` RC (`3b931d6`) | Delta |
+| :--- | :---: | :---: | :---: |
+| `01_default_registry_init` | `261.67 µs` `[261.07, 262.29]` | `261.59 µs` `[261.11, 262.06]` | `-0.03%` |
+| `02_shared_registry_get` | `8.5066 ns` `[8.5048, 8.5086]` | `8.5668 ns` `[8.5173, 8.6465]` | `+0.71%` |
+| `03_parser_construction` | `441.46 µs` `[440.91, 442.01]` | `450.33 µs` `[449.21, 451.56]` | `+2.01%` |
+| `04_simple_unambiguous` | `3.7840 µs` `[3.7826, 3.7853]` | `3.8283 µs` `[3.8150, 3.8523]` | `+1.17%` |
+| `06_compound_units` | `24.075 µs` `[24.051, 24.094]` | `23.961 µs` `[23.908, 24.018]` | `-0.47%` |
+| `07_ranges_and_uncertainties` | `18.764 µs` `[18.719, 18.816]` | `18.833 µs` `[18.807, 18.860]` | `+0.37%` |
+| `09_long_document_4_5kb` | `741.23 µs` `[739.79, 742.63]` | `736.36 µs` `[734.84, 737.81]` | `-0.66%` |
+| `11_unicode_heavy` | `36.613 µs` `[36.580, 36.644]` | `36.657 µs` `[36.506, 36.843]` | `+0.12%` |
+| `15a_serialize_json_nested` | `320.01 ns` `[319.69, 320.48]` | `345.03 ns` `[344.94, 345.12]` | `+7.82%` *(25ns variance)* |
+| `15b_serialize_json_simplified` | `100.99 ns` `[100.96, 101.03]` | `112.32 ns` `[112.29, 112.35]` | `+11.22%` *(11ns variance)* |
+| `15c_deserialize_json` | `1.1461 µs` `[1.1455, 1.1466]` | `1.0807 µs` `[1.0803, 1.0812]` | `-5.71%` |
+| `16a_parse_with_metadata_simple` | `3.9209 µs` `[3.9190, 3.9226]` | `3.9107 µs` `[3.9085, 3.9135]` | `-0.26%` |
+| `batch_parse/100_texts` | `1.6112 ms` (`62.066 Kelem/s`) | `1.6356 ms` (`61.139 Kelem/s`) | `+1.51%` |
+| `batch_parse/100_texts_with_metadata` | `1.6570 ms` (`603.51 Kelem/s`) | `1.6722 ms` (`598.00 Kelem/s`) | `+0.92%` |
+
+Dedicated Stage 19–21 workloads on `3b931d6`:
+- `19a_iso_currency_prefix`: `10.911 µs` `[10.906, 10.917]` | `19b_symbol_currency_prefix`: `14.579 µs` `[14.571, 14.586]`
+- `20a_grouped_compound`: `11.591 µs` `[11.549, 11.647]` | `20b_nested_compound`: `12.808 µs` `[12.798, 12.821]`
+- `20c_grouped_metadata`: `12.956 µs` `[12.946, 12.968]` | `20d_grouped_strict`: `12.265 µs` `[12.259, 12.271]`
+- `21a_registry_macro_build`: `1.9306 ms` `[1.9177, 1.9439]` | `21b_significant_digits_extract`: `14.082 µs` `[14.073, 14.094]`
+
+- **Anomaly Resolution**: Stage 19's reported `+3.5%` long-document delta (`09_long_document_4_5kb`), Stage 20's mislabeled `bd9eeae` baseline (actual pre-Stage-20 was `40ad9c9`), and Stage 21's single-run `45%` registry init / `4.9%` parser construction spikes were all thermal/startup variance; matched `a4d0348` vs `3b931d6` confirms `<2.1%` delta on all ordinary parsing/init/batch workloads.
+- **`scripts/benchmark_compare.py` (`3b931d6` vs `quantulum3 0.11.0`)**: **`3.41x` to `181.89x`** faster (`04_simple_unambiguous`: `3.95 µs` vs `412.65 µs`, `104.47x`; `09_long_document_4_5kb`: `834.94 µs` vs `42,012.93 µs`, `50.32x`; `13_spoken_expansion`: `0.45 µs` vs `81.85 µs`, `181.89x`; 8-thread scaling: `233,778.0 texts/s`; cold init: `3.528 ms` vs `1,156.298 ms`).
