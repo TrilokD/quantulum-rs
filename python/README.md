@@ -56,3 +56,17 @@ if POTION_AVAILABLE:
 ```
 
 Note: Neural model training and dataset preparation remain outside the scope of `quantulum-rs` / `quantulum_rs`; only deterministic heuristic disambiguation and ONNX Potion inference are provided.
+
+
+## Unit Conversion (Stage 27.2)
+
+```python
+from quantulum_rs import can_convert, convert_value, convert_temperature_difference, parse
+
+assert can_convert("kilometre", "metre")
+print(convert_value(72.0, "kilometre/hour", "metre/second"))  # 20.0
+print(convert_temperature_difference(10.0, "degree Celsius", "degree fahrenheit"))  # 18.0
+
+q = parse("25 ± 2 °C")[0]
+q_f = q.convert_to("degree fahrenheit")  # 77.0 ± 3.6 degree fahrenheit
+```

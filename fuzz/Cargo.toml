@@ -98,3 +98,11 @@ path = "fuzz_targets/fuzz_spoken.rs"
 test = false
 doc = false
 bench = false
+
+
+[[bin]]
+name = "fuzz_convert"
+path = "fuzz_targets/fuzz_convert.rs"
+test = false
+doc = false
+bench = false

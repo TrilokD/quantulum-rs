@@ -997,3 +997,53 @@ def test_stage27_1_potion_backend():
         r[0].unit.name == ("farad" if i % 2 == 0 else "degree fahrenheit")
         for i, r in enumerate(results)
     )
+
+
+def test_stage27_2_unit_conversion():
+    from quantulum_rs import (
+        QuantulumParser,
+        can_convert,
+        convert_quantity,
+        convert_temperature_difference,
+        convert_value,
+        parse,
+    )
+
+    # Top-level linear & compound conversions
+    assert can_convert("kilometre", "metre")
+    assert abs(convert_value(2.5, "kilometre", "metre") - 2500.0) < 1e-12
+    assert abs(convert_value(72.0, "kilometre/hour", "metre/second") - 20.0) < 1e-12
+    assert abs(convert_value(1.0, "kilowatt-hour", "joule") - 3_600_000.0) < 1e-9
+    assert abs(convert_value(1.0, "cm^(1/2)", "m^(1/2)") - 0.1) < 1e-12
+
+    # Affine temperature & temperature difference
+    assert abs(convert_value(100.0, "degree Celsius", "degree fahrenheit") - 212.0) < 1e-12
+    assert abs(convert_temperature_difference(10.0, "degree Celsius", "degree fahrenheit") - 18.0) < 1e-12
+
+    # Quantity.convert_to and convert_quantity
+    q = parse("25 ± 2 °C")[0]
+    q_f = q.convert_to("degree fahrenheit")
+    assert q_f.unit.name == "degree fahrenheit"
+    assert abs(q_f.value - 77.0) < 1e-12
+    assert abs(q_f.uncertainty - 3.6) < 1e-12
+    assert q_f.surface == q.surface
+    assert q_f.span == q.span
+    assert convert_quantity(q, "kelvin").value == pytest.approx(298.15, rel=1e-12)
+
+    # QuantulumParser methods
+    p = QuantulumParser()
+    assert p.can_convert("mile", "kilometre")
+    assert p.convert_value(1.0, "mile", "kilometre") == pytest.approx(1.609344, rel=1e-12)
+    assert p.convert_temperature_difference(18.0, "degree fahrenheit", "kelvin") == pytest.approx(10.0, rel=1e-12)
+    assert p.convert_quantity(parse("5 km")[0], "metre").value == pytest.approx(5000.0, rel=1e-12)
+
+    # Rejections
+    assert not can_convert("kilogram", "metre")
+    assert not can_convert("month", "second")
+    assert not can_convert("decibel", "decibel")
+    with pytest.raises(ValueError):
+        convert_value(1.0, "kilogram", "metre")
+    with pytest.raises(ValueError):
+        convert_value(-300.0, "degree Celsius", "kelvin")
+    with pytest.raises(ValueError):
+        convert_value(float("nan"), "metre", "kilometre")

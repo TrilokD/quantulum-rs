@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, LazyLock};
 
+use crate::convert::{ConversionError, UnitConverter};
 use crate::disambiguate::{
     ContextDataset, DocumentTokens, HeuristicDisambiguator, UnitPreferences,
 };
@@ -88,7 +89,7 @@ pub fn inline_parse_and_expand(text: &str) -> Result<String, QuantulumError> {
 /// Configurable, immutable, thread-safe (`Send + Sync`) end-to-end quantity parser.
 pub struct QuantulumParser {
     registry: Arc<Registry>,
-    scanner: UnitScanner,
+    scanner: Arc<UnitScanner>,
     common_words: CommonWords,
     disambiguator: Arc<dyn Disambiguator>,
     strict_compound_delimiters: bool,
@@ -116,7 +117,7 @@ impl QuantulumParser {
     /// Creates a [`QuantulumParser`] from an isolated custom [`Registry`].
     #[must_use]
     pub fn from_registry(registry: Arc<Registry>) -> Self {
-        let scanner = UnitScanner::from_registry(&registry.units);
+        let scanner = Arc::new(UnitScanner::from_registry(&registry.units));
         Self {
             registry,
             scanner,
@@ -157,6 +158,49 @@ impl QuantulumParser {
     #[must_use]
     pub fn registry(&self) -> &Arc<Registry> {
         &self.registry
+    }
+
+    /// Returns a reusable [`UnitConverter`] bound to this parser's active [`Registry`]
+    /// and pre-built [`UnitScanner`].
+    #[must_use]
+    pub fn converter(&self) -> UnitConverter {
+        UnitConverter::with_scanner(Arc::clone(&self.registry), Arc::clone(&self.scanner))
+    }
+
+    /// Converts `value` from `from_unit` to `to_unit` using this parser's active [`Registry`].
+    pub fn convert_value(
+        &self,
+        value: f64,
+        from_unit: &str,
+        to_unit: &str,
+    ) -> Result<f64, ConversionError> {
+        self.converter().convert_value(value, from_unit, to_unit)
+    }
+
+    /// Converts a temperature difference `delta` between temperature units using this parser's [`Registry`].
+    pub fn convert_temperature_difference(
+        &self,
+        delta: f64,
+        from_unit: &str,
+        to_unit: &str,
+    ) -> Result<f64, ConversionError> {
+        self.converter()
+            .convert_temperature_difference(delta, from_unit, to_unit)
+    }
+
+    /// Returns `true` if `from_unit` and `to_unit` are convertible within this parser's [`Registry`].
+    #[must_use]
+    pub fn can_convert(&self, from_unit: &str, to_unit: &str) -> bool {
+        self.converter().can_convert(from_unit, to_unit)
+    }
+
+    /// Converts a parsed [`Quantity`] to `to_unit` using this parser's [`Registry`].
+    pub fn convert_quantity(
+        &self,
+        quantity: &Quantity,
+        to_unit: &str,
+    ) -> Result<Quantity, ConversionError> {
+        self.converter().convert_quantity(quantity, to_unit)
     }
 
     /// Parses `text` into resolved [`Quantity`] values using the deterministic pipeline:
@@ -527,7 +571,7 @@ impl QuantulumParserBuilder {
                 Arc::new(h)
             }
         };
-        let scanner = UnitScanner::from_registry(&registry.units);
+        let scanner = Arc::new(UnitScanner::from_registry(&registry.units));
         Ok(QuantulumParser {
             registry,
             scanner,

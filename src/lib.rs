@@ -27,6 +27,10 @@ pub mod structured;
 pub mod unit;
 pub mod unit_scanner;
 
+pub use convert::{
+    ConversionError, UnitConverter, can_convert, convert_quantity, convert_temperature_difference,
+    convert_value,
+};
 pub use dimension::{
     Dimension, DimensionKey, MAX_EXPONENT_DENOM, MAX_EXPONENT_NUM, RationalPower,
     key_from_dimensions,

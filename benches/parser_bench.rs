@@ -3,8 +3,8 @@ use std::sync::Arc;
 
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use quantulum_rs::{
-    Quantity, QuantulumParser, Registry, RegistryBuilder, inline_parse, inline_parse_and_expand,
-    parse,
+    Quantity, QuantulumParser, Registry, RegistryBuilder, UnitConverter, convert_value,
+    inline_parse, inline_parse_and_expand, parse,
 };
 
 fn build_shared_corpus() -> Vec<&'static str> {
@@ -366,6 +366,79 @@ fn bench_workloads(c: &mut Criterion) {
     });
     c.bench_function("26_fractional_grouped", |b| {
         b.iter(|| black_box(parser.parse(black_box("10 (m/s)^(1/2)")).unwrap()))
+    });
+
+    // Stage 27.2 conversion benchmarks
+    c.bench_function("27_2_convert_linear", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .convert_value(black_box(2.5), black_box("mile"), black_box("kilometre"))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("27_2_convert_compound", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .convert_value(
+                        black_box(72.0),
+                        black_box("kilometre/hour"),
+                        black_box("metre/second"),
+                    )
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("27_2_convert_temp", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .convert_value(
+                        black_box(25.0),
+                        black_box("degree Celsius"),
+                        black_box("degree fahrenheit"),
+                    )
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("27_2_convert_fractional", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .convert_value(
+                        black_box(1.0),
+                        black_box("centimetre^(1/2)"),
+                        black_box("metre^(1/2)"),
+                    )
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("27_2_convert_cold_compound", |b| {
+        let reg = Arc::clone(parser.registry());
+        b.iter(|| {
+            let conv = UnitConverter::new(Arc::clone(&reg));
+            black_box(
+                conv.convert_value(
+                    black_box(72.0),
+                    black_box("kilometre/hour"),
+                    black_box("metre/second"),
+                )
+                .unwrap(),
+            )
+        })
+    });
+    c.bench_function("27_2_convert_batch_100", |b| {
+        b.iter(|| {
+            let mut sum = 0.0_f64;
+            for i in 0..100 {
+                sum += convert_value(black_box(i as f64), "kilometre", "metre").unwrap();
+            }
+            black_box(sum)
+        })
     });
 
     // Batch scaling via Criterion (100 and 1,000 texts cycling 10-text shared corpus)

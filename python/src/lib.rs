@@ -26,8 +26,9 @@ use quantulum_rs::Disambiguator as RustDisambiguator;
 use quantulum_rs::{
     AnnotatedQuantity as RustAnnotatedQuantity, BareUnit as RustBareUnit, CommonWords,
     CommonWordsLimits as RustCommonWordsLimits, ContextDataset,
-    ContextDatasetLimits as RustContextDatasetLimits, CountedEntity as RustCountedEntity,
-    Dimension as RustDimension, DimensionAxis as RustDimensionAxis, Entity as RustEntity,
+    ContextDatasetLimits as RustContextDatasetLimits, ConversionError,
+    CountedEntity as RustCountedEntity, Dimension as RustDimension,
+    DimensionAxis as RustDimensionAxis, Entity as RustEntity,
     EquivalentRange as RustEquivalentRange, GeometricDimension as RustGeometricDimension,
     PrecedingUnit as RustPrecedingUnit, PrecedingUnitKind as RustPrecedingUnitKind,
     Quantity as RustQuantity, QuantulumError, QuantulumParser as RustParser,
@@ -37,6 +38,10 @@ use quantulum_rs::{
     UnitPreferenceLimits as RustUnitPreferenceLimits, UnitPreferences,
     VaguePrecision as RustVaguePrecision, VagueQuantity as RustVagueQuantity,
 };
+
+fn map_conversion_err(err: ConversionError) -> PyErr {
+    PyValueError::new_err(err.to_string())
+}
 
 const MAX_BATCH_TEXTS: usize = 1_000_000;
 
@@ -918,6 +923,14 @@ impl PyQuantity {
         Ok(RustQuantity::from(self).to_spoken())
     }
 
+    /// Converts this `Quantity` to `to_unit`, transforming uncertainty linearly
+    /// and preserving original `surface`, `span`, and `lang`.
+    fn convert_to(&self, to_unit: &str) -> PyResult<PyQuantity> {
+        let converted = quantulum_rs::convert_quantity(&RustQuantity::from(self), to_unit)
+            .map_err(map_conversion_err)?;
+        Ok(PyQuantity::from(&converted))
+    }
+
     fn __repr__(&self) -> String {
         format!("Quantity({}, \"{}\")", self.value, self.unit.__repr__())
     }
@@ -1537,6 +1550,39 @@ impl PyQuantulumParser {
             .detach(|| parser.parse_structured(text))
             .map_err(map_quantulum_err)?;
         Ok(PyStructuredExtraction::from(&extraction))
+    }
+
+    /// Converts `value` from `from_unit` to `to_unit` using this parser's registry.
+    fn convert_value(&self, value: f64, from_unit: &str, to_unit: &str) -> PyResult<f64> {
+        self.inner
+            .convert_value(value, from_unit, to_unit)
+            .map_err(map_conversion_err)
+    }
+
+    /// Converts a temperature difference `delta` between temperature units using this parser's registry.
+    fn convert_temperature_difference(
+        &self,
+        delta: f64,
+        from_unit: &str,
+        to_unit: &str,
+    ) -> PyResult<f64> {
+        self.inner
+            .convert_temperature_difference(delta, from_unit, to_unit)
+            .map_err(map_conversion_err)
+    }
+
+    /// Returns `True` if `from_unit` and `to_unit` are convertible within this parser's registry.
+    fn can_convert(&self, from_unit: &str, to_unit: &str) -> bool {
+        self.inner.can_convert(from_unit, to_unit)
+    }
+
+    /// Converts `quantity` to `to_unit` using this parser's registry.
+    fn convert_quantity(&self, quantity: &PyQuantity, to_unit: &str) -> PyResult<PyQuantity> {
+        let converted = self
+            .inner
+            .convert_quantity(&RustQuantity::from(quantity), to_unit)
+            .map_err(map_conversion_err)?;
+        Ok(PyQuantity::from(&converted))
     }
 
     /// Parses a sequence of `texts` in order (releasing the Python GIL during Rust parsing).
@@ -2230,6 +2276,33 @@ fn parse_structured(py: Python<'_>, text: &str, lang: &str) -> PyResult<PyStruct
     Ok(PyStructuredExtraction::from(&extraction))
 }
 
+/// Converts numeric `value` from `from_unit` to `to_unit` using the shared `en_US` registry.
+#[pyfunction]
+fn convert_value(value: f64, from_unit: &str, to_unit: &str) -> PyResult<f64> {
+    quantulum_rs::convert_value(value, from_unit, to_unit).map_err(map_conversion_err)
+}
+
+/// Converts a temperature difference `delta` between temperature units using the shared `en_US` registry.
+#[pyfunction]
+fn convert_temperature_difference(delta: f64, from_unit: &str, to_unit: &str) -> PyResult<f64> {
+    quantulum_rs::convert_temperature_difference(delta, from_unit, to_unit)
+        .map_err(map_conversion_err)
+}
+
+/// Returns `True` if `from_unit` and `to_unit` are convertible within the shared `en_US` registry.
+#[pyfunction]
+fn can_convert(from_unit: &str, to_unit: &str) -> bool {
+    quantulum_rs::can_convert(from_unit, to_unit)
+}
+
+/// Converts `quantity` to `to_unit` using the shared `en_US` registry.
+#[pyfunction]
+fn convert_quantity(quantity: &PyQuantity, to_unit: &str) -> PyResult<PyQuantity> {
+    let converted = quantulum_rs::convert_quantity(&RustQuantity::from(quantity), to_unit)
+        .map_err(map_conversion_err)?;
+    Ok(PyQuantity::from(&converted))
+}
+
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
@@ -2255,6 +2328,10 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyUnitPreferenceLimits>()?;
     m.add_class::<PyQuantulumParser>()?;
     m.add_function(wrap_pyfunction!(is_potion_available, m)?)?;
+    m.add_function(wrap_pyfunction!(convert_value, m)?)?;
+    m.add_function(wrap_pyfunction!(convert_temperature_difference, m)?)?;
+    m.add_function(wrap_pyfunction!(can_convert, m)?)?;
+    m.add_function(wrap_pyfunction!(convert_quantity, m)?)?;
     m.add_function(wrap_pyfunction!(parse, m)?)?;
     m.add_function(wrap_pyfunction!(parse_many, m)?)?;
     m.add_function(wrap_pyfunction!(parse_with_metadata, m)?)?;

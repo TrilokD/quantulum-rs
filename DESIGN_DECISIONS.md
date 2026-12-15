@@ -240,3 +240,14 @@
   2. Always export `POTION_AVAILABLE`, `is_potion_available()`, `PotionBackend`, and `QuantulumParser(..., potion_backend=None)` so Python imports never fail without ONNX Runtime; default wheels raise an explicit `RuntimeError` when `PotionBackend(...)` is called.
   3. Add `PotionDisambiguator::from_paths`, `init_ort_from_path`, and `std::panic::catch_unwind` around `ort` environment/session initialization in `crates/quantulum-potion/src/lib.rs` so incompatible ONNX Runtime DLLs (e.g. `1.17.1`) surface as `RuntimeError` rather than `PanicException`.
 - **Trade-offs**: Two wheel build variants (`default` vs `--features potion`) are needed rather than a pure-Python `pip` extra, because Rust `ort` + `tokenizers` linkage happens at wheel compile time; neural training/dataset preparation remains out of scope for this stage.
+
+
+## ADR-035: Native Registry-Aware Unit Conversion Engine (Stage 27.2)
+
+- **Decision**: Extend `src/convert.rs` with a pure-Rust, registry-aware `UnitConverter`, `ConversionError`, and top-level/parser conversion APIs (`convert_value`, `convert_temperature_difference`, `can_convert`, `convert_quantity`, plus Python `Quantity.convert_to`, `QuantulumParser.*`, and module functions), unifying Stage 26.1 aggregation (`unit_family_factor`) and Stage 26.2 equivalent-unit range checking (`convert_temperature`, `are_approximately_equivalent`) around a single authoritative factor table.
+- **Rationale**:
+  - Avoids any runtime dependency on `pint` or external Python libraries, keeping core MSRV `1.85.0` and zero new runtime dependencies.
+  - Uses explicit `SemanticBase` signatures (`Length`, `Mass`, `Duration`, `Calendar`, `Current`, `Information`, `Angle`) rather than raw `Entity` names so that `Calendar` (`month`/`year`) is never silently converted to fixed `Duration` (`second`), `Angle` (`radian`/`degree angle`) is kept distinct from `Dimensionless`, `Information` (`bit`/`byte`) is kept distinct from `Dimensionless`, and ambiguous/region-dependent/logarithmic/exchange-rate-dependent units (`currency`, `decibel`, `gallon`, `ton`, `steradian`) are explicitly rejected with typed `ConversionError`s.
+  - Supports affine temperatures (`K`, `°C`, `°F`, `°R`) with below-absolute-zero validation, separate `convert_temperature_difference` delta scaling, and `AffineInCompound` rejection.
+  - Supports SI (`24`) and IEC (`10`) prefixes, custom derived units via `Unit.dimensions` (bounded by `MAX_CONVERSION_DEPTH = 4` with cycle detection), and custom-unit entity verification (`IncompatibleCustomUnit`).
+- **Trade-offs**: Covers `289 / 559` registered units in the default `en_US` registry (`270` excluded for currency/FX, logarithmic scales, or region/context ambiguity); ad-hoc compound string conversions (`convert_value(72.0, "kilometre/hour", "metre/second")`) construct a `UnitScanner` on demand unless pre-resolved `Unit`s (`convert_quantity` / `convert_unit_value`) are passed.
