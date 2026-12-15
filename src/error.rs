@@ -93,4 +93,12 @@ pub enum QuantulumError {
     /// A unit preference entry is malformed (e.g. empty surface key or empty unit name).
     #[error("invalid unit preference configuration: {reason}")]
     InvalidUnitPreference { reason: &'static str },
+
+    /// Locale numeric formatting configuration is invalid or ambiguous.
+    #[error("invalid locale format: {reason}")]
+    InvalidLocaleFormat { reason: &'static str },
+
+    /// Language pack configuration is invalid.
+    #[error("invalid language configuration: {reason}")]
+    InvalidLanguageConfig { reason: &'static str },
 }

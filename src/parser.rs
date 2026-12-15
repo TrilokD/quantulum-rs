@@ -8,6 +8,7 @@ use crate::disambiguate::{
     HeuristicDisambiguator, UnitPreferences,
 };
 use crate::error::QuantulumError;
+use crate::lang::{LanguagePack, LocaleFormat, normalize_locale_numbers};
 use crate::measurement::{Disambiguator, reconcile_unit_from_dimensions};
 use crate::normalize::OffsetMap;
 use crate::postprocess::{CommonWords, parse_candidates_with_full_options};
@@ -102,6 +103,8 @@ pub fn inline_parse_and_expand(text: &str) -> Result<String, QuantulumError> {
 pub struct QuantulumParser {
     registry: Arc<Registry>,
     scanner: Arc<UnitScanner>,
+    language: Arc<LanguagePack>,
+    locale: LocaleFormat,
     common_words: CommonWords,
     disambiguator: Arc<dyn Disambiguator>,
     strict_compound_delimiters: bool,
@@ -112,7 +115,8 @@ pub struct QuantulumParser {
 impl std::fmt::Debug for QuantulumParser {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("QuantulumParser")
-            .field("lang", &self.registry.lang)
+            .field("lang", &self.language.id)
+            .field("locale", &self.locale)
             .field("units", &self.registry.units.names.len())
             .finish()
     }
@@ -126,19 +130,62 @@ impl QuantulumParser {
         Ok(Self::from_registry(registry))
     }
 
+    /// Creates a [`QuantulumParser`] for an explicit production-supported language
+    /// identifier (currently `"en_US"`). Returns `Err(QuantulumError::UnsupportedLanguage)`
+    /// for unsupported languages rather than silently falling back to English.
+    pub fn with_language(lang: &str) -> Result<Self, QuantulumError> {
+        let language = LanguagePack::for_language(lang)?;
+        let registry = Registry::shared_en_us()?;
+        let scanner = Arc::new(UnitScanner::from_registry(&registry.units));
+        let locale = language.default_locale;
+        Ok(Self {
+            registry,
+            scanner,
+            language,
+            locale,
+            common_words: CommonWords::empty(),
+            disambiguator: Arc::new(HeuristicDisambiguator::new()),
+            strict_compound_delimiters: false,
+            aggregate_compounds: false,
+            unit_preferences: None,
+        })
+    }
+
     /// Creates a [`QuantulumParser`] from an isolated custom [`Registry`].
     #[must_use]
     pub fn from_registry(registry: Arc<Registry>) -> Self {
         let scanner = Arc::new(UnitScanner::from_registry(&registry.units));
+        let language = LanguagePack::en_us();
+        let locale = language.default_locale;
         Self {
             registry,
             scanner,
+            language,
+            locale,
             common_words: CommonWords::empty(),
             disambiguator: Arc::new(HeuristicDisambiguator::new()),
             strict_compound_delimiters: false,
             aggregate_compounds: false,
             unit_preferences: None,
         }
+    }
+
+    /// Returns the active canonical language identifier (e.g. `"en_US"`).
+    #[must_use]
+    pub fn language(&self) -> &str {
+        &self.language.id
+    }
+
+    /// Returns the active [`LanguagePack`].
+    #[must_use]
+    pub fn language_pack(&self) -> &Arc<LanguagePack> {
+        &self.language
+    }
+
+    /// Returns the active [`LocaleFormat`].
+    #[must_use]
+    pub fn locale_format(&self) -> LocaleFormat {
+        self.locale
     }
 
     /// Returns whether strict compound-unit delimiter mode is enabled (`GH #175`).
@@ -328,8 +375,18 @@ impl QuantulumParser {
     where
         F: FnMut(Quantity, Option<crate::quantity::SourceMetadata>),
     {
+        let locale_norm = if self.locale != LocaleFormat::en_us() {
+            Some(normalize_locale_numbers(text, self.locale)?)
+        } else {
+            None
+        };
+        let effective_text: &str = match &locale_norm {
+            Some((norm_str, _)) => norm_str.as_str(),
+            None => text,
+        };
+
         let candidates = parse_candidates_with_full_options(
-            text,
+            effective_text,
             &self.registry,
             &self.scanner,
             Some(&self.common_words),
@@ -345,7 +402,7 @@ impl QuantulumParser {
         let needs_disambig = candidates
             .iter()
             .any(|c| c.unit_candidates.len() > 1 || c.entity_candidates.len() > 1);
-        let doc_tokens = needs_disambig.then(|| DocumentTokens::new(text));
+        let doc_tokens = needs_disambig.then(|| DocumentTokens::new(effective_text));
         let heur = self.disambiguator.as_heuristic();
         let backend = self.disambiguator.backend_name().to_string();
 
@@ -520,6 +577,15 @@ impl QuantulumParser {
                 }
             }
 
+            if let Some((_, map)) = &locale_norm {
+                if let Ok(orig_sp) = map.norm_char_span_to_orig_char_span(final_span) {
+                    if let Ok(orig_surf) = map.slice_orig(text, orig_sp) {
+                        final_span = orig_sp;
+                        final_surface = orig_surf.to_string();
+                    }
+                }
+            }
+
             if let Some(diags) = diag_out.as_deref_mut() {
                 diags.push(DisambiguationDiagnostic {
                     surface: final_surface.clone(),
@@ -540,7 +606,7 @@ impl QuantulumParser {
                 surface: Some(final_surface),
                 span: Some(final_span),
                 uncertainty: cand.uncertainty,
-                lang: self.registry.lang.clone(),
+                lang: self.language.id.clone(),
             };
             sink(quantity, final_meta);
         }
@@ -608,6 +674,9 @@ impl QuantulumParser {
 #[derive(Default)]
 pub struct QuantulumParserBuilder {
     registry: Option<Arc<Registry>>,
+    language: Option<String>,
+    language_pack: Option<Arc<LanguagePack>>,
+    locale_format: Option<LocaleFormat>,
     common_words: Option<CommonWords>,
     context_dataset: Option<Arc<ContextDataset>>,
     unit_preferences: Option<UnitPreferences>,
@@ -617,6 +686,29 @@ pub struct QuantulumParserBuilder {
 }
 
 impl QuantulumParserBuilder {
+    /// Configures the requested production language identifier (defaults to `"en_US"`).
+    /// Unsupported languages fail on [`QuantulumParserBuilder::build`] with
+    /// [`QuantulumError::UnsupportedLanguage`].
+    #[must_use]
+    pub fn language(mut self, lang: impl Into<String>) -> Self {
+        self.language = Some(lang.into());
+        self
+    }
+
+    /// Attaches an explicit [`LanguagePack`] (e.g. a custom or synthetic test pack).
+    #[must_use]
+    pub fn language_pack(mut self, pack: Arc<LanguagePack>) -> Self {
+        self.language_pack = Some(pack);
+        self
+    }
+
+    /// Configures an explicit regional [`LocaleFormat`] for numeric formatting.
+    #[must_use]
+    pub fn locale_format(mut self, locale: LocaleFormat) -> Self {
+        self.locale_format = Some(locale);
+        self
+    }
+
     /// Uses a custom [`Registry`] (defaults to [`Registry::shared_en_us`]).
     #[must_use]
     pub fn registry(mut self, registry: Arc<Registry>) -> Self {
@@ -670,6 +762,20 @@ impl QuantulumParserBuilder {
 
     /// Builds an immutable, thread-safe [`QuantulumParser`].
     pub fn build(self) -> Result<QuantulumParser, QuantulumError> {
+        let language = if let Some(pack) = self.language_pack {
+            pack
+        } else if let Some(lang) = &self.language {
+            LanguagePack::for_language(lang)?
+        } else {
+            LanguagePack::en_us()
+        };
+        let locale = match self.locale_format {
+            Some(loc) => {
+                loc.validate()?;
+                loc
+            }
+            None => language.default_locale,
+        };
         let registry = match self.registry {
             Some(r) => r,
             None => Registry::shared_en_us()?,
@@ -682,7 +788,15 @@ impl QuantulumParserBuilder {
             None => None,
         };
         let disambiguator: Arc<dyn Disambiguator> = match self.disambiguator {
-            Some(d) => d,
+            Some(d) => {
+                if d.backend_name() == "potion" && language.id != "en_US" {
+                    return Err(QuantulumError::UnsupportedLanguage(format!(
+                        "{} (neural Potion backend only supports en_US)",
+                        language.id
+                    )));
+                }
+                d
+            }
             None => {
                 let mut h = match self.context_dataset {
                     Some(ds) => HeuristicDisambiguator::with_context_dataset(ds),
@@ -698,6 +812,8 @@ impl QuantulumParserBuilder {
         Ok(QuantulumParser {
             registry,
             scanner,
+            language,
+            locale,
             common_words: self.common_words.unwrap_or_default(),
             disambiguator,
             strict_compound_delimiters: self.strict_compound_delimiters,

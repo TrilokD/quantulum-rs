@@ -27,16 +27,16 @@ use quantulum_rs::{
     AnnotatedQuantity as RustAnnotatedQuantity, BareUnit as RustBareUnit, CommonWords,
     CommonWordsLimits as RustCommonWordsLimits, ContextDataset,
     ContextDatasetLimits as RustContextDatasetLimits, ConversionError,
-    CountedEntity as RustCountedEntity, Dimension as RustDimension,
+    CountedEntity as RustCountedEntity, DecimalSeparator, Dimension as RustDimension,
     DimensionAxis as RustDimensionAxis, DisambiguationCandidateScore as RustCandidateScore,
     DisambiguationDiagnostic as RustDiagnostic, Entity as RustEntity,
     EquivalentRange as RustEquivalentRange, GeometricDimension as RustGeometricDimension,
-    PrecedingUnit as RustPrecedingUnit, PrecedingUnitKind as RustPrecedingUnitKind,
-    Quantity as RustQuantity, QuantulumError, QuantulumParser as RustParser,
-    RangeEndpoint as RustRangeEndpoint, RationalPower as RustRationalPower, RegistryBuilder,
-    RegistryLimits as RustRegistryLimits, SourceMetadata as RustSourceMetadata,
-    StructuredExtraction as RustStructuredExtraction, Unit as RustUnit,
-    UnitPreferenceLimits as RustUnitPreferenceLimits, UnitPreferences,
+    GroupingSeparator, LocaleFormat, PrecedingUnit as RustPrecedingUnit,
+    PrecedingUnitKind as RustPrecedingUnitKind, Quantity as RustQuantity, QuantulumError,
+    QuantulumParser as RustParser, RangeEndpoint as RustRangeEndpoint,
+    RationalPower as RustRationalPower, RegistryBuilder, RegistryLimits as RustRegistryLimits,
+    SourceMetadata as RustSourceMetadata, StructuredExtraction as RustStructuredExtraction,
+    Unit as RustUnit, UnitPreferenceLimits as RustUnitPreferenceLimits, UnitPreferences,
     VaguePrecision as RustVaguePrecision, VagueQuantity as RustVagueQuantity,
 };
 
@@ -1400,7 +1400,9 @@ impl PyQuantulumParser {
         aggregate_compounds=false,
         unit_preferences=None,
         unit_preference_limits=None,
-        potion_backend=None
+        potion_backend=None,
+        decimal_separator=None,
+        grouping_separator=None
     ))]
     fn new(
         lang: &str,
@@ -1417,12 +1419,10 @@ impl PyQuantulumParser {
         unit_preferences: Option<&Bound<'_, PyAny>>,
         unit_preference_limits: Option<PyUnitPreferenceLimits>,
         potion_backend: Option<&PyPotionBackend>,
+        decimal_separator: Option<&str>,
+        grouping_separator: Option<&str>,
     ) -> PyResult<Self> {
-        if lang != "en_US" {
-            return Err(PyValueError::new_err(format!(
-                "unsupported language {lang:?}; only \"en_US\" is supported"
-            )));
-        }
+        let canon_lang = quantulum_rs::validate_language_id(lang).map_err(map_quantulum_err)?;
 
         let reg_limits = registry_limits
             .as_ref()
@@ -1444,10 +1444,40 @@ impl PyQuantulumParser {
                 rb = rb.with_custom_units_json(uj);
             }
             let reg = Arc::new(rb.build().map_err(map_quantulum_err)?);
-            RustParser::builder().registry(reg)
+            RustParser::builder().language(canon_lang).registry(reg)
         } else {
-            RustParser::builder()
+            RustParser::builder().language(canon_lang)
         };
+
+        if decimal_separator.is_some() || grouping_separator.is_some() {
+            let dec = match decimal_separator {
+                None | Some(".") => DecimalSeparator::Dot,
+                Some(",") => DecimalSeparator::Comma,
+                Some(other) => {
+                    return Err(PyValueError::new_err(format!(
+                        "unsupported decimal_separator {other:?}; expected '.' or ','"
+                    )));
+                }
+            };
+            let grp = match grouping_separator {
+                None => match dec {
+                    DecimalSeparator::Dot => GroupingSeparator::Comma,
+                    DecimalSeparator::Comma => GroupingSeparator::Dot,
+                },
+                Some(",") => GroupingSeparator::Comma,
+                Some(".") => GroupingSeparator::Dot,
+                Some(" ") => GroupingSeparator::Space,
+                Some("\u{00A0}") => GroupingSeparator::Nbsp,
+                Some("none") | Some("") => GroupingSeparator::None,
+                Some(other) => {
+                    return Err(PyValueError::new_err(format!(
+                        "unsupported grouping_separator {other:?}"
+                    )));
+                }
+            };
+            let loc = LocaleFormat::new(dec, grp, true, true).map_err(map_quantulum_err)?;
+            builder = builder.locale_format(loc);
+        }
 
         if let Some(words) = common_words {
             let cw_limits = common_words_limits
@@ -1532,6 +1562,30 @@ impl PyQuantulumParser {
     #[getter]
     fn aggregate_compounds(&self) -> bool {
         self.inner.aggregate_compounds()
+    }
+
+    #[getter]
+    fn language(&self) -> &str {
+        self.inner.language()
+    }
+
+    #[getter]
+    fn decimal_separator(&self) -> &'static str {
+        match self.inner.locale_format().decimal_separator {
+            DecimalSeparator::Dot => ".",
+            DecimalSeparator::Comma => ",",
+        }
+    }
+
+    #[getter]
+    fn grouping_separator(&self) -> &'static str {
+        match self.inner.locale_format().grouping_separator {
+            GroupingSeparator::Comma => ",",
+            GroupingSeparator::Dot => ".",
+            GroupingSeparator::Space => " ",
+            GroupingSeparator::Nbsp => "\u{00A0}",
+            GroupingSeparator::None => "none",
+        }
     }
 
     /// Parses `text` into a list of [`Quantity`] objects (releasing the Python GIL).
@@ -2414,6 +2468,12 @@ fn parse_with_diagnostics(
     ))
 }
 
+/// Returns the list of production-supported language identifiers.
+#[pyfunction]
+fn supported_languages() -> Vec<&'static str> {
+    quantulum_rs::supported_languages().to_vec()
+}
+
 /// Converts numeric `value` from `from_unit` to `to_unit` using the shared `en_US` registry.
 #[pyfunction]
 fn convert_value(value: f64, from_unit: &str, to_unit: &str) -> PyResult<f64> {
@@ -2468,6 +2528,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyDisambiguationDiagnostic>()?;
     m.add_class::<PyQuantulumParser>()?;
     m.add_function(wrap_pyfunction!(is_potion_available, m)?)?;
+    m.add_function(wrap_pyfunction!(supported_languages, m)?)?;
     m.add_function(wrap_pyfunction!(convert_value, m)?)?;
     m.add_function(wrap_pyfunction!(convert_temperature_difference, m)?)?;
     m.add_function(wrap_pyfunction!(can_convert, m)?)?;

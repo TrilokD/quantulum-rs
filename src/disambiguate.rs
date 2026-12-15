@@ -426,7 +426,7 @@ fn tokenize_unicode_words(text: &str) -> Vec<String> {
 }
 
 /// Independently authored, MIT-safe domain cue words for common English ambiguities.
-fn domain_cues_for_entity(entity_name: &str) -> &'static [&'static str] {
+pub(crate) fn domain_cues_for_entity(entity_name: &str) -> &'static [&'static str] {
     match entity_name {
         "currency" => &[
             "cost", "costs", "price", "priced", "paid", "pay", "spend", "spent", "buy", "bought",

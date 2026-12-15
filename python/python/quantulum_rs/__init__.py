@@ -40,6 +40,7 @@ from ._native import (
     parse_structured,
     parse_with_diagnostics,
     parse_with_metadata,
+    supported_languages,
 )
 
 __all__ = [
@@ -82,4 +83,5 @@ __all__ = [
     "parse_with_diagnostics",
     "parse_with_metadata",
     "parser",
+    "supported_languages",
 ]

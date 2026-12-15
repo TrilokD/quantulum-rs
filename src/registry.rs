@@ -794,8 +794,11 @@ impl UnitRegistry {
                             .filter(|s| !s.contains(' '))
                             .flat_map(|s| {
                                 let singular = format!("{prefix}{s}");
-                                let plural = format!("{prefix}{}", pluralize_en_us(s));
-                                [singular, plural]
+                                if matches!(lang, "en_US" | "en-US") {
+                                    vec![singular, format!("{prefix}{}", pluralize_en_us(s))]
+                                } else {
+                                    vec![singular]
+                                }
                             })
                             .collect();
                         if enforce_custom_limits && merged.len() > limits.max_units {
@@ -841,7 +844,12 @@ impl UnitRegistry {
                                 for s in &base.surfaces {
                                     if !s.contains(' ') {
                                         aliases.push(format!("{prefix_sym}{s}"));
-                                        aliases.push(format!("{prefix_sym}{}", pluralize_en_us(s)));
+                                        if matches!(lang, "en_US" | "en-US") {
+                                            aliases.push(format!(
+                                                "{prefix_sym}{}",
+                                                pluralize_en_us(s)
+                                            ));
+                                        }
                                     }
                                 }
                                 if !aliases.is_empty() {
@@ -870,6 +878,7 @@ impl UnitRegistry {
         let mut prefix_symbols_map: HashMap<String, BTreeMap<String, Arc<Unit>>> = HashMap::new();
         let mut derived: HashMap<DimensionKey, Arc<Unit>> = HashMap::new();
 
+        let is_english = matches!(lang, "en_US" | "en-US");
         for (name, m) in merged {
             let entity_name = m
                 .entity
@@ -962,15 +971,17 @@ impl UnitRegistry {
                     .or_default()
                     .insert(name.clone(), Arc::clone(&unit_arc));
 
-                let plural = pluralize_en_us(surf);
-                surfaces_map
-                    .entry(plural.clone())
-                    .or_default()
-                    .insert(name.clone(), Arc::clone(&unit_arc));
-                surfaces_lower_map
-                    .entry(plural.to_lowercase())
-                    .or_default()
-                    .insert(name.clone(), Arc::clone(&unit_arc));
+                if is_english {
+                    let plural = pluralize_en_us(surf);
+                    surfaces_map
+                        .entry(plural.clone())
+                        .or_default()
+                        .insert(name.clone(), Arc::clone(&unit_arc));
+                    surfaces_lower_map
+                        .entry(plural.to_lowercase())
+                        .or_default()
+                        .insert(name.clone(), Arc::clone(&unit_arc));
+                }
             }
 
             names.insert(name, unit_arc);
@@ -1112,8 +1123,14 @@ impl RegistryBuilder {
     /// Builds an immutable, thread-safe [`Registry`].
     pub fn build(self) -> Result<Registry, QuantulumError> {
         let normalized_lang = self.lang.replace([' ', '-'], "_").to_lowercase();
-        let canonical_lang = match normalized_lang.as_str() {
-            "en_us" | "en" => "en_US",
+        let canonical_lang: String = match normalized_lang.as_str() {
+            "en_us" | "en" => "en_US".to_string(),
+            _ if !self.use_language_entities
+                && !self.use_language_units
+                && !self.lang.trim().is_empty() =>
+            {
+                self.lang.clone()
+            }
             _ => return Err(QuantulumError::UnsupportedLanguage(self.lang)),
         };
 
@@ -1145,13 +1162,13 @@ impl RegistryBuilder {
         let units = UnitRegistry::from_layers(
             &unit_layers,
             &entities,
-            canonical_lang,
+            &canonical_lang,
             self.limits,
             has_custom_units,
         )?;
 
         Ok(Registry {
-            lang: canonical_lang.to_string(),
+            lang: canonical_lang,
             entities,
             units,
         })

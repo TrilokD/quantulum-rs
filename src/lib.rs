@@ -13,6 +13,7 @@ pub mod dimension;
 pub mod disambiguate;
 pub mod entity;
 pub mod error;
+pub mod lang;
 pub mod measurement;
 pub mod normalize;
 pub mod numbers;
@@ -41,6 +42,10 @@ pub use disambiguate::{
 };
 pub use entity::Entity;
 pub use error::QuantulumError;
+pub use lang::{
+    DecimalSeparator, GroupingSeparator, InflectionMode, LanguagePack, LanguagePackBuilder,
+    LocaleFormat, SUPPORTED_LANGUAGES, supported_languages, validate_language_id,
+};
 pub use measurement::{
     Disambiguator, MeasurementCandidate, ReconciledUnit, build_unit_name, canonicalize_dimensions,
     extract_measurements, extract_measurements_with_scanner, get_entity_candidates_from_dimensions,

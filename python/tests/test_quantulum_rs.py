@@ -1081,3 +1081,31 @@ def test_stage27_3_disambiguation_and_diagnostics():
     assert [b.unit.name for b in st.bare_units] == ["degree Celsius"]
     assert [c.noun for c in st.counted_entities] == ["electric cars"]
     assert [u.unit.name for u in st.preceding_units] == ["day"]
+
+
+def test_stage28_1_language_and_locale_architecture():
+    from quantulum_rs import QuantulumParser, parse, supported_languages
+
+    assert supported_languages() == ["en_US"]
+
+    p_default = QuantulumParser()
+    assert p_default.language == "en_US"
+    assert p_default.decimal_separator == "."
+    assert p_default.grouping_separator == ","
+    assert parse("12.5 km")[0].lang == "en_US"
+
+    with pytest.raises(ValueError):
+        QuantulumParser(lang="es_ES")
+    with pytest.raises(ValueError):
+        QuantulumParser(lang="ru_RU")
+    with pytest.raises(ValueError):
+        QuantulumParser(decimal_separator=".", grouping_separator=".")
+
+    p_comma = QuantulumParser(decimal_separator=",", grouping_separator=".")
+    assert p_comma.decimal_separator == ","
+    assert p_comma.grouping_separator == "."
+    qs = p_comma.parse("🚀 1.234,56 km")
+    assert len(qs) == 1
+    assert abs(qs[0].value - 1234.56) < 1e-12
+    assert qs[0].surface == "1.234,56 km"
+    assert qs[0].span == (2, 13)

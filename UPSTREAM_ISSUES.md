@@ -132,3 +132,6 @@ Reviewed: 41 open issues, 2 open PRs (`#257`, `#213`), 25+ recent closed issues,
 - **Stage 27.3 Advanced Contextual Disambiguation (`GH #226`, `GH #25`, `parse_with_diagnostics`)**:
   - Added distance-weighted local context scoring (`src/disambiguate.rs`), candidate restoration after trailing preposition pruning (`src/postprocess.rs`), opt-in `parse_with_diagnostics` (`DisambiguationDiagnostic`, `DisambiguationCandidateScore`), and structured bare-unit headings / bounded noun-phrase counted entities (`src/structured.rs`).
   - Documented neural training architecture gap (`Stage 28`: optional dataset ingestion, ONNX export, reproducibility, and license hygiene) without claiming training parity.
+
+- **Stage 28.1 Extensible Multilingual Architecture (`GH #156`, `GH #94`)**:
+  - Added `src/lang.rs` (`LanguagePack`, `LocaleFormat`, `InflectionMode`, `supported_languages`, `validate_language_id`), gated `pluralize_en_us` to `en_US`, gated `Potion` to `en_US`, and documented Stage 28.2 (Spanish) / Stage 28.3 (Russian) requirements in [MULTILINGUAL_IMPLEMENTATION_SPEC.md](MULTILINGUAL_IMPLEMENTATION_SPEC.md). Only `en_US` is production-supported today.

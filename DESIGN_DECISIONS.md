@@ -261,3 +261,12 @@
   3. Extend `src/structured.rs` for parenthesized measurement-heading bare units (`"Temperature (°C)"`, `"Mass (kg)"`, `"Units: kg/m^3"`, `GH #226`) and 1–2 modifier counted noun phrases (`"50 electric cars"`, `"12 large books"`, `"3 desktop computers"`, `GH #25`), rejecting adverbs (`-ly`), verbs, and registered units.
   4. Schedule optional neural training/dataset ingestion tooling (`GH #116` / `Stage 27.1`) for a dedicated future stage (`Stage 28`) with clean-room dataset licensing (`MIT`/`CC0` or user-supplied data), `tokenizers` + ONNX export, and validation harness.
 - **Rationale**: Fixes conflicting-context disambiguation (`"350 F, near the 10 F capacitor"`), candidate loss after preposition pruning (`"22 F in the filter"`), and multi-word counted noun phrases without introducing mandatory NLP dependencies, unbounded caches, or breaking `Quantity` serialization.
+
+
+## ADR-037: Extensible LanguagePack & LocaleFormat Architecture (Stage 28.1)
+
+- **Decision**: Introduce `src/lang.rs` with `LanguagePack` (`Arc`-shared, `LazyLock` singleton `EN_US_LANGUAGE_PACK`), `LocaleFormat` (`DecimalSeparator`, `GroupingSeparator`, strict validation & `normalize_locale_numbers`), `InflectionMode` (`English`, `Identity`, `Custom`), `supported_languages() -> &["en_US"]`, and `validate_language_id`, while keeping physical units, `RationalPower` dimensions, and `UnitConverter` in the shared language-independent registry.
+- **Rationale**:
+  - Prepares the codebase for Spanish (`GH #156`, Stage 28.2) and Russian (`GH #94`, Stage 28.3) without duplicating conversion tables, scattering `if lang == ...` branches, or applying `pluralize_en_us` to non-English registries.
+  - Preserves `en_US` zero-overhead fast path (`self.locale == LocaleFormat::en_us()` skips `normalize_locale_numbers`), never silently falls back to English for unsupported languages, and rejects attaching the English-only `PotionDisambiguator` to non-`en_US` parsers.
+  - Full Spanish/Russian lexical rules, morphological inflection, and neural training remain scheduled for Stages 28.2+ ([MULTILINGUAL_IMPLEMENTATION_SPEC.md](MULTILINGUAL_IMPLEMENTATION_SPEC.md)).
