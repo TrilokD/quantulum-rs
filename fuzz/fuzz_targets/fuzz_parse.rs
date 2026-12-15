@@ -160,5 +160,28 @@ fuzz_target!(|data: &str| {
                 );
             }
         }
+        for bu in &st.bare_units {
+            assert!(bu.span.0 <= bu.span.1 && bu.span.1 <= char_len);
+            assert_eq!(
+                slice_char_span(data, bu.span).expect("valid bare unit span"),
+                bu.surface
+            );
+        }
+        for pu in &st.preceding_units {
+            assert!(pu.index.is_finite());
+            assert!(pu.span.0 <= pu.span.1 && pu.span.1 <= char_len);
+            assert_eq!(
+                slice_char_span(data, pu.span).expect("valid preceding unit span"),
+                pu.surface
+            );
+        }
+        for ce in &st.counted_entities {
+            assert!(ce.value.is_finite());
+            assert!(ce.span.0 <= ce.span.1 && ce.span.1 <= char_len);
+            assert_eq!(
+                slice_char_span(data, ce.span).expect("valid counted entity span"),
+                ce.surface
+            );
+        }
     }
 });

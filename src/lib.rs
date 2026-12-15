@@ -60,8 +60,9 @@ pub use registry::{
 pub use span::{byte_span_to_char_span, char_span_to_byte_span, slice_char_span};
 pub use speak::number_to_words_en;
 pub use structured::{
-    DimensionAxis, EquivalentRange, GeometricDimension, MAX_GEOMETRIC_AXES, RangeEndpoint,
-    StructuredExtraction, VaguePrecision, VagueQuantity,
+    BareUnit, CountedEntity, DimensionAxis, EquivalentRange, GeometricDimension,
+    MAX_GEOMETRIC_AXES, PrecedingUnit, PrecedingUnitKind, RangeEndpoint, StructuredExtraction,
+    VaguePrecision, VagueQuantity,
 };
 pub use unit::Unit;
 pub use unit_scanner::{

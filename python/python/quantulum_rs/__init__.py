@@ -2,13 +2,16 @@
 
 from . import parser
 from ._native import (
+    BareUnit,
     CommonWordsLimits,
     ContextDatasetLimits,
+    CountedEntity,
     Dimension,
     DimensionAxis,
     Entity,
     EquivalentRange,
     GeometricDimension,
+    PrecedingUnit,
     Quantity,
     QuantulumParser,
     RangeEndpoint,
@@ -30,13 +33,16 @@ from ._native import (
 )
 
 __all__ = [
+    "BareUnit",
     "CommonWordsLimits",
     "ContextDatasetLimits",
+    "CountedEntity",
     "Dimension",
     "DimensionAxis",
     "Entity",
     "EquivalentRange",
     "GeometricDimension",
+    "PrecedingUnit",
     "Quantity",
     "QuantulumParser",
     "RangeEndpoint",

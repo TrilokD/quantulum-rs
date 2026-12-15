@@ -323,6 +323,45 @@ fn bench_workloads(c: &mut Criterion) {
         })
     });
 
+    c.bench_function("26_parse_structured_no_contextual", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse_structured(black_box("The cable is 12.5 km long."))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("26_parse_structured_bare_units", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse_structured(black_box(
+                        "Mass measured in kilograms and speed expressed in metres per second.",
+                    ))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("26_parse_structured_preceding_units", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse_structured(black_box("Recorded on day 5, week 3, month 6, year 2."))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("26_parse_structured_counted_entities", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse_structured(black_box("Inventory: 50 cars, 12 books, 200 people."))
+                    .unwrap(),
+            )
+        })
+    });
+
     // Batch scaling via Criterion (100 and 1,000 texts cycling 10-text shared corpus)
     let corpus = build_shared_corpus();
     let mut group = c.benchmark_group("batch_parse");

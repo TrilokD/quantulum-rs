@@ -228,11 +228,34 @@ class GeometricDimension:
     surface: str
     span: Tuple[int, int]
 
+class BareUnit:
+    unit: Unit
+    surface: str
+    span: Tuple[int, int]
+
+class PrecedingUnit:
+    unit: Unit
+    index: float
+    kind: str
+    unit_surface: str
+    number_surface: str
+    surface: str
+    span: Tuple[int, int]
+
+class CountedEntity:
+    value: float
+    noun: str
+    surface: str
+    span: Tuple[int, int]
+
 class StructuredExtraction:
     quantities: list[Quantity]
     equivalent_ranges: list[EquivalentRange]
     vague_quantities: list[VagueQuantity]
     geometric_dimensions: list[GeometricDimension]
+    bare_units: list[BareUnit]
+    preceding_units: list[PrecedingUnit]
+    counted_entities: list[CountedEntity]
 
 class QuantulumParser:
     def __init__(

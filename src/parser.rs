@@ -12,8 +12,8 @@ use crate::postprocess::{CommonWords, parse_candidates_with_full_options};
 use crate::quantity::{AnnotatedQuantity, Quantity};
 use crate::registry::Registry;
 use crate::structured::{
-    StructuredExtraction, extract_equivalent_ranges, extract_geometric_dimensions,
-    extract_vague_quantities,
+    StructuredExtraction, extract_bare_units, extract_counted_entities, extract_equivalent_ranges,
+    extract_geometric_dimensions, extract_preceding_units, extract_vague_quantities,
 };
 use crate::unit::Unit;
 use crate::unit_scanner::UnitScanner;
@@ -193,11 +193,38 @@ impl QuantulumParser {
         let equivalent_ranges = extract_equivalent_ranges(text, &quantities);
         let vague_quantities = extract_vague_quantities(text, &self.registry);
         let geometric_dimensions = extract_geometric_dimensions(text, &quantities, &self.registry)?;
+        let bare_units = extract_bare_units(
+            text,
+            &quantities,
+            &self.scanner,
+            &self.registry,
+            self.disambiguator.as_ref(),
+            self.strict_compound_delimiters,
+        )?;
+        let preceding_units = extract_preceding_units(
+            text,
+            &quantities,
+            &self.scanner,
+            &self.registry,
+            self.strict_compound_delimiters,
+        );
+        let counted_entities = extract_counted_entities(
+            text,
+            &quantities,
+            &self.registry,
+            &preceding_units,
+            &bare_units,
+            &equivalent_ranges,
+            &geometric_dimensions,
+        );
         Ok(StructuredExtraction {
             quantities,
             equivalent_ranges,
             vague_quantities,
             geometric_dimensions,
+            bare_units,
+            preceding_units,
+            counted_entities,
         })
     }
 

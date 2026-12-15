@@ -6,8 +6,10 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::convert::{UnitFamily, are_approximately_equivalent, unit_family_factor};
+use crate::disambiguate::DocumentTokens;
 use crate::entity::Entity;
 use crate::error::QuantulumError;
+use crate::measurement::{Disambiguator, reconcile_unit_from_dimensions};
 use crate::numbers::extract_numeric_candidates;
 use crate::quantity::{AnnotatedQuantity, Quantity};
 use crate::registry::Registry;
@@ -72,6 +74,47 @@ pub struct GeometricDimension {
     pub span: (usize, usize),
 }
 
+/// A unit recognized without an explicit numerical value in measurement context (`GH #226`),
+/// e.g. `measured in kilograms` or `expressed in metres per second`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BareUnit {
+    pub unit: Unit,
+    pub surface: String,
+    pub span: (usize, usize),
+}
+
+/// Semantic kind for a [`PrecedingUnit`] (`GH #168`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrecedingUnitKind {
+    /// A temporal index or label (`on day 5`, `week 3`, `month 6`), distinct from an elapsed duration.
+    TemporalIndex,
+}
+
+/// A defensible unit-first construction (`GH #168`), e.g. `on day 5`, `week 3`, `month 6`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PrecedingUnit {
+    pub unit: Unit,
+    pub index: f64,
+    pub kind: PrecedingUnitKind,
+    pub unit_surface: String,
+    pub number_surface: String,
+    pub surface: String,
+    pub span: (usize, usize),
+}
+
+/// A conservatively extracted counted noun (`GH #25`), e.g. `50 cars`, `200 people`.
+///
+/// Counted entities preserve the numerical value and noun surface without
+/// inserting arbitrary nouns into the physical unit [`Registry`] or fabricating
+/// physical dimensions.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CountedEntity {
+    pub value: f64,
+    pub noun: String,
+    pub surface: String,
+    pub span: (usize, usize),
+}
+
 /// Combined result of opt-in structured extraction (`QuantulumParser::parse_structured`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct StructuredExtraction {
@@ -79,6 +122,9 @@ pub struct StructuredExtraction {
     pub equivalent_ranges: Vec<EquivalentRange>,
     pub vague_quantities: Vec<VagueQuantity>,
     pub geometric_dimensions: Vec<GeometricDimension>,
+    pub bare_units: Vec<BareUnit>,
+    pub preceding_units: Vec<PrecedingUnit>,
+    pub counted_entities: Vec<CountedEntity>,
 }
 
 static VAGUE_RE: LazyLock<Regex> = LazyLock::new(|| {
@@ -406,4 +452,657 @@ pub(crate) fn extract_geometric_dimensions(
     }
 
     Ok(out)
+}
+
+static BARE_CONTEXT_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\b(?:(?:measured|expressed|recorded|given|reported|specified|calibrated|rated|weighted|weighed|computed|calculated|estimated|stored|delivered|sold|priced|quoted|listed|defined|converted)\s+in|(?:temperature|capacity|distance|pressure|mass|weight|length|width|height|depth|volume|area|speed|velocity|acceleration|energy|power|voltage|current|resistance|frequency|force|torque|density|concentration|flow|rate|duration|time|size|cost|price|value|units)\s+(?:is\s+|are\s+|was\s+|were\s+)?in)\s+",
+    )
+    .expect("BARE_CONTEXT_RE valid")
+});
+
+static BARE_PAREN_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\(([^()\n]{2,48})\)").expect("BARE_PAREN_RE valid"));
+
+static PRECEDING_TEMPORAL_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b(?P<unit>second|minute|hour|day|week|month|year|decade|century)[ \t]+(?P<num>[1-9]\d{0,5})\b")
+        .expect("PRECEDING_TEMPORAL_RE valid")
+});
+
+fn spans_overlap(a: (usize, usize), b: (usize, usize)) -> bool {
+    a.0 < b.1 && b.0 < a.1
+}
+
+fn overlaps_quantities(span: (usize, usize), quantities: &[AnnotatedQuantity]) -> bool {
+    quantities
+        .iter()
+        .filter_map(|aq| aq.quantity.span)
+        .any(|q_span| spans_overlap(span, q_span))
+}
+
+fn is_bare_ambiguous_short_surface(surface: &str) -> bool {
+    let trimmed = surface.trim();
+    if trimmed.is_empty() {
+        return true;
+    }
+    if trimmed.chars().count() == 1 && trimmed.is_ascii() {
+        return true;
+    }
+    matches!(
+        trimmed.to_ascii_lowercase().as_str(),
+        "a" | "an"
+            | "the"
+            | "in"
+            | "at"
+            | "on"
+            | "by"
+            | "to"
+            | "or"
+            | "of"
+            | "as"
+            | "is"
+            | "it"
+            | "us"
+            | "am"
+            | "pm"
+            | "st"
+            | "pc"
+            | "cc"
+            | "cd"
+            | "oz"
+            | "ha"
+            | "hp"
+            | "ev"
+    )
+}
+
+struct BareScanCtx<'a> {
+    scanner: &'a UnitScanner,
+    registry: &'a Registry,
+    disambiguator: &'a dyn Disambiguator,
+    doc_tokens: Option<&'a DocumentTokens>,
+    strict_compound_delimiters: bool,
+}
+
+fn resolve_bare_unit_at(
+    full_text: &str,
+    sub: &str,
+    unit_start_b: usize,
+    ctx: &BareScanCtx<'_>,
+) -> Result<Option<BareUnit>, QuantulumError> {
+    let mut scanned = ctx.scanner.scan_after_number_with_full_options(
+        sub,
+        0,
+        0,
+        &ctx.registry.units,
+        ctx.strict_compound_delimiters,
+        false,
+    );
+    let mut extra_prefix_bytes = 0usize;
+    if scanned.parts.is_empty() && sub.len() >= 8 && sub[..8].eq_ignore_ascii_case("degrees ") {
+        // Support `"degrees Celsius"` / `"degrees Fahrenheit"` where `units.json` defines `"degree ..."`.
+        let degree_sub = format!("degree {}", &sub[8..]);
+        let retry = ctx.scanner.scan_after_number_with_full_options(
+            &degree_sub,
+            0,
+            0,
+            &ctx.registry.units,
+            ctx.strict_compound_delimiters,
+            false,
+        );
+        if !retry.parts.is_empty() {
+            scanned = retry;
+            extra_prefix_bytes = 1; // `"degrees "` is 1 byte longer than `"degree "`
+        }
+    }
+    if scanned.parts.is_empty() {
+        return Ok(None);
+    }
+
+    let end_b = unit_start_b + scanned.end_byte + extra_prefix_bytes;
+    if end_b > full_text.len() || end_b <= unit_start_b {
+        return Ok(None);
+    }
+    // Reject trailing word-character attachment (e.g. `"in metersx"`).
+    if let Some(next_ch) = full_text[end_b..].chars().next() {
+        if next_ch.is_alphanumeric() || next_ch == '_' {
+            return Ok(None);
+        }
+    }
+
+    let surface = full_text[unit_start_b..end_b].trim_end_matches('.');
+    let adj_end_b = unit_start_b + surface.len();
+    if surface.is_empty() || is_bare_ambiguous_short_surface(surface) {
+        return Ok(None);
+    }
+
+    let span = (
+        byte_to_char_offset(full_text, unit_start_b),
+        byte_to_char_offset(full_text, adj_end_b),
+    );
+    let candidate_units: Vec<std::sync::Arc<Unit>> =
+        if scanned.parts.len() == 1 && scanned.parts[0].power == 1 {
+            scanned.parts[0].candidates.clone()
+        } else {
+            let mut dims = Vec::with_capacity(scanned.parts.len());
+            for p in &scanned.parts {
+                let Some(first) = p.candidates.first() else {
+                    return Ok(None);
+                };
+                dims.push(crate::Dimension {
+                    base: first.name.clone(),
+                    power: p.power,
+                    surface: Some(p.unit_surface.clone()),
+                });
+            }
+            reconcile_unit_from_dimensions(&dims, ctx.registry)?.units
+        };
+    if candidate_units.is_empty() {
+        return Ok(None);
+    }
+
+    let chosen_idx = if candidate_units.len() == 1 {
+        0
+    } else if let Some(dt) = ctx.doc_tokens {
+        let win = dt.window_words(Some(span));
+        ctx.disambiguator.choose_unit_windowed(
+            surface,
+            full_text,
+            &candidate_units,
+            Some(span),
+            &win,
+        )
+    } else {
+        ctx.disambiguator
+            .choose_unit(surface, full_text, &candidate_units, Some(span))
+    };
+    let unit = (**candidate_units
+        .get(chosen_idx)
+        .unwrap_or(&candidate_units[0]))
+    .clone();
+    if unit.name == "unknown" || unit.name == "dimensionless" {
+        return Ok(None);
+    }
+    Ok(Some(BareUnit {
+        unit,
+        surface: surface.to_string(),
+        span,
+    }))
+}
+
+pub(crate) fn extract_bare_units(
+    text: &str,
+    quantities: &[AnnotatedQuantity],
+    scanner: &UnitScanner,
+    registry: &Registry,
+    disambiguator: &dyn Disambiguator,
+    strict_compound_delimiters: bool,
+) -> Result<Vec<BareUnit>, QuantulumError> {
+    let mut out: Vec<BareUnit> = Vec::new();
+    let mut dt: Option<DocumentTokens> = None;
+
+    for m in BARE_CONTEXT_RE.find_iter(text) {
+        let unit_start_b = m.end();
+        let sub = &text[unit_start_b..];
+        if dt.is_none() {
+            dt = Some(DocumentTokens::new(text));
+        }
+        let ctx = BareScanCtx {
+            scanner,
+            registry,
+            disambiguator,
+            doc_tokens: dt.as_ref(),
+            strict_compound_delimiters,
+        };
+        if let Some(bu) = resolve_bare_unit_at(text, sub, unit_start_b, &ctx)? {
+            if !overlaps_quantities(bu.span, quantities)
+                && !out.iter().any(|b| spans_overlap(b.span, bu.span))
+            {
+                out.push(bu);
+            }
+        }
+    }
+
+    // Parenthesized explicit compound unit notation such as `"intake (g/day)"`.
+    for caps in BARE_PAREN_RE.captures_iter(text) {
+        let Some(inner) = caps.get(1) else {
+            continue;
+        };
+        let inner_str = inner.as_str().trim();
+        if !(inner_str.contains('/')
+            || inner_str.contains('·')
+            || inner_str.contains('*')
+            || inner_str.contains('^')
+            || inner_str.contains('²')
+            || inner_str.contains('³')
+            || inner_str.to_ascii_lowercase().contains(" per "))
+        {
+            continue;
+        }
+        let unit_start_b =
+            inner.start() + (inner.as_str().len() - inner.as_str().trim_start().len());
+        if dt.is_none() {
+            dt = Some(DocumentTokens::new(text));
+        }
+        let ctx = BareScanCtx {
+            scanner,
+            registry,
+            disambiguator,
+            doc_tokens: dt.as_ref(),
+            strict_compound_delimiters,
+        };
+        if let Some(bu) = resolve_bare_unit_at(text, inner_str, unit_start_b, &ctx)? {
+            if bu.surface.len() == inner_str.len()
+                && !overlaps_quantities(bu.span, quantities)
+                && !out.iter().any(|b| spans_overlap(b.span, bu.span))
+            {
+                out.push(bu);
+            }
+        }
+    }
+
+    out.sort_by_key(|b| b.span);
+    Ok(out)
+}
+
+pub(crate) fn extract_preceding_units(
+    text: &str,
+    quantities: &[AnnotatedQuantity],
+    scanner: &UnitScanner,
+    registry: &Registry,
+    strict_compound_delimiters: bool,
+) -> Vec<PrecedingUnit> {
+    let mut out = Vec::new();
+    for caps in PRECEDING_TEMPORAL_RE.captures_iter(text) {
+        let (Some(full), Some(u_m), Some(n_m)) = (caps.get(0), caps.name("unit"), caps.name("num"))
+        else {
+            continue;
+        };
+
+        // Reject identifier-style prefixes (`ID-day 5`, `foo_day 5`).
+        if let Some(prev_ch) = text[..full.start()].chars().next_back() {
+            if prev_ch == '-' || prev_ch == '_' {
+                continue;
+            }
+        }
+        // Reject serial numbers, calendar dates (`day 5/12/2024`, `month 6, 2024`), or codes (`day 5A`).
+        let after = &text[full.end()..];
+        if let Some(next_ch) = after.chars().next() {
+            if matches!(next_ch, '-' | '_' | '/') || next_ch.is_alphanumeric() {
+                continue;
+            }
+        }
+        let after_trim = after.trim_start_matches([' ', '\t']);
+        if let Some(rest) = after_trim.strip_prefix(',') {
+            let rest_trim = rest.trim_start_matches([' ', '\t']);
+            if rest_trim.len() >= 4 && rest_trim[..4].chars().all(|c| c.is_ascii_digit()) {
+                continue;
+            }
+        }
+        // Reject if followed by a recognized physical unit (e.g., `"day 5 metres"`).
+        if after.starts_with([' ', '\t']) && !after_trim.is_empty() {
+            let next_scan = scanner.scan_after_number_with_full_options(
+                after,
+                0,
+                0,
+                &registry.units,
+                strict_compound_delimiters,
+                false,
+            );
+            if !next_scan.parts.is_empty() {
+                continue;
+            }
+        }
+
+        let span = (
+            byte_to_char_offset(text, full.start()),
+            byte_to_char_offset(text, full.end()),
+        );
+        // Skip if any non-dimensionless quantity overlaps this span.
+        if quantities.iter().any(|aq| {
+            aq.quantity.unit.name != "dimensionless"
+                && aq.quantity.span.is_some_and(|qs| spans_overlap(span, qs))
+        }) {
+            continue;
+        }
+
+        let Ok(index) = n_m.as_str().parse::<f64>() else {
+            continue;
+        };
+        if !index.is_finite() {
+            continue;
+        }
+
+        let unit_canon = u_m.as_str().to_ascii_lowercase();
+        let Some(unit) = registry.units.get(&unit_canon).map(|u| (**u).clone()) else {
+            continue;
+        };
+
+        out.push(PrecedingUnit {
+            unit,
+            index,
+            kind: PrecedingUnitKind::TemporalIndex,
+            unit_surface: u_m.as_str().to_string(),
+            number_surface: n_m.as_str().to_string(),
+            surface: full.as_str().to_string(),
+            span,
+        });
+    }
+    out
+}
+
+fn is_non_entity_word(w: &str) -> bool {
+    matches!(
+        w,
+        "is" | "are"
+            | "was"
+            | "were"
+            | "has"
+            | "have"
+            | "had"
+            | "does"
+            | "did"
+            | "goes"
+            | "makes"
+            | "takes"
+            | "gives"
+            | "comes"
+            | "sees"
+            | "knows"
+            | "gets"
+            | "uses"
+            | "finds"
+            | "tells"
+            | "asks"
+            | "works"
+            | "seems"
+            | "feels"
+            | "tries"
+            | "leaves"
+            | "calls"
+            | "needs"
+            | "wants"
+            | "means"
+            | "keeps"
+            | "lets"
+            | "begins"
+            | "helps"
+            | "shows"
+            | "hears"
+            | "plays"
+            | "runs"
+            | "moves"
+            | "lives"
+            | "believes"
+            | "brings"
+            | "happens"
+            | "writes"
+            | "sits"
+            | "stands"
+            | "loses"
+            | "pays"
+            | "meets"
+            | "includes"
+            | "continues"
+            | "sets"
+            | "learns"
+            | "changes"
+            | "leads"
+            | "understands"
+            | "watches"
+            | "follows"
+            | "stops"
+            | "creates"
+            | "speaks"
+            | "reads"
+            | "allows"
+            | "adds"
+            | "spends"
+            | "grows"
+            | "opens"
+            | "walks"
+            | "wins"
+            | "offers"
+            | "remembers"
+            | "loves"
+            | "considers"
+            | "appears"
+            | "buys"
+            | "waits"
+            | "serves"
+            | "dies"
+            | "sends"
+            | "expects"
+            | "builds"
+            | "stays"
+            | "falls"
+            | "cuts"
+            | "reaches"
+            | "kills"
+            | "remains"
+            | "times"
+            | "plus"
+            | "minus"
+            | "versus"
+            | "always"
+            | "sometimes"
+            | "perhaps"
+            | "besides"
+            | "towards"
+            | "across"
+            | "among"
+            | "around"
+            | "through"
+            | "during"
+            | "without"
+            | "this"
+            | "that"
+            | "these"
+            | "those"
+            | "his"
+            | "hers"
+            | "its"
+            | "ours"
+            | "yours"
+            | "theirs"
+            | "yes"
+            | "thus"
+            | "less"
+            | "more"
+            | "most"
+            | "least"
+            | "unless"
+            | "excess"
+            | "access"
+            | "success"
+            | "process"
+            | "progress"
+            | "address"
+            | "express"
+            | "impress"
+            | "assess"
+            | "possess"
+            | "discuss"
+            | "focus"
+            | "status"
+            | "bonus"
+            | "campus"
+            | "virus"
+            | "genus"
+            | "radius"
+            | "basis"
+            | "crisis"
+            | "thesis"
+            | "axis"
+            | "analysis"
+            | "diagnosis"
+            | "synthesis"
+            | "hypothesis"
+            | "emphasis"
+            | "oasis"
+            | "parenthesis"
+    )
+}
+
+fn is_irregular_countable_plural(w: &str) -> bool {
+    matches!(
+        w,
+        "people"
+            | "men"
+            | "women"
+            | "children"
+            | "teeth"
+            | "mice"
+            | "geese"
+            | "oxen"
+            | "sheep"
+            | "deer"
+            | "fish"
+            | "species"
+            | "aircraft"
+    )
+}
+
+fn is_curated_singular_countable(w: &str) -> bool {
+    matches!(
+        w,
+        "car"
+            | "book"
+            | "computer"
+            | "person"
+            | "apple"
+            | "machine"
+            | "item"
+            | "object"
+            | "device"
+            | "server"
+            | "node"
+            | "user"
+            | "student"
+            | "patient"
+            | "employee"
+            | "worker"
+            | "customer"
+            | "client"
+            | "house"
+            | "building"
+            | "tree"
+            | "dog"
+            | "cat"
+            | "bird"
+            | "box"
+            | "chair"
+            | "table"
+            | "room"
+            | "page"
+            | "file"
+    )
+}
+
+pub(crate) fn extract_counted_entities(
+    text: &str,
+    quantities: &[AnnotatedQuantity],
+    registry: &Registry,
+    preceding_units: &[PrecedingUnit],
+    bare_units: &[BareUnit],
+    equivalent_ranges: &[EquivalentRange],
+    geometric_dimensions: &[GeometricDimension],
+) -> Vec<CountedEntity> {
+    let mut out = Vec::new();
+    for aq in quantities {
+        let q = &aq.quantity;
+        if q.unit.name != "dimensionless" || q.uncertainty.is_some() || !q.value.is_finite() {
+            continue;
+        }
+        let Some(q_span) = q.span else {
+            continue;
+        };
+        if preceding_units
+            .iter()
+            .any(|p| spans_overlap(q_span, p.span))
+            || bare_units.iter().any(|b| spans_overlap(q_span, b.span))
+            || equivalent_ranges
+                .iter()
+                .any(|e| spans_overlap(q_span, e.span))
+            || geometric_dimensions
+                .iter()
+                .any(|g| spans_overlap(q_span, g.span))
+        {
+            continue;
+        }
+
+        let Some(q_end_b) = crate::span::char_span_to_byte_span(text, q_span)
+            .ok()
+            .map(|(_, e)| e)
+        else {
+            continue;
+        };
+        let rest = &text[q_end_b..];
+        let ws_len = rest
+            .char_indices()
+            .take_while(|&(_, c)| c == ' ' || c == '\t')
+            .last()
+            .map_or(0, |(idx, c)| idx + c.len_utf8());
+        if ws_len == 0 {
+            continue;
+        }
+        let after_ws = &rest[ws_len..];
+        let word_end = after_ws
+            .char_indices()
+            .take_while(|&(_, c)| c.is_ascii_lowercase())
+            .last()
+            .map_or(0, |(idx, c)| idx + c.len_utf8());
+        if !(2..=32).contains(&word_end) {
+            continue;
+        }
+        let word = &after_ws[..word_end];
+        // Reject if immediately attached to non-whitespace identifier/unit punctuation (`50 cars-per-day`, `10 machines_2`, `50 Car`).
+        if let Some(next_ch) = after_ws[word_end..].chars().next() {
+            if next_ch.is_alphanumeric() || matches!(next_ch, '_' | '-' | '/') {
+                continue;
+            }
+        }
+        // Custom registry precedence: never override any unit registered in the active Registry.
+        if UnitScanner::lookup_candidates(&registry.units, word)
+            .into_iter()
+            .any(|u| u.name != "unknown" && u.name != "dimensionless")
+        {
+            continue;
+        }
+        if is_non_entity_word(word) {
+            continue;
+        }
+
+        let is_singular_one = (q.value - 1.0).abs() < 1e-12;
+        let accepted = if is_singular_one {
+            is_curated_singular_countable(word)
+        } else {
+            is_irregular_countable_plural(word)
+                || (word.len() >= 3
+                    && word.ends_with('s')
+                    && !word.ends_with("ss")
+                    && !word.ends_with("us")
+                    && !word.ends_with("is")
+                    && !word.ends_with("ous")
+                    && !word.ends_with("ics")
+                    && !word.ends_with("ness")
+                    && !word.ends_with("less")
+                    && !word.ends_with("ings"))
+        };
+        if !accepted {
+            continue;
+        }
+
+        let full_end_b = q_end_b + ws_len + word_end;
+        let full_span = (q_span.0, byte_to_char_offset(text, full_end_b));
+        if let Some(surface) = slice_chars(text, full_span) {
+            out.push(CountedEntity {
+                value: q.value,
+                noun: word.to_string(),
+                surface: surface.to_string(),
+                span: full_span,
+            });
+        }
+    }
+    out
 }

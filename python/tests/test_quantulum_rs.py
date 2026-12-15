@@ -763,3 +763,74 @@ def test_stage26_2_advanced_measurements():
     assert parse(sample) == parse_structured(sample).quantities
     p = QuantulumParser(strict_compound_delimiters=True, aggregate_compounds=True)
     assert len(p.parse_structured(sample).geometric_dimensions) == 1
+
+
+def test_stage26_3_contextual_units():
+    from quantulum_rs import QuantulumParser, parse, parse_structured
+
+    # GH #226: Bare unit recognition
+    for txt, exp_u, exp_surf in [
+        ("measured in kilograms", "kilogram", "kilograms"),
+        ("expressed in metres per second", "metre per second", "metres per second"),
+        ("temperature in degrees Celsius", "degree Celsius", "degrees Celsius"),
+        ("capacity in litres", "litre", "litres"),
+        ("distance in kilometres", "kilometre", "kilometres"),
+        ("pressure in pascals", "pascal", "pascals"),
+        ("intake (g/day)", "gram per day", "g/day"),
+    ]:
+        assert parse(txt) == []
+        res = parse_structured(txt)
+        assert len(res.bare_units) == 1
+        assert res.bare_units[0].unit.name == exp_u
+        assert res.bare_units[0].surface == exp_surf
+        s, e = res.bare_units[0].span
+        assert txt[s:e] == exp_surf
+
+    for neg in ["in the car", "in May", "measured in F", "expressed in m"]:
+        assert len(parse_structured(neg).bare_units) == 0
+
+    # GH #168: Preceding temporal index units
+    for txt, exp_u, exp_idx, exp_surf in [
+        ("on day 5", "day", 5.0, "day 5"),
+        ("day 12", "day", 12.0, "day 12"),
+        ("week 3", "week", 3.0, "week 3"),
+        ("month 6", "month", 6.0, "month 6"),
+        ("year 2", "year", 2.0, "year 2"),
+        ("hour 4", "hour", 4.0, "hour 4"),
+    ]:
+        res = parse_structured(txt)
+        assert len(res.preceding_units) == 1
+        pu = res.preceding_units[0]
+        assert pu.unit.name == exp_u and pu.index == exp_idx
+        assert pu.kind == "temporal_index" and pu.surface == exp_surf
+        assert txt[pu.span[0]:pu.span[1]] == exp_surf
+
+    for neg in ["chapter 5", "room 12", "version 2", "day 5A", "day 5/12/2024", "5 days"]:
+        assert len(parse_structured(neg).preceding_units) == 0
+
+    # GH #25: Conservative counted entities & custom registry precedence
+    for txt, exp_val, exp_noun in [
+        ("50 cars", 50.0, "cars"),
+        ("12 books", 12.0, "books"),
+        ("3 computers", 3.0, "computers"),
+        ("200 people", 200.0, "people"),
+        ("5 apples", 5.0, "apples"),
+        ("10 machines", 10.0, "machines"),
+    ]:
+        assert parse(txt)[0].unit.name == "dimensionless"
+        res = parse_structured(txt)
+        assert len(res.counted_entities) == 1
+        ce = res.counted_entities[0]
+        assert ce.value == exp_val and ce.noun == exp_noun and ce.surface == txt
+        assert txt[ce.span[0]:ce.span[1]] == txt
+
+    for neg in ["50 went home", "12 are ready", "50 metres", "50 cars-per-day"]:
+        assert len(parse_structured(neg).counted_entities) == 0
+
+    custom_p = QuantulumParser(
+        entities_json='{"manufacturing": {"dimensions": []}}',
+        units_json='{"widget": {"entity": "manufacturing", "surfaces": ["widget", "widgets"], "symbols": []}}',
+    )
+    cres = custom_p.parse_structured("5 widgets and 3 machines")
+    assert cres.quantities[0].unit.name == "widget"
+    assert len(cres.counted_entities) == 1 and cres.counted_entities[0].noun == "machines"

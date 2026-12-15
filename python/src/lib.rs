@@ -10,11 +10,12 @@ use pyo3::exceptions::{PyMemoryError, PyRuntimeError, PyTypeError, PyValueError}
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple};
 use quantulum_rs::{
-    AnnotatedQuantity as RustAnnotatedQuantity, CommonWords,
+    AnnotatedQuantity as RustAnnotatedQuantity, BareUnit as RustBareUnit, CommonWords,
     CommonWordsLimits as RustCommonWordsLimits, ContextDataset,
-    ContextDatasetLimits as RustContextDatasetLimits, Dimension as RustDimension,
-    DimensionAxis as RustDimensionAxis, Entity as RustEntity,
+    ContextDatasetLimits as RustContextDatasetLimits, CountedEntity as RustCountedEntity,
+    Dimension as RustDimension, DimensionAxis as RustDimensionAxis, Entity as RustEntity,
     EquivalentRange as RustEquivalentRange, GeometricDimension as RustGeometricDimension,
+    PrecedingUnit as RustPrecedingUnit, PrecedingUnitKind as RustPrecedingUnitKind,
     Quantity as RustQuantity, QuantulumError, QuantulumParser as RustParser,
     RangeEndpoint as RustRangeEndpoint, RegistryBuilder, RegistryLimits as RustRegistryLimits,
     SourceMetadata as RustSourceMetadata, StructuredExtraction as RustStructuredExtraction,
@@ -1732,8 +1733,138 @@ impl PyGeometricDimension {
     }
 }
 
+/// A unit recognized without an explicit numerical value in measurement context (`GH #226`).
+#[pyclass(
+    name = "BareUnit",
+    frozen,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone)]
+pub struct PyBareUnit {
+    #[pyo3(get)]
+    pub unit: PyUnit,
+    #[pyo3(get)]
+    pub surface: String,
+    #[pyo3(get)]
+    pub span: (usize, usize),
+}
+
+impl From<&RustBareUnit> for PyBareUnit {
+    fn from(b: &RustBareUnit) -> Self {
+        Self {
+            unit: PyUnit::from(&b.unit),
+            surface: b.surface.clone(),
+            span: b.span,
+        }
+    }
+}
+
+#[pymethods]
+impl PyBareUnit {
+    fn __repr__(&self) -> String {
+        format!(
+            "BareUnit(unit={:?}, surface={:?}, span={:?})",
+            self.unit.name, self.surface, self.span
+        )
+    }
+}
+
+/// A defensible unit-first construction (`GH #168`), e.g. "on day 5", "week 3".
+#[pyclass(
+    name = "PrecedingUnit",
+    frozen,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone)]
+pub struct PyPrecedingUnit {
+    #[pyo3(get)]
+    pub unit: PyUnit,
+    #[pyo3(get)]
+    pub index: f64,
+    #[pyo3(get)]
+    pub kind: String,
+    #[pyo3(get)]
+    pub unit_surface: String,
+    #[pyo3(get)]
+    pub number_surface: String,
+    #[pyo3(get)]
+    pub surface: String,
+    #[pyo3(get)]
+    pub span: (usize, usize),
+}
+
+impl From<&RustPrecedingUnit> for PyPrecedingUnit {
+    fn from(p: &RustPrecedingUnit) -> Self {
+        let kind = match p.kind {
+            RustPrecedingUnitKind::TemporalIndex => "temporal_index".to_string(),
+        };
+        Self {
+            unit: PyUnit::from(&p.unit),
+            index: p.index,
+            kind,
+            unit_surface: p.unit_surface.clone(),
+            number_surface: p.number_surface.clone(),
+            surface: p.surface.clone(),
+            span: p.span,
+        }
+    }
+}
+
+#[pymethods]
+impl PyPrecedingUnit {
+    fn __repr__(&self) -> String {
+        format!(
+            "PrecedingUnit(unit={:?}, index={}, kind={:?}, surface={:?}, span={:?})",
+            self.unit.name, self.index, self.kind, self.surface, self.span
+        )
+    }
+}
+
+/// A conservatively extracted counted noun (`GH #25`), e.g. "50 cars", "200 people".
+#[pyclass(
+    name = "CountedEntity",
+    frozen,
+    from_py_object,
+    module = "quantulum_rs"
+)]
+#[derive(Debug, Clone)]
+pub struct PyCountedEntity {
+    #[pyo3(get)]
+    pub value: f64,
+    #[pyo3(get)]
+    pub noun: String,
+    #[pyo3(get)]
+    pub surface: String,
+    #[pyo3(get)]
+    pub span: (usize, usize),
+}
+
+impl From<&RustCountedEntity> for PyCountedEntity {
+    fn from(c: &RustCountedEntity) -> Self {
+        Self {
+            value: c.value,
+            noun: c.noun.clone(),
+            surface: c.surface.clone(),
+            span: c.span,
+        }
+    }
+}
+
+#[pymethods]
+impl PyCountedEntity {
+    fn __repr__(&self) -> String {
+        format!(
+            "CountedEntity(value={}, noun={:?}, surface={:?}, span={:?})",
+            self.value, self.noun, self.surface, self.span
+        )
+    }
+}
+
 /// Opt-in structured extraction result combining ordinary quantities with
-/// equivalent-unit ranges, vague lexical expressions, and geometric dimensions.
+/// equivalent-unit ranges, vague lexical expressions, geometric dimensions,
+/// bare units, preceding units, and counted entities.
 #[pyclass(
     name = "StructuredExtraction",
     frozen,
@@ -1750,6 +1881,12 @@ pub struct PyStructuredExtraction {
     pub vague_quantities: Vec<PyVagueQuantity>,
     #[pyo3(get)]
     pub geometric_dimensions: Vec<PyGeometricDimension>,
+    #[pyo3(get)]
+    pub bare_units: Vec<PyBareUnit>,
+    #[pyo3(get)]
+    pub preceding_units: Vec<PyPrecedingUnit>,
+    #[pyo3(get)]
+    pub counted_entities: Vec<PyCountedEntity>,
 }
 
 impl From<&RustStructuredExtraction> for PyStructuredExtraction {
@@ -1770,6 +1907,17 @@ impl From<&RustStructuredExtraction> for PyStructuredExtraction {
                 .geometric_dimensions
                 .iter()
                 .map(PyGeometricDimension::from)
+                .collect(),
+            bare_units: s.bare_units.iter().map(PyBareUnit::from).collect(),
+            preceding_units: s
+                .preceding_units
+                .iter()
+                .map(PyPrecedingUnit::from)
+                .collect(),
+            counted_entities: s
+                .counted_entities
+                .iter()
+                .map(PyCountedEntity::from)
                 .collect(),
         }
     }
@@ -1817,6 +1965,9 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyVagueQuantity>()?;
     m.add_class::<PyDimensionAxis>()?;
     m.add_class::<PyGeometricDimension>()?;
+    m.add_class::<PyBareUnit>()?;
+    m.add_class::<PyPrecedingUnit>()?;
+    m.add_class::<PyCountedEntity>()?;
     m.add_class::<PyStructuredExtraction>()?;
     m.add_class::<PyRegistryLimits>()?;
     m.add_class::<PyCommonWordsLimits>()?;

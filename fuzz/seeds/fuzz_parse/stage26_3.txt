@@ -1,0 +1,22 @@
+measured in kilograms
+expressed in metres per second
+temperature in degrees Celsius
+capacity in litres
+distance in kilometres
+pressure in pascals
+intake (g/day)
+on day 5
+day 12
+week 3
+month 6
+year 2
+hour 4
+chapter 5
+room 12
+version 2
+50 cars
+12 books
+3 computers
+200 people
+5 apples
+10 machines
