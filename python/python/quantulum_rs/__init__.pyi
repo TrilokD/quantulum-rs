@@ -1,7 +1,33 @@
 from fractions import Fraction
+from os import PathLike
 from typing import Any, Iterable, Optional, Sequence, Tuple, Union
 
 __version__: str
+POTION_AVAILABLE: bool
+
+def is_potion_available() -> bool: ...
+
+class PotionBackend:
+    def __init__(
+        self,
+        model_dir: Optional[Union[str, PathLike[str]]] = None,
+        *,
+        model_path: Optional[Union[str, PathLike[str]]] = None,
+        tokenizer_path: Optional[Union[str, PathLike[str]]] = None,
+        labels_path: Optional[Union[str, PathLike[str]]] = None,
+        config_path: Optional[Union[str, PathLike[str]]] = None,
+        ort_dylib_path: Optional[Union[str, PathLike[str]]] = None,
+        intra_threads: int = 4,
+        fallback_policy: str = "heuristic",
+    ) -> None: ...
+    @property
+    def labels(self) -> list[str]: ...
+    @property
+    def text_mode(self) -> str: ...
+    @property
+    def use_case(self) -> bool: ...
+    @property
+    def quantized(self) -> bool: ...
 
 class Dimension:
     base: str
@@ -279,6 +305,7 @@ class QuantulumParser:
         aggregate_compounds: bool = False,
         unit_preferences: Optional[dict[str, Sequence[str]] | Sequence[str]] = None,
         unit_preference_limits: Optional[UnitPreferenceLimits] = None,
+        potion_backend: Optional[PotionBackend] = None,
     ) -> None: ...
     @property
     def strict_compound_delimiters(self) -> bool: ...

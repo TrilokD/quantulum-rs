@@ -168,6 +168,41 @@ impl std::fmt::Debug for PotionDisambiguator {
     }
 }
 
+/// Initializes the process-wide ONNX Runtime environment from an explicit shared
+/// library path (e.g. `onnxruntime.dll`, `libonnxruntime.so`, `libonnxruntime.dylib`).
+///
+/// Returns `Ok(true)` if this call initialized ONNX Runtime, `Ok(false)` if an
+/// ONNX Runtime environment was already initialized in this process, or an error
+/// if the path does not exist or fails to load.
+pub fn init_ort_from_path(dylib_path: impl AsRef<Path>) -> Result<bool, PotionError> {
+    let path = dylib_path.as_ref();
+    if !path.is_file() {
+        return Err(PotionError::Onnx(format!(
+            "ONNX Runtime library not found at {}",
+            path.display()
+        )));
+    }
+    let path_str = path.to_string_lossy();
+    let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        ort::init_from(path_str.as_ref()).commit()
+    }));
+    match res {
+        Ok(Ok(initialized)) => Ok(initialized),
+        Ok(Err(e)) => Err(PotionError::Onnx(e.to_string())),
+        Err(payload) => Err(PotionError::Onnx(panic_payload_message(payload))),
+    }
+}
+
+fn panic_payload_message(payload: Box<dyn std::any::Any + Send>) -> String {
+    if let Some(s) = payload.downcast_ref::<&str>() {
+        (*s).to_string()
+    } else if let Some(s) = payload.downcast_ref::<String>() {
+        s.clone()
+    } else {
+        "ONNX Runtime panicked during initialization".to_string()
+    }
+}
+
 impl PotionDisambiguator {
     /// Loads a [`PotionDisambiguator`] from a local directory containing
     /// `model.onnx`, `tokenizer.json`, `labels.json`, and optional `config.json`.
@@ -175,9 +210,30 @@ impl PotionDisambiguator {
         Self::from_dir_with_options(model_dir, PotionOptions::default())
     }
 
-    /// Loads a [`PotionDisambiguator`] with explicit [`PotionOptions`].
+    /// Loads a [`PotionDisambiguator`] from a directory with explicit [`PotionOptions`].
     pub fn from_dir_with_options(
         model_dir: impl AsRef<Path>,
+        options: PotionOptions,
+    ) -> Result<Self, PotionError> {
+        let dir = model_dir.as_ref();
+        let config_path = dir.join("config.json");
+        let labels_path = dir.join("labels.json");
+        let tokenizer_path = dir.join("tokenizer.json");
+        let model_path = dir.join("model.onnx");
+        let cfg = if config_path.exists() {
+            Some(config_path.as_path())
+        } else {
+            None
+        };
+        Self::from_paths(&model_path, &tokenizer_path, &labels_path, cfg, options)
+    }
+
+    /// Loads a [`PotionDisambiguator`] from explicit artifact paths and [`PotionOptions`].
+    pub fn from_paths(
+        model_path: impl AsRef<Path>,
+        tokenizer_path: impl AsRef<Path>,
+        labels_path: impl AsRef<Path>,
+        config_path: Option<&Path>,
         options: PotionOptions,
     ) -> Result<Self, PotionError> {
         if options.intra_threads == 0 {
@@ -186,16 +242,14 @@ impl PotionDisambiguator {
             ));
         }
 
-        let dir = model_dir.as_ref();
-        let config_path = dir.join("config.json");
-        let labels_path = dir.join("labels.json");
-        let tokenizer_path = dir.join("tokenizer.json");
-        let model_path = dir.join("model.onnx");
+        let model_path = model_path.as_ref();
+        let tokenizer_path = tokenizer_path.as_ref();
+        let labels_path = labels_path.as_ref();
 
-        let config: PotionConfig = if config_path.exists() {
-            let bytes = read_bounded_bytes(&config_path, MAX_CONFIG_BYTES)?;
+        let config: PotionConfig = if let Some(cfg_path) = config_path {
+            let bytes = read_bounded_bytes(cfg_path, MAX_CONFIG_BYTES)?;
             serde_json::from_slice(&bytes).map_err(|source| PotionError::Json {
-                path: config_path.display().to_string(),
+                path: cfg_path.display().to_string(),
                 source,
             })?
         } else {
@@ -209,7 +263,7 @@ impl PotionDisambiguator {
             )));
         }
 
-        let labels_bytes = read_bounded_bytes(&labels_path, MAX_LABELS_BYTES)?;
+        let labels_bytes = read_bounded_bytes(labels_path, MAX_LABELS_BYTES)?;
         let labels: Vec<String> =
             serde_json::from_slice(&labels_bytes).map_err(|source| PotionError::Json {
                 path: labels_path.display().to_string(),
@@ -232,23 +286,22 @@ impl PotionDisambiguator {
             label_to_idx.insert(label.clone(), idx);
         }
 
-        let tok_bytes = read_bounded_bytes(&tokenizer_path, MAX_TOKENIZER_BYTES)?;
+        let tok_bytes = read_bounded_bytes(tokenizer_path, MAX_TOKENIZER_BYTES)?;
         let mut tokenizer =
             Tokenizer::from_bytes(&tok_bytes).map_err(|e| PotionError::Tokenizer(e.to_string()))?;
         let _ = tokenizer.with_truncation(None);
         tokenizer.with_padding(None);
 
-        let model_bytes = read_bounded_bytes(&model_path, MAX_MODEL_BYTES)?;
-        let session = Session::builder()
-            .map_err(|e| PotionError::Onnx(e.to_string()))?
-            .with_optimization_level(GraphOptimizationLevel::Level3)
-            .map_err(|e| PotionError::Onnx(e.to_string()))?
-            .with_intra_threads(options.intra_threads)
-            .map_err(|e| PotionError::Onnx(e.to_string()))?
-            .with_inter_threads(1)
-            .map_err(|e| PotionError::Onnx(e.to_string()))?
-            .commit_from_memory(&model_bytes)
-            .map_err(|e| PotionError::Onnx(e.to_string()))?;
+        let model_bytes = read_bounded_bytes(model_path, MAX_MODEL_BYTES)?;
+        let session = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            Session::builder()?
+                .with_optimization_level(GraphOptimizationLevel::Level3)?
+                .with_intra_threads(options.intra_threads)?
+                .with_inter_threads(1)?
+                .commit_from_memory(&model_bytes)
+        }))
+        .map_err(|payload| PotionError::Onnx(panic_payload_message(payload)))?
+        .map_err(|e| PotionError::Onnx(e.to_string()))?;
 
         validate_session_schema(&session, &config, labels.len())?;
 

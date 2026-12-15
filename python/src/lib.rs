@@ -4,11 +4,25 @@
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
+#[cfg(feature = "potion")]
+use std::path::PathBuf;
 use std::sync::Arc;
 
+#[cfg(feature = "potion")]
+use pyo3::exceptions::{
+    PyFileNotFoundError, PyMemoryError, PyOSError, PyRuntimeError, PyTypeError, PyValueError,
+};
+#[cfg(not(feature = "potion"))]
 use pyo3::exceptions::{PyMemoryError, PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple};
+#[cfg(feature = "potion")]
+use quantulum_potion::{
+    FallbackPolicy as RustFallbackPolicy, PotionDisambiguator as RustPotionDisambiguator,
+    PotionError as RustPotionError, PotionOptions as RustPotionOptions, init_ort_from_path,
+};
+#[cfg(feature = "potion")]
+use quantulum_rs::Disambiguator as RustDisambiguator;
 use quantulum_rs::{
     AnnotatedQuantity as RustAnnotatedQuantity, BareUnit as RustBareUnit, CommonWords,
     CommonWordsLimits as RustCommonWordsLimits, ContextDataset,
@@ -18,9 +32,9 @@ use quantulum_rs::{
     PrecedingUnit as RustPrecedingUnit, PrecedingUnitKind as RustPrecedingUnitKind,
     Quantity as RustQuantity, QuantulumError, QuantulumParser as RustParser,
     RangeEndpoint as RustRangeEndpoint, RationalPower as RustRationalPower, RegistryBuilder,
-    RegistryLimits as RustRegistryLimits,
-    SourceMetadata as RustSourceMetadata, StructuredExtraction as RustStructuredExtraction,
-    Unit as RustUnit, UnitPreferenceLimits as RustUnitPreferenceLimits, UnitPreferences,
+    RegistryLimits as RustRegistryLimits, SourceMetadata as RustSourceMetadata,
+    StructuredExtraction as RustStructuredExtraction, Unit as RustUnit,
+    UnitPreferenceLimits as RustUnitPreferenceLimits, UnitPreferences,
     VaguePrecision as RustVaguePrecision, VagueQuantity as RustVagueQuantity,
 };
 
@@ -1174,6 +1188,179 @@ impl PyUnitPreferenceLimits {
     }
 }
 
+#[cfg(feature = "potion")]
+fn map_potion_err(err: RustPotionError) -> PyErr {
+    match &err {
+        RustPotionError::Io { source, .. }
+            if source.kind() == std::io::ErrorKind::NotFound =>
+        {
+            PyFileNotFoundError::new_err(err.to_string())
+        }
+        RustPotionError::Io { .. } => PyOSError::new_err(err.to_string()),
+        RustPotionError::FileTooLarge { .. } => PyMemoryError::new_err(err.to_string()),
+        RustPotionError::Json { .. }
+        | RustPotionError::InvalidConfig(_)
+        | RustPotionError::Tokenizer(_) => PyValueError::new_err(err.to_string()),
+        RustPotionError::Onnx(_)
+        | RustPotionError::InvalidLogits(_)
+        | RustPotionError::EmptyCandidates => PyRuntimeError::new_err(err.to_string()),
+    }
+}
+
+/// Optional neural disambiguation backend (`PotionBackend`, feature-gated via `potion`).
+#[pyclass(name = "PotionBackend", frozen, module = "quantulum_rs")]
+pub struct PyPotionBackend {
+    #[cfg(feature = "potion")]
+    inner: Arc<RustPotionDisambiguator>,
+}
+
+#[cfg(feature = "potion")]
+#[pymethods]
+impl PyPotionBackend {
+    #[new]
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature = (
+        model_dir=None,
+        *,
+        model_path=None,
+        tokenizer_path=None,
+        labels_path=None,
+        config_path=None,
+        ort_dylib_path=None,
+        intra_threads=4,
+        fallback_policy="heuristic"
+    ))]
+    fn new(
+        py: Python<'_>,
+        model_dir: Option<PathBuf>,
+        model_path: Option<PathBuf>,
+        tokenizer_path: Option<PathBuf>,
+        labels_path: Option<PathBuf>,
+        config_path: Option<PathBuf>,
+        ort_dylib_path: Option<PathBuf>,
+        intra_threads: usize,
+        fallback_policy: &str,
+    ) -> PyResult<Self> {
+        let policy = match fallback_policy {
+            "heuristic" => RustFallbackPolicy::Heuristic,
+            "first_candidate" => RustFallbackPolicy::FirstCandidate,
+            _ => {
+                return Err(PyValueError::new_err(format!(
+                    "unsupported fallback_policy {fallback_policy:?}; expected \"heuristic\" or \"first_candidate\""
+                )));
+            }
+        };
+        let options = RustPotionOptions {
+            intra_threads,
+            fallback_policy: policy,
+        };
+
+        let inner = py
+            .detach(|| -> Result<RustPotionDisambiguator, RustPotionError> {
+                if let Some(ref dylib) = ort_dylib_path {
+                    init_ort_from_path(dylib)?;
+                }
+                match (model_dir, model_path, tokenizer_path, labels_path) {
+                    (Some(dir), None, None, None) => {
+                        RustPotionDisambiguator::from_dir_with_options(dir, options)
+                    }
+                    (None, Some(mp), Some(tp), Some(lp)) => {
+                        RustPotionDisambiguator::from_paths(
+                            mp,
+                            tp,
+                            lp,
+                            config_path.as_deref(),
+                            options,
+                        )
+                    }
+                    (Some(_), _, _, _) => Err(RustPotionError::InvalidConfig(
+                        "pass either model_dir or explicit (model_path, tokenizer_path, labels_path), not both".to_string(),
+                    )),
+                    (None, _, _, _) => Err(RustPotionError::InvalidConfig(
+                        "must provide either model_dir or all of model_path, tokenizer_path, and labels_path".to_string(),
+                    )),
+                }
+            })
+            .map_err(map_potion_err)?;
+
+        Ok(Self {
+            inner: Arc::new(inner),
+        })
+    }
+
+    #[getter]
+    fn labels(&self) -> Vec<String> {
+        self.inner.labels().to_vec()
+    }
+
+    #[getter]
+    fn text_mode(&self) -> String {
+        self.inner.config().text_mode.clone()
+    }
+
+    #[getter]
+    fn use_case(&self) -> bool {
+        self.inner.config().use_case
+    }
+
+    #[getter]
+    fn quantized(&self) -> bool {
+        self.inner.config().quantized
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "PotionBackend(labels={}, text_mode={:?}, use_case={}, quantized={})",
+            self.inner.labels().len(),
+            self.inner.config().text_mode,
+            self.inner.config().use_case,
+            self.inner.config().quantized
+        )
+    }
+}
+
+#[cfg(not(feature = "potion"))]
+#[pymethods]
+impl PyPotionBackend {
+    #[new]
+    #[allow(unused_variables, clippy::too_many_arguments)]
+    #[pyo3(signature = (
+        model_dir=None,
+        *,
+        model_path=None,
+        tokenizer_path=None,
+        labels_path=None,
+        config_path=None,
+        ort_dylib_path=None,
+        intra_threads=4,
+        fallback_policy="heuristic"
+    ))]
+    fn new(
+        model_dir: Option<&Bound<'_, PyAny>>,
+        model_path: Option<&Bound<'_, PyAny>>,
+        tokenizer_path: Option<&Bound<'_, PyAny>>,
+        labels_path: Option<&Bound<'_, PyAny>>,
+        config_path: Option<&Bound<'_, PyAny>>,
+        ort_dylib_path: Option<&Bound<'_, PyAny>>,
+        intra_threads: usize,
+        fallback_policy: &str,
+    ) -> PyResult<Self> {
+        Err(PyRuntimeError::new_err(
+            "quantulum_rs was built without the optional 'potion' neural feature; rebuild with `maturin build --release --features potion` (and provide ONNX Runtime + local Potion model artifacts) to enable PotionBackend",
+        ))
+    }
+
+    fn __repr__(&self) -> &'static str {
+        "PotionBackend(unavailable)"
+    }
+}
+
+/// Returns `True` when this `quantulum_rs` wheel was compiled with the `potion` neural backend.
+#[pyfunction]
+fn is_potion_available() -> bool {
+    cfg!(feature = "potion")
+}
+
 /// Configurable, immutable, thread-safe (`Send + Sync`) quantity parser.
 #[pyclass(name = "QuantulumParser", frozen, module = "quantulum_rs")]
 pub struct PyQuantulumParser {
@@ -1198,7 +1385,8 @@ impl PyQuantulumParser {
         strict_compound_delimiters=false,
         aggregate_compounds=false,
         unit_preferences=None,
-        unit_preference_limits=None
+        unit_preference_limits=None,
+        potion_backend=None
     ))]
     fn new(
         lang: &str,
@@ -1214,6 +1402,7 @@ impl PyQuantulumParser {
         aggregate_compounds: bool,
         unit_preferences: Option<&Bound<'_, PyAny>>,
         unit_preference_limits: Option<PyUnitPreferenceLimits>,
+        potion_backend: Option<&PyPotionBackend>,
     ) -> PyResult<Self> {
         if lang != "en_US" {
             return Err(PyValueError::new_err(format!(
@@ -1295,6 +1484,21 @@ impl PyQuantulumParser {
                 ));
             }
             builder = builder.unit_preferences(prefs);
+        }
+
+        if let Some(pb) = potion_backend {
+            #[cfg(feature = "potion")]
+            {
+                let disambig = Arc::clone(&pb.inner) as Arc<dyn RustDisambiguator>;
+                builder = builder.disambiguator(disambig);
+            }
+            #[cfg(not(feature = "potion"))]
+            {
+                let _ = pb;
+                return Err(PyRuntimeError::new_err(
+                    "quantulum_rs was built without the optional 'potion' neural feature",
+                ));
+            }
         }
 
         let builder = builder
@@ -2029,6 +2233,8 @@ fn parse_structured(py: Python<'_>, text: &str, lang: &str) -> PyResult<PyStruct
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
+    m.add("POTION_AVAILABLE", cfg!(feature = "potion"))?;
+    m.add_class::<PyPotionBackend>()?;
     m.add_class::<PyDimension>()?;
     m.add_class::<PyEntity>()?;
     m.add_class::<PyUnit>()?;
@@ -2048,6 +2254,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyContextDatasetLimits>()?;
     m.add_class::<PyUnitPreferenceLimits>()?;
     m.add_class::<PyQuantulumParser>()?;
+    m.add_function(wrap_pyfunction!(is_potion_available, m)?)?;
     m.add_function(wrap_pyfunction!(parse, m)?)?;
     m.add_function(wrap_pyfunction!(parse_many, m)?)?;
     m.add_function(wrap_pyfunction!(parse_with_metadata, m)?)?;

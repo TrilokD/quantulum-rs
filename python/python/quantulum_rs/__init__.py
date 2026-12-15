@@ -2,6 +2,7 @@
 
 from . import parser
 from ._native import (
+    POTION_AVAILABLE,
     BareUnit,
     CommonWordsLimits,
     ContextDatasetLimits,
@@ -11,6 +12,7 @@ from ._native import (
     Entity,
     EquivalentRange,
     GeometricDimension,
+    PotionBackend,
     PrecedingUnit,
     Quantity,
     QuantulumParser,
@@ -25,6 +27,7 @@ from ._native import (
     inline_parse,
     inline_parse_and_expand,
     inline_parse_and_replace,
+    is_potion_available,
     parse,
     parse_many,
     parse_many_with_metadata,
@@ -33,6 +36,7 @@ from ._native import (
 )
 
 __all__ = [
+    "POTION_AVAILABLE",
     "BareUnit",
     "CommonWordsLimits",
     "ContextDatasetLimits",
@@ -42,6 +46,7 @@ __all__ = [
     "Entity",
     "EquivalentRange",
     "GeometricDimension",
+    "PotionBackend",
     "PrecedingUnit",
     "Quantity",
     "QuantulumParser",
@@ -56,6 +61,7 @@ __all__ = [
     "inline_parse",
     "inline_parse_and_expand",
     "inline_parse_and_replace",
+    "is_potion_available",
     "parse",
     "parse_many",
     "parse_many_with_metadata",

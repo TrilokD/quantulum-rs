@@ -891,3 +891,109 @@ def test_stage26_4_fractional_exponents():
         units_json='{"root_metre": {"entity": "root_length", "surfaces": ["root metre"], "symbols": ["rm"], "dimensions": [{"base": "metre", "power": "1/2"}]}}',
     )
     assert cp.parse("3 m^0.5")[0].unit.name == "root_metre"
+
+
+def test_stage27_1_potion_backend():
+    import os
+    from concurrent.futures import ThreadPoolExecutor
+    from pathlib import Path
+    import tempfile
+    import pytest
+    from quantulum_rs import (
+        POTION_AVAILABLE,
+        PotionBackend,
+        QuantulumParser,
+        is_potion_available,
+        parse,
+    )
+
+    assert isinstance(POTION_AVAILABLE, bool)
+    assert is_potion_available() == POTION_AVAILABLE
+
+    # Default heuristic parsing always works regardless of neural feature
+    assert parse("The cable is 12.5 km long.")[0].unit.name == "kilometre"
+
+    if not POTION_AVAILABLE:
+        with pytest.raises(RuntimeError, match="potion"):
+            PotionBackend(".")
+        return
+
+    model_dir_str = os.environ.get(
+        "QUANTULUM_POTION_DIR",
+        r"C:\Users\Trilok\AppData\Local\Temp\quantulum3-potion-0.11.0",
+    )
+    model_dir = Path(model_dir_str)
+    if not (model_dir / "model.onnx").is_file():
+        pytest.fail(f"POTION_AVAILABLE=True but Potion model dir missing at {model_dir}")
+
+    ort_dylib = os.environ.get("ORT_DYLIB_PATH")
+
+    # Error handling before/during initialization
+    with pytest.raises(RuntimeError, match="not found"):
+        PotionBackend(model_dir, ort_dylib_path=model_dir / "missing_ort.dll")
+
+    with pytest.raises(ValueError, match="fallback_policy"):
+        PotionBackend(model_dir, fallback_policy="invalid")
+
+    with pytest.raises(ValueError, match="either model_dir"):
+        PotionBackend(model_dir, model_path=model_dir / "model.onnx")
+
+    with pytest.raises(FileNotFoundError):
+        PotionBackend(model_dir / "nonexistent_dir", ort_dylib_path=ort_dylib)
+
+    with tempfile.TemporaryDirectory() as td:
+        td_path = Path(td)
+        # Missing tokenizer
+        (td_path / "model.onnx").write_bytes(b"dummy")
+        (td_path / "labels.json").write_text('["metre"]', encoding="utf-8")
+        with pytest.raises(FileNotFoundError):
+            PotionBackend(td_path, ort_dylib_path=ort_dylib)
+
+        # Invalid model bytes
+        (td_path / "tokenizer.json").write_bytes((model_dir / "tokenizer.json").read_bytes())
+        with pytest.raises(RuntimeError):
+            PotionBackend(td_path, ort_dylib_path=ort_dylib)
+
+    # Successful initialization via model_dir and via explicit paths
+    backend = PotionBackend(model_dir, ort_dylib_path=ort_dylib, intra_threads=2)
+    assert len(backend.labels) > 0
+    assert backend.text_mode == "raw"
+    assert isinstance(backend.use_case, bool)
+    assert isinstance(backend.quantized, bool)
+
+    backend_paths = PotionBackend(
+        model_path=model_dir / "model.onnx",
+        tokenizer_path=model_dir / "tokenizer.json",
+        labels_path=model_dir / "labels.json",
+        config_path=model_dir / "config.json",
+        ort_dylib_path=ort_dylib,
+    )
+    assert backend_paths.labels == backend.labels
+
+    # Ambiguous unit disambiguation, batch parsing, structured extraction, aggregation, strict & fractional
+    p_neural = QuantulumParser(potion_backend=backend)
+    assert p_neural.parse("Capacitor rated at 12.5 F.")[0].unit.name == "farad"
+    assert p_neural.parse("The oven operates at 350 F.")[0].unit.name == "degree fahrenheit"
+    assert p_neural.parse('The board is 24" long.')[0].unit.name == "inch"
+
+    batch = p_neural.parse_many(["12.5 F capacitor", "350 F oven", "5 m^0.5"])
+    assert batch[0][0].unit.name == "farad"
+    assert batch[1][0].unit.name == "degree fahrenheit"
+    assert batch[2][0].unit.dimensions[0].denominator == 2
+
+    st = p_neural.parse_structured("measured in kilograms with 50 cars and 16 × 18 inches")
+    assert len(st.bare_units) == 1 and st.bare_units[0].unit.name == "kilogram"
+    assert len(st.counted_entities) == 1 and st.counted_entities[0].noun == "cars"
+    assert len(st.geometric_dimensions) == 1
+
+    # Repeated parser construction reusing single backend & concurrent inference
+    p_agg = QuantulumParser(potion_backend=backend, aggregate_compounds=True, strict_compound_delimiters=True)
+    assert abs(p_agg.parse("6ft2in")[0].value - (6.0 + 2.0 / 12.0)) < 1e-10
+
+    inputs = ["12.5 F capacitor", "350 F oven"] * 8
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        results = list(ex.map(p_neural.parse, inputs))
+    assert all(
+        r[0].unit.name == ("farad" if i % 2 == 0 else "degree fahrenheit")
+        for i, r in enumerate(results)
+    )

@@ -31,3 +31,28 @@ parser = QuantulumParser(common_words=["by", "unit"])
 - **Unicode scalar spans**: `Quantity.span` matches Python `str` character slicing (`text[start:end]`).
 - **Thread-safe & GIL-free**: `parse`, `parse_many`, and `inline_parse*` release the Python GIL during Rust execution.
 - **MIT Licensed**: Preserves upstream `quantulum` / `quantulum3` attribution (`LICENSE`, `AUTHORS`).
+
+## Optional Neural Disambiguation (`PotionBackend`)
+
+Default wheels are built without ONNX Runtime or HuggingFace `tokenizers` (`POTION_AVAILABLE == False`) and do not bundle model weights. To build a neural-enabled wheel from source:
+
+```bash
+maturin build --release --locked --manifest-path python/Cargo.toml --features potion
+```
+
+When using a neural-enabled wheel (`is_potion_available() == True`), provide a local Potion model directory (`model.onnx`, `tokenizer.json`, `labels.json`, optional `config.json`) and an ONNX Runtime (`1.22`+) shared library via `ort_dylib_path` or `ORT_DYLIB_PATH`:
+
+```python
+from quantulum_rs import POTION_AVAILABLE, PotionBackend, QuantulumParser
+
+if POTION_AVAILABLE:
+    backend = PotionBackend(
+        "path/to/potion-model-dir",
+        ort_dylib_path="path/to/onnxruntime.dll",  # or set ORT_DYLIB_PATH
+    )
+    parser = QuantulumParser(potion_backend=backend)
+    print(parser.parse("Capacitor rated at 12.5 F.")[0].unit.name)  # -> "farad"
+    print(parser.parse("The oven operates at 350 F.")[0].unit.name)  # -> "degree fahrenheit"
+```
+
+Note: Neural model training and dataset preparation remain outside the scope of `quantulum-rs` / `quantulum_rs`; only deterministic heuristic disambiguation and ONNX Potion inference are provided.
