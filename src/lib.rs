@@ -27,7 +27,10 @@ pub mod structured;
 pub mod unit;
 pub mod unit_scanner;
 
-pub use dimension::{Dimension, DimensionKey, key_from_dimensions};
+pub use dimension::{
+    Dimension, DimensionKey, MAX_EXPONENT_DENOM, MAX_EXPONENT_NUM, RationalPower,
+    key_from_dimensions,
+};
 pub use disambiguate::{
     ContextDataset, ContextDatasetLimits, DocumentTokens, HeuristicDisambiguator,
     UnitPreferenceLimits, UnitPreferences,

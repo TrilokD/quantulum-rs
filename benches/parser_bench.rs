@@ -361,6 +361,12 @@ fn bench_workloads(c: &mut Criterion) {
             )
         })
     });
+    c.bench_function("26_fractional_exponent", |b| {
+        b.iter(|| black_box(parser.parse(black_box("5 m^0.5")).unwrap()))
+    });
+    c.bench_function("26_fractional_grouped", |b| {
+        b.iter(|| black_box(parser.parse(black_box("10 (m/s)^(1/2)")).unwrap()))
+    });
 
     // Batch scaling via Criterion (100 and 1,000 texts cycling 10-text shared corpus)
     let corpus = build_shared_corpus();

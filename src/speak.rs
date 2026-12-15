@@ -204,7 +204,7 @@ impl Unit {
             let pos_dims: Vec<_> = self
                 .dimensions
                 .iter()
-                .filter(|d| d.power > 0)
+                .filter(|d| d.power.is_positive())
                 .cloned()
                 .collect();
             let num_str = build_unit_name(&pos_dims);

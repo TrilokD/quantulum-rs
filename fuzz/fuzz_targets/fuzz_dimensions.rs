@@ -5,8 +5,8 @@ use std::sync::LazyLock;
 use arbitrary::Arbitrary;
 use libfuzzer_sys::fuzz_target;
 use quantulum_rs::{
-    Dimension, Registry, canonicalize_dimensions, get_entity_candidates_from_dimensions,
-    reconcile_unit_from_dimensions,
+    Dimension, MAX_EXPONENT_DENOM, RationalPower, Registry, canonicalize_dimensions,
+    get_entity_candidates_from_dimensions, reconcile_unit_from_dimensions,
 };
 
 static REG: LazyLock<std::sync::Arc<Registry>> =
@@ -16,7 +16,8 @@ static REG: LazyLock<std::sync::Arc<Registry>> =
 struct RawDim {
     base_choice: u8,
     custom_base: String,
-    power: i64,
+    num: i64,
+    den: i64,
     surface: Option<String>,
 }
 
@@ -52,9 +53,18 @@ fuzz_target!(|raw_dims: Vec<RawDim>| {
             } else {
                 d.custom_base.chars().take(24).collect()
             };
+            let power = RationalPower::new(d.num, d.den)
+                .unwrap_or_else(|| RationalPower::from_int(d.num));
+            assert!(power.denominator() >= 1);
+            if RationalPower::new(d.num, d.den).is_some() {
+                assert!(power.denominator() <= MAX_EXPONENT_DENOM);
+                if let Some(neg) = power.checked_neg() {
+                    assert_eq!(power.checked_add(neg), Some(RationalPower::ZERO));
+                }
+            }
             Dimension {
                 base,
-                power: d.power,
+                power,
                 surface: d.surface.map(|s| s.chars().take(16).collect()),
             }
         })

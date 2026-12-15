@@ -215,4 +215,8 @@ fn stage26_3_unicode_spans_and_coexistence_with_stage26_2() {
     assert_eq!(res.vague_quantities.len(), 1);
     assert_eq!(res.equivalent_ranges.len(), 1);
     assert_eq!(parse(text).unwrap().len(), res.quantities.len());
+
+    // Fuzz regression: multi-byte UTF-8 character straddling byte 8 after "in " must not panic
+    let fuzz_input = "30 °F (−1.\npressure in p150 1 °C)";
+    let _ = parse_structured(fuzz_input).unwrap();
 }

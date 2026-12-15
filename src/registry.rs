@@ -8,7 +8,7 @@ use std::sync::{Arc, LazyLock};
 use indexmap::IndexMap;
 use serde::{Deserialize, Deserializer};
 
-use crate::dimension::{Dimension, DimensionKey, key_from_dimensions};
+use crate::dimension::{Dimension, DimensionKey, RationalPower, key_from_dimensions};
 use crate::entity::Entity;
 use crate::error::QuantulumError;
 use crate::unit::Unit;
@@ -234,10 +234,25 @@ fn parse_raw_dimensions(
     let mut dims = Vec::with_capacity(raw.len());
     for d in raw {
         let power = if let Some(i) = d.power.as_i64() {
-            i
+            RationalPower::from_int(i)
+        } else if let Some(s) = d.power.as_str() {
+            RationalPower::parse_str(s).ok_or_else(|| QuantulumError::InvalidDimensionPower {
+                context: context.to_string(),
+                power: f64::NAN,
+            })?
         } else if let Some(f) = d.power.as_f64() {
-            if f.is_finite() && f.fract() == 0.0 && f >= i64::MIN as f64 && f <= i64::MAX as f64 {
-                f as i64
+            if f.is_finite() {
+                if f.fract() == 0.0 && f >= i64::MIN as f64 && f <= i64::MAX as f64 {
+                    RationalPower::from_int(f as i64)
+                } else {
+                    let s = format!("{f}");
+                    RationalPower::from_decimal_str(&s).ok_or_else(|| {
+                        QuantulumError::InvalidDimensionPower {
+                            context: context.to_string(),
+                            power: f,
+                        }
+                    })?
+                }
             } else {
                 return Err(QuantulumError::InvalidDimensionPower {
                     context: context.to_string(),
@@ -426,7 +441,7 @@ impl EntityRegistry {
 
     /// Looks up candidate entities matching a [`DimensionKey`] in deterministic sorted order.
     #[must_use]
-    pub fn get_derived(&self, key: &[(String, i64)]) -> &[Arc<Entity>] {
+    pub fn get_derived(&self, key: &[(String, RationalPower)]) -> &[Arc<Entity>] {
         self.derived.get(key).map(Vec::as_slice).unwrap_or(&[])
     }
 
@@ -517,7 +532,7 @@ fn dimension_permutations(
     entity_name: &str,
     derived: &[Dimension],
 ) -> Result<Vec<Vec<Dimension>>, QuantulumError> {
-    let mut expanded_counts: BTreeMap<String, i64> = BTreeMap::new();
+    let mut expanded_counts: BTreeMap<String, RationalPower> = BTreeMap::new();
     for item in derived {
         let base_entity =
             names
@@ -528,11 +543,32 @@ fn dimension_permutations(
                 })?;
         if !base_entity.dimensions.is_empty() {
             for new_item in &base_entity.dimensions {
-                *expanded_counts.entry(new_item.base.clone()).or_insert(0) +=
-                    new_item.power * item.power;
+                let prod = new_item.power.checked_mul(item.power).ok_or_else(|| {
+                    QuantulumError::InvalidDimensionPower {
+                        context: format!("entity '{entity_name}'"),
+                        power: f64::INFINITY,
+                    }
+                })?;
+                let entry = expanded_counts
+                    .entry(new_item.base.clone())
+                    .or_insert(RationalPower::ZERO);
+                *entry = entry.checked_add(prod).ok_or_else(|| {
+                    QuantulumError::InvalidDimensionPower {
+                        context: format!("entity '{entity_name}'"),
+                        power: f64::INFINITY,
+                    }
+                })?;
             }
         } else {
-            *expanded_counts.entry(item.base.clone()).or_insert(0) += item.power;
+            let entry = expanded_counts
+                .entry(item.base.clone())
+                .or_insert(RationalPower::ZERO);
+            *entry = entry.checked_add(item.power).ok_or_else(|| {
+                QuantulumError::InvalidDimensionPower {
+                    context: format!("entity '{entity_name}'"),
+                    power: f64::INFINITY,
+                }
+            })?;
         }
     }
 
@@ -621,7 +657,7 @@ impl UnitRegistry {
 
     /// Looks up a unit by canonical [`DimensionKey`].
     #[must_use]
-    pub fn lookup_derived(&self, key: &[(String, i64)]) -> Option<&Arc<Unit>> {
+    pub fn lookup_derived(&self, key: &[(String, RationalPower)]) -> Option<&Arc<Unit>> {
         self.derived.get(key)
     }
 
@@ -885,7 +921,10 @@ impl UnitRegistry {
             } else {
                 derived.insert(Vec::new(), Arc::clone(&unit_arc));
             }
-            derived.insert(vec![(name.clone(), 1)], Arc::clone(&unit_arc));
+            derived.insert(
+                vec![(name.clone(), RationalPower::ONE)],
+                Arc::clone(&unit_arc),
+            );
 
             for sym in &m.symbols {
                 symbols_map

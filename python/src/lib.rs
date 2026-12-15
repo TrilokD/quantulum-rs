@@ -17,7 +17,8 @@ use quantulum_rs::{
     EquivalentRange as RustEquivalentRange, GeometricDimension as RustGeometricDimension,
     PrecedingUnit as RustPrecedingUnit, PrecedingUnitKind as RustPrecedingUnitKind,
     Quantity as RustQuantity, QuantulumError, QuantulumParser as RustParser,
-    RangeEndpoint as RustRangeEndpoint, RegistryBuilder, RegistryLimits as RustRegistryLimits,
+    RangeEndpoint as RustRangeEndpoint, RationalPower as RustRationalPower, RegistryBuilder,
+    RegistryLimits as RustRegistryLimits,
     SourceMetadata as RustSourceMetadata, StructuredExtraction as RustStructuredExtraction,
     Unit as RustUnit, UnitPreferenceLimits as RustUnitPreferenceLimits, UnitPreferences,
     VaguePrecision as RustVaguePrecision, VagueQuantity as RustVagueQuantity,
@@ -114,6 +115,34 @@ fn py_to_json_val(obj: &Bound<'_, PyAny>) -> PyResult<serde_json::Value> {
     )))
 }
 
+fn py_obj_to_rational_power(obj: &Bound<'_, PyAny>) -> PyResult<RustRationalPower> {
+    if let Ok(i) = obj.extract::<i64>() {
+        return Ok(RustRationalPower::from_int(i));
+    }
+    if let Ok(s) = obj.extract::<String>() {
+        return RustRationalPower::parse_str(&s)
+            .ok_or_else(|| PyValueError::new_err(format!("invalid dimension power: {s:?}")));
+    }
+    if obj.hasattr("numerator")? && obj.hasattr("denominator")? {
+        let num: i64 = obj.getattr("numerator")?.extract()?;
+        let den: i64 = obj.getattr("denominator")?.extract()?;
+        return RustRationalPower::new(num, den)
+            .ok_or_else(|| PyValueError::new_err("rational dimension power out of bounds"));
+    }
+    if let Ok(f) = obj.extract::<f64>() {
+        if f.is_finite() {
+            let s = format!("{f}");
+            if let Some(rp) = RustRationalPower::from_decimal_str(&s) {
+                return Ok(rp);
+            }
+        }
+        return Err(PyValueError::new_err(format!("invalid dimension power: {f}")));
+    }
+    Err(PyTypeError::new_err(
+        "power must be int, float, str, or fractions.Fraction",
+    ))
+}
+
 /// A single `(base, power)` dimensional factor.
 #[pyclass(
     name = "Dimension",
@@ -127,8 +156,7 @@ fn py_to_json_val(obj: &Bound<'_, PyAny>) -> PyResult<serde_json::Value> {
 pub struct PyDimension {
     #[pyo3(get)]
     pub base: String,
-    #[pyo3(get)]
-    pub power: i64,
+    power_rational: RustRationalPower,
     #[pyo3(get)]
     pub surface: Option<String>,
 }
@@ -137,7 +165,7 @@ impl From<&RustDimension> for PyDimension {
     fn from(d: &RustDimension) -> Self {
         Self {
             base: d.base.clone(),
-            power: d.power,
+            power_rational: d.power,
             surface: d.surface.clone(),
         }
     }
@@ -147,7 +175,7 @@ impl From<&PyDimension> for RustDimension {
     fn from(d: &PyDimension) -> Self {
         Self {
             base: d.base.clone(),
-            power: d.power,
+            power: d.power_rational,
             surface: d.surface.clone(),
         }
     }
@@ -156,19 +184,60 @@ impl From<&PyDimension> for RustDimension {
 #[pymethods]
 impl PyDimension {
     #[new]
-    #[pyo3(signature = (base, power=1, surface=None))]
-    fn new(base: String, power: i64, surface: Option<String>) -> Self {
-        Self {
+    #[pyo3(signature = (base, power=None, surface=None))]
+    fn new(base: String, power: Option<&Bound<'_, PyAny>>, surface: Option<String>) -> PyResult<Self> {
+        let power_rational = match power {
+            Some(obj) => py_obj_to_rational_power(obj)?,
+            None => RustRationalPower::ONE,
+        };
+        Ok(Self {
             base,
-            power,
+            power_rational,
             surface,
+        })
+    }
+
+    #[getter]
+    fn power(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        if let Some(i) = self.power_rational.as_i64() {
+            Ok(i.into_pyobject(py)?.into_any().unbind())
+        } else {
+            Ok(self.power_rational.to_f64().into_pyobject(py)?.into_any().unbind())
         }
+    }
+
+    #[getter]
+    fn numerator(&self) -> i64 {
+        self.power_rational.numerator()
+    }
+
+    #[getter]
+    fn denominator(&self) -> u32 {
+        self.power_rational.denominator()
+    }
+
+    #[getter]
+    fn is_integer(&self) -> bool {
+        self.power_rational.is_integer()
+    }
+
+    fn to_fraction(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let fractions = py.import("fractions")?;
+        let frac = fractions.getattr("Fraction")?.call1((
+            self.power_rational.numerator(),
+            self.power_rational.denominator(),
+        ))?;
+        Ok(frac.unbind())
     }
 
     fn to_dict<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
         let dict = PyDict::new(py);
         dict.set_item("base", &self.base)?;
-        dict.set_item("power", self.power)?;
+        if let Some(i) = self.power_rational.as_i64() {
+            dict.set_item("power", i)?;
+        } else {
+            dict.set_item("power", self.power_rational.to_string())?;
+        }
         if let Some(ref s) = self.surface {
             dict.set_item("surface", s)?;
         }
@@ -184,28 +253,33 @@ impl PyDimension {
             .get_item("base")?
             .ok_or_else(|| PyValueError::new_err("Dimension dict missing 'base'"))?
             .extract()?;
-        let power: i64 = ddict
+        let power_obj = ddict
             .get_item("power")?
-            .ok_or_else(|| PyValueError::new_err("Dimension dict missing 'power'"))?
-            .extract()?;
+            .ok_or_else(|| PyValueError::new_err("Dimension dict missing 'power'"))?;
+        let power_rational = py_obj_to_rational_power(&power_obj)?;
         let surface: Option<String> = ddict
             .get_item("surface")?
             .map(|v| v.extract())
             .transpose()?;
         Ok(Self {
             base,
-            power,
+            power_rational,
             surface,
         })
     }
 
     fn __repr__(&self) -> String {
+        let p_repr = if let Some(i) = self.power_rational.as_i64() {
+            i.to_string()
+        } else {
+            format!("{:?}", self.power_rational.to_string())
+        };
         match &self.surface {
             Some(s) => format!(
                 "Dimension(base={:?}, power={}, surface={:?})",
-                self.base, self.power, s
+                self.base, p_repr, s
             ),
-            None => format!("Dimension(base={:?}, power={})", self.base, self.power),
+            None => format!("Dimension(base={:?}, power={})", self.base, p_repr),
         }
     }
 }
@@ -274,7 +348,7 @@ impl PyEntity {
         self.name.hash(&mut h);
         for d in &self.dimensions {
             d.base.hash(&mut h);
-            d.power.hash(&mut h);
+            d.power_rational.hash(&mut h);
         }
         h.finish()
     }
@@ -441,11 +515,11 @@ impl PyUnit {
         self.entity.name.hash(&mut h);
         for d in &self.entity.dimensions {
             d.base.hash(&mut h);
-            d.power.hash(&mut h);
+            d.power_rational.hash(&mut h);
         }
         for d in &self.dimensions {
             d.base.hash(&mut h);
-            d.power.hash(&mut h);
+            d.power_rational.hash(&mut h);
         }
         h.finish()
     }

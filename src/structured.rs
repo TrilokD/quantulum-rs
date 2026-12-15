@@ -539,7 +539,11 @@ fn resolve_bare_unit_at(
         false,
     );
     let mut extra_prefix_bytes = 0usize;
-    if scanned.parts.is_empty() && sub.len() >= 8 && sub[..8].eq_ignore_ascii_case("degrees ") {
+    if scanned.parts.is_empty()
+        && sub
+            .get(..8)
+            .is_some_and(|head| head.eq_ignore_ascii_case("degrees "))
+    {
         // Support `"degrees Celsius"` / `"degrees Fahrenheit"` where `units.json` defines `"degree ..."`.
         let degree_sub = format!("degree {}", &sub[8..]);
         let retry = ctx.scanner.scan_after_number_with_full_options(

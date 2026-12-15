@@ -13,7 +13,7 @@ fn dim_map(q: &quantulum_rs::Quantity) -> Vec<(String, i64)> {
         .unit
         .dimensions
         .iter()
-        .map(|d| (d.base.clone(), d.power))
+        .map(|d| (d.base.clone(), d.power.as_i64().expect("integer dim")))
         .collect();
     v.sort();
     v
@@ -208,11 +208,11 @@ fn stage_20_malformed_bounds_and_recovery() {
         ),
         (
             "10 (m/s)^0.5",
-            vec![(10.0, "dimensionless"), (0.5, "dimensionless")],
+            vec![(10.0, "metre to the 1/2 per second to the 1/2")],
         ),
         (
             "10 (m/s)^(1/2)",
-            vec![(10.0, "dimensionless"), (0.5, "dimensionless")],
+            vec![(10.0, "metre to the 1/2 per second to the 1/2")],
         ),
         ("10 (hello world)", vec![(10.0, "dimensionless")]),
     ] {

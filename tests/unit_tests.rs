@@ -201,9 +201,8 @@ fn malformed_registry_definitions_return_explicit_errors_without_panicking() {
         Err(QuantulumError::MissingRequiredField { field: "URI", .. })
     ));
 
-    // 8. Invalid non-integer dimension power
-    let bad_power =
-        r#"{"weird_unit": {"entity": "length", "dimensions": [{"base": "metre", "power": 1.5}]}}"#;
+    // 8. Invalid dimension power (e.g. zero denominator or non-numeric string)
+    let bad_power = r#"{"weird_unit": {"entity": "length", "dimensions": [{"base": "metre", "power": "1/0"}]}}"#;
     assert!(matches!(
         RegistryBuilder::new("en_US")
             .with_custom_units_json(bad_power)

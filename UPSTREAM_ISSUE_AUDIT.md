@@ -330,7 +330,7 @@
 
 ### Issue #6 — Correct incorrect bracket parsing
 - **URL**: https://github.com/nielstron/quantulum3/issues/6
-- **Primary Status**: `Partially fixed` *(Stage 11 B2 fixed single-level parenthesized denominators; nested/numerator/slash-in-paren forms remain unsupported in `v0.2.0`)*
+- **Primary Status**: `FIXED_IN_RUST` *(Stage 11 B2 fixed single-level denominators, Stage 20 fixed nested/grouped compounds, and Stage 26.4 added `RationalPower` fractional unit & grouped exponents `5 m^0.5`, `10 (m/s)^(1/2)`, `2 (m^2)^(1/2)`)*
 - **Reproduction Inputs & `v0.2.0` Outputs**:
   - `"0.25 W/(m*k)"` -> `0.25 watt per metre per kelvin` (`thermal conductivity`, fixed)
   - `"5 W/(m·K)"` -> `5.0 watt per metre per kelvin` (fixed)
@@ -408,5 +408,5 @@ Reaudited on 2026-12-10 against published `quantulum-rs` `0.2.0` (`quantulum_rs-
    - **`SourceMetadata::significant_digits()` helper (`#56`)** in `src/quantity.rs`: Additive helper deriving sig figs from `numeric_surface` (`"1.200"` -> `4`) with zero breaking changes.
    - **Registry prefix-group shorthands (`#184`)** (`"all_SI"`, `"all_binary"`) in `src/registry.rs` for custom registries.
 3. **Priority 3 — Deferred / Opt-In Only (High Complexity or High FP Risk)**:
-- **Resolved / Partially Resolved in `quantulum-rs` (Stages 25.1–26.3)**: `#264`, `#263`, `#283`, `#183` (`<prefix><unit_surface>`), `#134` (opt-in `aggregate_compounds`), `#207`/`#205`/`#158` (opt-in `parse_structured`), and partial contextual support for `#226` (`bare_units`), `#168` (ISO currency prefixes + `preceding_units` temporal indices), and `#25` (conservative `counted_entities`). Remaining enhancement targets: `#133`/`#3` (`pint` Python helper), `#156`/`#94` (multi-language registries).
+- **Resolved / Partially Resolved in `quantulum-rs` (Stages 25.1–26.4)**: `#264`, `#263`, `#283`, `#183` (`<prefix><unit_surface>`), `#6` (nested/grouped compounds + fractional `RationalPower` exponents), `#134` (opt-in `aggregate_compounds`), and `#207`/`#205`/`#158` (opt-in `parse_structured`), plus partial contextual support for `#226` (`bare_units`), `#168` (ISO currency prefixes + `preceding_units` temporal indices), and `#25` (conservative `counted_entities`). Remaining enhancement targets: `#133`/`#3` (`pint` Python helper), `#156`/`#94` (multi-language registries).
    - **Keep out of scope**: unanchored prose bare units (`#226` remainder), general arbitrary/capitalized noun tagging (`#25` remainder), `#4` (date parsing), `#7` (`wontfix`).

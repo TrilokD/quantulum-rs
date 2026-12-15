@@ -155,11 +155,14 @@ fn derived_entities_match_upstream() {
     let reg = Registry::default_en_us().unwrap();
 
     for (key_str, exp_val) in baseline["derived_entity_examples"].as_object().unwrap() {
-        let key: Vec<(String, i64)> = key_str
+        let key: quantulum_rs::DimensionKey = key_str
             .split(',')
             .map(|part| {
                 let (b, p) = part.split_once('^').unwrap();
-                (b.to_string(), p.parse::<i64>().unwrap())
+                (
+                    b.to_string(),
+                    quantulum_rs::RationalPower::from_int(p.parse::<i64>().unwrap()),
+                )
             })
             .collect();
         let expected: Vec<String> = exp_val

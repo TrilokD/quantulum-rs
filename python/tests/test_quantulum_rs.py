@@ -834,3 +834,60 @@ def test_stage26_3_contextual_units():
     cres = custom_p.parse_structured("5 widgets and 3 machines")
     assert cres.quantities[0].unit.name == "widget"
     assert len(cres.counted_entities) == 1 and cres.counted_entities[0].noun == "machines"
+
+
+def test_stage26_4_fractional_exponents():
+    from fractions import Fraction
+    from quantulum_rs import Dimension, QuantulumParser, parse
+
+    # Fractional exponent parsing & rational Dimension inspection
+    q1 = parse("5 m^0.5")[0]
+    assert q1.value == 5.0
+    assert q1.unit.dimensions[0].power == 0.5
+    assert q1.unit.dimensions[0].numerator == 1
+    assert q1.unit.dimensions[0].denominator == 2
+    assert q1.unit.dimensions[0].is_integer is False
+    assert q1.unit.dimensions[0].to_fraction() == Fraction(1, 2)
+
+    q2 = parse("10 m^(1/2)")[0]
+    assert q2.unit.dimensions == q1.unit.dimensions
+
+    q3 = parse("3 m^(-1/2)")[0]
+    assert q3.unit.dimensions[0].to_fraction() == Fraction(-1, 2)
+
+    q4 = parse("4 m^-0.5")[0]
+    assert q4.unit.dimensions == q3.unit.dimensions
+
+    q5 = parse("10 (m/s)^(1/2)")[0]
+    assert [(d.base, d.to_fraction()) for d in q5.unit.dimensions] == [
+        ("metre", Fraction(1, 2)),
+        ("second", Fraction(-1, 2)),
+    ]
+
+    # Dimensional cancellation & equivalence
+    assert parse("2 (m^2)^(1/2)")[0].unit.name == "metre"
+    assert parse("5 m^(1/2)*m^(1/2)")[0].unit.name == "metre"
+    assert parse("5 m^(1/2)/m^(1/2)")[0].unit.name == "dimensionless"
+    assert parse("5 m^(2/4)")[0].unit.dimensions == q1.unit.dimensions
+
+    # Python Dimension construction & dict serialization
+    d_int = Dimension("metre", 2)
+    assert isinstance(d_int.power, int) and d_int.power == 2 and d_int.is_integer is True
+    assert d_int.to_dict() == {"base": "metre", "power": 2}
+    assert Dimension.from_dict(d_int.to_dict()) == d_int
+
+    d_frac = Dimension("metre", Fraction(1, 2))
+    assert d_frac.to_fraction() == Fraction(1, 2)
+    assert d_frac.to_dict() == {"base": "metre", "power": "1/2"}
+    assert Dimension.from_dict(d_frac.to_dict()) == d_frac
+
+    # Malformed fractional exponents do not partially consume base unit
+    for bad in ["5 m^(1/0)", "5 m^(0/0)", "5 m^(1/-2)", "5 m^0.1234567890123"]:
+        assert all(q.unit.name == "dimensionless" for q in parse(bad))
+
+    # Custom fractional unit via JSON
+    cp = QuantulumParser(
+        entities_json='{"root_length": {"dimensions": [{"base": "length", "power": "1/2"}]}}',
+        units_json='{"root_metre": {"entity": "root_length", "surfaces": ["root metre"], "symbols": ["rm"], "dimensions": [{"base": "metre", "power": "1/2"}]}}',
+    )
+    assert cp.parse("3 m^0.5")[0].unit.name == "root_metre"

@@ -4,7 +4,9 @@ use std::sync::LazyLock;
 
 use arbitrary::Arbitrary;
 use libfuzzer_sys::fuzz_target;
-use quantulum_rs::{MAX_COMPOUND_UNITS, MAX_UNIT_POWER, Registry, UnitScanner};
+use quantulum_rs::{
+    MAX_COMPOUND_UNITS, MAX_EXPONENT_DENOM, MAX_UNIT_POWER, Registry, UnitScanner,
+};
 
 static REG_AND_SCANNER: LazyLock<(std::sync::Arc<Registry>, UnitScanner)> = LazyLock::new(|| {
     let reg = Registry::shared_en_us().unwrap();
@@ -40,7 +42,8 @@ fuzz_target!(|input: ScanInput| {
     assert!(input.text.is_char_boundary(res.start_byte));
     assert!(input.text.is_char_boundary(res.end_byte));
     for p in &res.parts {
-        assert!(p.power.abs() <= MAX_UNIT_POWER);
+        assert!(p.power.to_f64().abs() <= MAX_UNIT_POWER as f64);
+        assert!(p.power.denominator() >= 1 && p.power.denominator() <= MAX_EXPONENT_DENOM);
         assert!(p.byte_span.0 <= p.byte_span.1 && p.byte_span.1 <= input.text.len());
         assert!(input.text.is_char_boundary(p.byte_span.0));
         assert!(input.text.is_char_boundary(p.byte_span.1));
@@ -55,7 +58,8 @@ fuzz_target!(|input: ScanInput| {
     assert!(input.text.is_char_boundary(strict.start_byte));
     assert!(input.text.is_char_boundary(strict.end_byte));
     for p in &strict.parts {
-        assert!(p.power.abs() <= MAX_UNIT_POWER);
+        assert!(p.power.to_f64().abs() <= MAX_UNIT_POWER as f64);
+        assert!(p.power.denominator() >= 1 && p.power.denominator() <= MAX_EXPONENT_DENOM);
         assert!(p.byte_span.0 <= p.byte_span.1 && p.byte_span.1 <= input.text.len());
     }
     assert_eq!(res.parts.len(), res2.parts.len());

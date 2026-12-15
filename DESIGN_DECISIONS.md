@@ -224,3 +224,11 @@
   3. Restrict `PrecedingUnit` extraction to bounded integer temporal-index labels (`second`..`century`) tagged with `PrecedingUnitKind::TemporalIndex` (rejecting `"chapter 5"`, `"room 12"`, `"version 2"`, serial suffixes, and calendar dates).
   4. Extract `CountedEntity` conservatively from non-overlapping `dimensionless` quantities followed by lowercase countable plural/irregular/curated-singular words not registered as units in the active `Registry` and not in a verb/stopword exclusion list.
 - **Trade-offs**: Zero overhead on `parse()`, deterministic behavior, zero external NLP dependencies, and explicit documented scope boundaries (`#226`, `#168`, `#25` classified as partially resolved).
+
+## ADR-033: Stage 26.4 Exact Bounded Rational Dimensional Algebra (`GH #6`)
+- **Context**: Supporting fractional unit exponents (`5 m^0.5`, `10 m^(1/2)`, `10 (m/s)^(1/2)`, `2 (m^2)^(1/2)`) with exact cancellation (`m^(1/2) * m^(1/2) = m`) and hash/equality equivalence (`m^(2/4) == m^(1/2)`) cannot rely on floating-point `f64` exponents without precision drift and broken `Eq`/`Hash` keys.
+- **Decision**:
+  1. Introduce `RationalPower` (`num: i64`, `den: u32 >= 1`, GCD-reduced, canonical zero `0/1`, `MAX_EXPONENT_DENOM = 10_000`, `MAX_EXPONENT_NUM = 120_000`) in `src/dimension.rs` with zero new dependencies, `i128` intermediate checked arithmetic, `PartialEq<i64>`, and `From<i64>`.
+  2. Serialize integer powers as JSON integers (`"power": 2`) and fractional powers as canonical `"num/den"` strings (`"power": "1/2"`), preserving existing integer registries and custom registries while supporting rational dimensions.
+  3. Reject malformed fractional/parenthesized exponent syntax (`^(1/0)`, `^(0/0)`, `^(1/-2)`, `^0.1234567890123`, `^((1/2))`, `^(1/2)^2`, `^0.`, `^.5`, unclosed `^(`) in `UnitScanner` (`Err(())`) so base units are not partially consumed into misleading valid units.
+- **Trade-offs**: Changing `Dimension.power` from `i64` to `RationalPower` breaks Rust struct-literal construction (`Dimension { base, power: 2, surface }`) and direct `i64` binding, documented with migration via `Dimension::new` / `RationalPower::from` / `as_i64()`, while preserving `PartialEq<i64>`, `Dimension::new`, Python `int` parity, and integer JSON compatibility.

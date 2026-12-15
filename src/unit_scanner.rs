@@ -8,6 +8,7 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
+use crate::dimension::RationalPower;
 use crate::registry::UnitRegistry;
 use crate::unit::Unit;
 
@@ -35,7 +36,7 @@ pub struct ScannedUnitPart {
     /// Matched unit surface/symbol (with `.` stripped and exponent removed, matching `parse_unit`).
     pub unit_surface: String,
     /// Parsed exponent power (negative if preceded by a division operator).
-    pub power: i64,
+    pub power: RationalPower,
     /// Half-open UTF-8 byte span of this unit token inside the scanned buffer.
     pub byte_span: (usize, usize),
     /// Deterministic, sorted candidate units from the registry.
@@ -248,7 +249,7 @@ impl UnitScanner {
                 if !candidates.is_empty() {
                     return Some(ScannedUnitPart {
                         unit_surface: sym.clone(),
-                        power: 1,
+                        power: RationalPower::ONE,
                         byte_span: (p_start, num_start_b),
                         candidates,
                     });
@@ -273,7 +274,7 @@ impl UnitScanner {
                     if !candidates.is_empty() {
                         return Some(ScannedUnitPart {
                             unit_surface: token.to_string(),
-                            power: 1,
+                            power: RationalPower::ONE,
                             byte_span: (tok_start, ws_trimmed.len()),
                             candidates: candidates.clone(),
                         });
@@ -695,7 +696,7 @@ impl UnitScanner {
         if total_mul != 1 {
             for p in &mut parts {
                 let new_pow = p.power.checked_mul(total_mul)?;
-                if new_pow.abs() > MAX_UNIT_POWER {
+                if new_pow.to_f64().abs() > MAX_UNIT_POWER as f64 {
                     return None;
                 }
                 p.power = new_pow;
@@ -809,7 +810,9 @@ impl UnitScanner {
             let raw_surface = &rest[..key_len];
             let after_unit = &rest[key_len..];
 
-            let (mut exp_len, mut exp_power) = parse_unit_exponent(after_unit);
+            let Ok((mut exp_len, mut exp_power)) = parse_unit_exponent_rational(after_unit) else {
+                continue;
+            };
             if aggregate_compounds
                 && exp_len > 0
                 && after_unit
@@ -822,7 +825,7 @@ impl UnitScanner {
                     .is_some_and(|c| c.is_ascii_alphabetic() || matches!(c, '\'' | '"' | '′' | '″'))
             {
                 exp_len = 0;
-                exp_power = 1;
+                exp_power = RationalPower::ONE;
             }
             let total_end = pos + key_len + exp_len;
 
@@ -834,7 +837,7 @@ impl UnitScanner {
             } else {
                 exp_power
             };
-            if power.abs() > MAX_UNIT_POWER {
+            if power.to_f64().abs() > MAX_UNIT_POWER as f64 {
                 continue;
             }
 
@@ -923,10 +926,10 @@ fn superscript_digit_or_sign(ch: char) -> Option<char> {
     }
 }
 
-/// Parses an optional group exponent after `')'`, rejecting malformed `^`, overflow,
-/// chained exponents (`^2^3`), or fractional exponents (`^0.5`).
-fn parse_group_exponent(s: &str) -> Option<(usize, i64)> {
-    let (exp_len, exp_power) = parse_unit_exponent(s);
+/// Parses an optional group exponent after `')'`, supporting integers, decimals (`^0.5`),
+/// and parenthesized rationals (`^(1/2)`), while rejecting malformed `^`, overflow, or chained exponents (`^2^3`).
+fn parse_group_exponent(s: &str) -> Option<(usize, RationalPower)> {
+    let (exp_len, exp_power) = parse_unit_exponent_rational(s).ok()?;
     if s.starts_with('^') && exp_len == 0 {
         return None;
     }
@@ -940,14 +943,15 @@ fn parse_group_exponent(s: &str) -> Option<(usize, i64)> {
     Some((exp_len, exp_power))
 }
 
-/// Parses an optional unit exponent (`^?-?[0-9⁰-⁹⁻]+` or ` squared`/` cubed`).
-/// Returns `(consumed_bytes, power)`.
-fn parse_unit_exponent(s: &str) -> (usize, i64) {
+/// Parses an optional unit exponent (`^?-?[0-9⁰-⁹⁻]+`, `^-?\d+\.\d+`, `^(-?\d+/\d+)`, or ` squared`/` cubed`).
+/// Returns `Ok((consumed_bytes, power))`, or `Err(())` when explicit fractional/parenthesized
+/// `^` exponent syntax is malformed (so callers do not partially consume the base unit).
+fn parse_unit_exponent_rational(s: &str) -> Result<(usize, RationalPower), ()> {
     if let Some(head) = s.get(..8) {
         if head.eq_ignore_ascii_case(" squared") {
             let after = &s[8..];
             if after.is_empty() || !after.chars().next().is_some_and(is_word_char) {
-                return (8, 2);
+                return Ok((8, RationalPower::from_int(2)));
             }
         }
     }
@@ -955,8 +959,86 @@ fn parse_unit_exponent(s: &str) -> (usize, i64) {
         if head.eq_ignore_ascii_case(" cubed") {
             let after = &s[6..];
             if after.is_empty() || !after.chars().next().is_some_and(is_word_char) {
-                return (6, 3);
+                return Ok((6, RationalPower::from_int(3)));
             }
+        }
+    }
+
+    // Parenthesized rational / decimal exponent: `^(1/2)`, `^(-1/2)`, `^(0.5)`
+    if let Some(after_caret) = s.strip_prefix("^(") {
+        let Some(close_idx) = after_caret.find(')') else {
+            return Err(());
+        };
+        let inner = &after_caret[..close_idx];
+        if inner.contains('(') || inner.contains('^') {
+            return Err(());
+        }
+        let trimmed = inner.trim();
+        let rp = if let Some((n_str, d_str)) = trimmed.split_once('/') {
+            let n_t = n_str.trim();
+            let d_t = d_str.trim();
+            if d_t.starts_with('-') || d_t.starts_with('+') {
+                return Err(());
+            }
+            if n_t.len() > 8 || d_t.len() > 6 {
+                return Err(());
+            }
+            let n_body = n_t.strip_prefix('-').unwrap_or(n_t);
+            if n_body.is_empty()
+                || d_t.is_empty()
+                || !n_body.bytes().all(|b| b.is_ascii_digit())
+                || !d_t.bytes().all(|b| b.is_ascii_digit())
+            {
+                return Err(());
+            }
+            let n = n_t.parse::<i64>().map_err(|_| ())?;
+            let d = d_t.parse::<i64>().map_err(|_| ())?;
+            RationalPower::new(n, d).ok_or(())?
+        } else {
+            RationalPower::from_decimal_str(trimmed).ok_or(())?
+        };
+        if rp.to_f64().abs() > MAX_UNIT_POWER as f64 {
+            return Err(());
+        }
+        let consumed = 2 + close_idx + 1;
+        if s[consumed..].starts_with('^') {
+            return Err(());
+        }
+        return Ok((consumed, rp));
+    }
+
+    // Decimal exponent with explicit caret: `^0.5`, `^-0.5`
+    if let Some(after_caret) = s.strip_prefix('^') {
+        if after_caret.starts_with('.') || after_caret.starts_with("-.") {
+            return Err(());
+        }
+        let mut idx = 0usize;
+        if after_caret.starts_with('-') {
+            idx = 1;
+        }
+        let int_digits = after_caret[idx..]
+            .bytes()
+            .take_while(|b| b.is_ascii_digit())
+            .count();
+        if int_digits > 0 && after_caret[idx + int_digits..].starts_with('.') {
+            let frac_start = idx + int_digits + 1;
+            let frac_digits = after_caret[frac_start..]
+                .bytes()
+                .take_while(|b| b.is_ascii_digit())
+                .count();
+            let total_body = frac_start + frac_digits;
+            // Reject `^0.`, `^0.5.5`, `^0.5^2`, or overly long decimals
+            if frac_digits == 0
+                || after_caret[total_body..].starts_with('.')
+                || after_caret[total_body..].starts_with('^')
+            {
+                return Err(());
+            }
+            let rp = RationalPower::from_decimal_str(&after_caret[..total_body]).ok_or(())?;
+            if rp.to_f64().abs() > MAX_UNIT_POWER as f64 {
+                return Err(());
+            }
+            return Ok((1 + total_body, rp));
         }
     }
 
@@ -987,11 +1069,11 @@ fn parse_unit_exponent(s: &str) -> (usize, i64) {
     }
 
     if consumed == 0 || digits == "-" {
-        return (0, 1);
+        return Ok((0, RationalPower::ONE));
     }
 
     match digits.parse::<i64>() {
-        Ok(p) if p.abs() <= MAX_UNIT_POWER => (idx + consumed, p),
-        _ => (0, 1),
+        Ok(p) if p.abs() <= MAX_UNIT_POWER => Ok((idx + consumed, RationalPower::from_int(p))),
+        _ => Ok((0, RationalPower::ONE)),
     }
 }

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use indexmap::IndexMap;
 
-use crate::dimension::{Dimension, key_from_dimensions};
+use crate::dimension::{Dimension, RationalPower, key_from_dimensions};
 use crate::entity::Entity;
 use crate::error::QuantulumError;
 use crate::normalize::{OffsetMap, clean_text};
@@ -179,35 +179,38 @@ fn build_unit_source_metadata(
 pub fn build_unit_name(dimensions: &[Dimension]) -> String {
     let mut name = String::new();
     for dim in dimensions {
-        if dim.power < 0 {
+        if dim.power.is_negative() {
             name.push_str("per ");
         }
-        let power = dim.power.unsigned_abs();
-        match power {
-            1 => name.push_str(&dim.base),
-            2 => {
-                name.push_str("square ");
-                name.push_str(&dim.base);
+        if let Some(abs_pow) = dim.power.checked_abs() {
+            match abs_pow.as_i64() {
+                Some(1) => name.push_str(&dim.base),
+                Some(2) => {
+                    name.push_str("square ");
+                    name.push_str(&dim.base);
+                }
+                Some(3) => {
+                    name.push_str("cubic ");
+                    name.push_str(&dim.base);
+                }
+                _ => {
+                    name.push_str(&dim.base);
+                    name.push_str(&format!(" to the {abs_pow}"));
+                }
             }
-            3 => {
-                name.push_str("cubic ");
-                name.push_str(&dim.base);
-            }
-            p => {
-                name.push_str(&dim.base);
-                name.push_str(&format!(" to the {p}"));
-            }
+        } else {
+            name.push_str(&dim.base);
         }
         name.push(' ');
     }
     name.trim().to_string()
 }
 
-/// Combines repeated base units using checked addition and drops cancelled (power == 0) bases.
+/// Combines repeated base units using checked rational addition and drops cancelled (power == 0) bases.
 pub fn canonicalize_dimensions(dims: &[Dimension]) -> Result<Vec<Dimension>, QuantulumError> {
-    let mut acc: IndexMap<String, i64> = IndexMap::new();
+    let mut acc: IndexMap<String, RationalPower> = IndexMap::new();
     for d in dims {
-        let entry = acc.entry(d.base.clone()).or_insert(0);
+        let entry = acc.entry(d.base.clone()).or_insert(RationalPower::ZERO);
         *entry = entry
             .checked_add(d.power)
             .ok_or(QuantulumError::InvalidDimensionPower {
@@ -217,7 +220,7 @@ pub fn canonicalize_dimensions(dims: &[Dimension]) -> Result<Vec<Dimension>, Qua
     }
     Ok(acc
         .into_iter()
-        .filter(|(_, p)| *p != 0)
+        .filter(|(_, p)| !p.is_zero())
         .map(|(base, power)| Dimension::new(base, power))
         .collect())
 }
@@ -228,16 +231,21 @@ pub fn get_entity_candidates_from_dimensions(
     dimensions: &[Dimension],
     registry: &Registry,
 ) -> Vec<Arc<Entity>> {
-    let mut by_entity: BTreeMap<String, i64> = BTreeMap::new();
+    let mut by_entity: BTreeMap<String, RationalPower> = BTreeMap::new();
     for d in dimensions {
         if let Some(u) = registry.units.get(&d.base) {
             let ent_name = u.entity.name.clone();
-            let entry = by_entity.entry(ent_name).or_insert(0);
-            *entry = entry.saturating_add(d.power);
+            let entry = by_entity.entry(ent_name).or_insert(RationalPower::ZERO);
+            if let Some(sum) = entry.checked_add(d.power) {
+                *entry = sum;
+            }
         }
     }
 
-    let key: Vec<(String, i64)> = by_entity.into_iter().filter(|(_, p)| *p != 0).collect();
+    let key: Vec<(String, RationalPower)> = by_entity
+        .into_iter()
+        .filter(|(_, p)| !p.is_zero())
+        .collect();
     if key.is_empty() {
         if let Some(dimless) = registry.entities.get("dimensionless") {
             return vec![Arc::clone(dimless)];
@@ -266,25 +274,36 @@ pub fn get_entity_candidates_from_dimensions(
     }
 
     // A3: One-step entity dimension expansion & cancellation (e.g. power * time = (energy * time^-1) * time -> energy)
-    let mut expanded: BTreeMap<String, i64> = BTreeMap::new();
+    let mut expanded: BTreeMap<String, RationalPower> = BTreeMap::new();
     let mut did_expand = false;
     for (ent_name, pow) in &key {
         if let Some(ent) = registry.entities.get(ent_name) {
             if !ent.dimensions.is_empty() {
                 did_expand = true;
                 for sub in &ent.dimensions {
-                    let e = expanded.entry(sub.base.clone()).or_insert(0);
-                    *e = e.saturating_add(sub.power.saturating_mul(*pow));
+                    let e = expanded
+                        .entry(sub.base.clone())
+                        .or_insert(RationalPower::ZERO);
+                    if let Some(prod) = sub.power.checked_mul(*pow) {
+                        if let Some(sum) = e.checked_add(prod) {
+                            *e = sum;
+                        }
+                    }
                 }
                 continue;
             }
         }
-        let e = expanded.entry(ent_name.clone()).or_insert(0);
-        *e = e.saturating_add(*pow);
+        let e = expanded
+            .entry(ent_name.clone())
+            .or_insert(RationalPower::ZERO);
+        if let Some(sum) = e.checked_add(*pow) {
+            *e = sum;
+        }
     }
 
     if did_expand {
-        let exp_key: Vec<(String, i64)> = expanded.into_iter().filter(|(_, p)| *p != 0).collect();
+        let exp_key: Vec<(String, RationalPower)> =
+            expanded.into_iter().filter(|(_, p)| !p.is_zero()).collect();
         if exp_key.len() == 1 && exp_key[0].1 == 1 {
             if let Some(single) = registry.entities.get(&exp_key[0].0) {
                 return vec![Arc::clone(single)];

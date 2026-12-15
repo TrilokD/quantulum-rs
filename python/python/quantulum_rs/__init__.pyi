@@ -1,17 +1,22 @@
-from typing import Any, Iterable, Optional, Sequence, Tuple
+from fractions import Fraction
+from typing import Any, Iterable, Optional, Sequence, Tuple, Union
 
 __version__: str
 
 class Dimension:
     base: str
-    power: int
+    power: Union[int, float]
+    numerator: int
+    denominator: int
+    is_integer: bool
     surface: Optional[str]
     def __init__(
         self,
         base: str,
-        power: int = 1,
+        power: Union[int, float, str, Fraction] = 1,
         surface: Optional[str] = None,
     ) -> None: ...
+    def to_fraction(self) -> Fraction: ...
     def to_dict(self) -> dict[str, Any]: ...
     @classmethod
     def from_dict(cls, ddict: dict[str, Any]) -> Dimension: ...
