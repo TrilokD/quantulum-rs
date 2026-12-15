@@ -28,7 +28,8 @@ use quantulum_rs::{
     CommonWordsLimits as RustCommonWordsLimits, ContextDataset,
     ContextDatasetLimits as RustContextDatasetLimits, ConversionError,
     CountedEntity as RustCountedEntity, Dimension as RustDimension,
-    DimensionAxis as RustDimensionAxis, Entity as RustEntity,
+    DimensionAxis as RustDimensionAxis, DisambiguationCandidateScore as RustCandidateScore,
+    DisambiguationDiagnostic as RustDiagnostic, Entity as RustEntity,
     EquivalentRange as RustEquivalentRange, GeometricDimension as RustGeometricDimension,
     PrecedingUnit as RustPrecedingUnit, PrecedingUnitKind as RustPrecedingUnitKind,
     Quantity as RustQuantity, QuantulumError, QuantulumParser as RustParser,
@@ -1630,6 +1631,25 @@ impl PyQuantulumParser {
         Ok(quantities.iter().map(PyQuantity::from).collect())
     }
 
+    /// Parses `text` and returns `(quantities, diagnostics)` with opt-in disambiguation diagnostics.
+    fn parse_with_diagnostics(
+        &self,
+        py: Python<'_>,
+        text: &str,
+    ) -> PyResult<(Vec<PyQuantity>, Vec<PyDisambiguationDiagnostic>)> {
+        let parser = Arc::clone(&self.inner);
+        let (quantities, diagnostics) = py
+            .detach(|| parser.parse_with_diagnostics(text))
+            .map_err(map_quantulum_err)?;
+        Ok((
+            quantities.iter().map(PyQuantity::from).collect(),
+            diagnostics
+                .iter()
+                .map(PyDisambiguationDiagnostic::from)
+                .collect(),
+        ))
+    }
+
     /// Parses a sequence of `texts` in order with granular `SourceMetadata` populated.
     fn parse_many_with_metadata(
         &self,
@@ -2276,6 +2296,124 @@ fn parse_structured(py: Python<'_>, text: &str, lang: &str) -> PyResult<PyStruct
     Ok(PyStructuredExtraction::from(&extraction))
 }
 
+/// Ranked candidate entry in `DisambiguationDiagnostic`.
+#[pyclass(name = "DisambiguationCandidateScore", module = "quantulum_rs._native", from_py_object)]
+#[derive(Clone)]
+struct PyDisambiguationCandidateScore {
+    #[pyo3(get)]
+    name: String,
+    #[pyo3(get)]
+    entity: String,
+    #[pyo3(get)]
+    relative_score: f64,
+    #[pyo3(get)]
+    dataset_overlap_count: usize,
+}
+
+impl From<&RustCandidateScore> for PyDisambiguationCandidateScore {
+    fn from(s: &RustCandidateScore) -> Self {
+        Self {
+            name: s.name.clone(),
+            entity: s.entity.clone(),
+            relative_score: s.relative_score,
+            dataset_overlap_count: s.dataset_overlap_count,
+        }
+    }
+}
+
+#[pymethods]
+impl PyDisambiguationCandidateScore {
+    fn __repr__(&self) -> String {
+        format!(
+            "DisambiguationCandidateScore(name={:?}, entity={:?}, relative_score={})",
+            self.name, self.entity, self.relative_score
+        )
+    }
+}
+
+/// Opt-in diagnostic trace for a single disambiguated `Quantity`.
+#[pyclass(name = "DisambiguationDiagnostic", module = "quantulum_rs._native", from_py_object)]
+#[derive(Clone)]
+struct PyDisambiguationDiagnostic {
+    #[pyo3(get)]
+    surface: String,
+    #[pyo3(get)]
+    span: (usize, usize),
+    #[pyo3(get)]
+    selected_unit: String,
+    #[pyo3(get)]
+    selected_entity: String,
+    #[pyo3(get)]
+    backend: String,
+    #[pyo3(get)]
+    used_fallback: bool,
+    #[pyo3(get)]
+    evidence_tokens: Vec<String>,
+    #[pyo3(get)]
+    unit_candidates: Vec<PyDisambiguationCandidateScore>,
+    #[pyo3(get)]
+    entity_candidates: Vec<PyDisambiguationCandidateScore>,
+}
+
+impl From<&RustDiagnostic> for PyDisambiguationDiagnostic {
+    fn from(d: &RustDiagnostic) -> Self {
+        Self {
+            surface: d.surface.clone(),
+            span: d.span,
+            selected_unit: d.selected_unit.clone(),
+            selected_entity: d.selected_entity.clone(),
+            backend: d.backend.clone(),
+            used_fallback: d.used_fallback,
+            evidence_tokens: d.evidence_tokens.clone(),
+            unit_candidates: d
+                .unit_candidates
+                .iter()
+                .map(PyDisambiguationCandidateScore::from)
+                .collect(),
+            entity_candidates: d
+                .entity_candidates
+                .iter()
+                .map(PyDisambiguationCandidateScore::from)
+                .collect(),
+        }
+    }
+}
+
+#[pymethods]
+impl PyDisambiguationDiagnostic {
+    fn __repr__(&self) -> String {
+        format!(
+            "DisambiguationDiagnostic(selected_unit={:?}, backend={:?}, used_fallback={})",
+            self.selected_unit, self.backend, self.used_fallback
+        )
+    }
+}
+
+/// Parses `text` and returns `(quantities, diagnostics)` using the shared `en_US` registry.
+#[pyfunction]
+#[pyo3(signature = (text, lang="en_US"))]
+fn parse_with_diagnostics(
+    py: Python<'_>,
+    text: &str,
+    lang: &str,
+) -> PyResult<(Vec<PyQuantity>, Vec<PyDisambiguationDiagnostic>)> {
+    if lang != "en_US" {
+        return Err(PyValueError::new_err(format!(
+            "unsupported language {lang:?}; only \"en_US\" is supported"
+        )));
+    }
+    let (quantities, diagnostics) = py
+        .detach(|| quantulum_rs::parse_with_diagnostics(text))
+        .map_err(map_quantulum_err)?;
+    Ok((
+        quantities.iter().map(PyQuantity::from).collect(),
+        diagnostics
+            .iter()
+            .map(PyDisambiguationDiagnostic::from)
+            .collect(),
+    ))
+}
+
 /// Converts numeric `value` from `from_unit` to `to_unit` using the shared `en_US` registry.
 #[pyfunction]
 fn convert_value(value: f64, from_unit: &str, to_unit: &str) -> PyResult<f64> {
@@ -2326,6 +2464,8 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyCommonWordsLimits>()?;
     m.add_class::<PyContextDatasetLimits>()?;
     m.add_class::<PyUnitPreferenceLimits>()?;
+    m.add_class::<PyDisambiguationCandidateScore>()?;
+    m.add_class::<PyDisambiguationDiagnostic>()?;
     m.add_class::<PyQuantulumParser>()?;
     m.add_function(wrap_pyfunction!(is_potion_available, m)?)?;
     m.add_function(wrap_pyfunction!(convert_value, m)?)?;
@@ -2337,6 +2477,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(parse_with_metadata, m)?)?;
     m.add_function(wrap_pyfunction!(parse_many_with_metadata, m)?)?;
     m.add_function(wrap_pyfunction!(parse_structured, m)?)?;
+    m.add_function(wrap_pyfunction!(parse_with_diagnostics, m)?)?;
     m.add_function(wrap_pyfunction!(inline_parse, m)?)?;
     m.add_function(wrap_pyfunction!(inline_parse_and_replace, m)?)?;
     m.add_function(wrap_pyfunction!(inline_parse_and_expand, m)?)?;

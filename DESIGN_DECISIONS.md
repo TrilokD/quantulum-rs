@@ -251,3 +251,13 @@
   - Supports affine temperatures (`K`, `°C`, `°F`, `°R`) with below-absolute-zero validation, separate `convert_temperature_difference` delta scaling, and `AffineInCompound` rejection.
   - Supports SI (`24`) and IEC (`10`) prefixes, custom derived units via `Unit.dimensions` (bounded by `MAX_CONVERSION_DEPTH = 4` with cycle detection), and custom-unit entity verification (`IncompatibleCustomUnit`).
 - **Trade-offs**: Covers `289 / 559` registered units in the default `en_US` registry (`270` excluded for currency/FX, logarithmic scales, or region/context ambiguity); ad-hoc compound string conversions (`convert_value(72.0, "kilometre/hour", "metre/second")`) construct a `UnitScanner` on demand unless pre-resolved `Unit`s (`convert_quantity` / `convert_unit_value`) are passed.
+
+
+## ADR-036: Distance-Weighted Local Disambiguation, Opt-In Diagnostics & Bounded Noun Phrases (Stage 27.3)
+
+- **Decision**:
+  1. Add 3-tier token-distance weighting (`DocumentTokens::window_words_with_distances`: immediate `<= 3` tokens `+4.0`/`+2.5`, local `4..=8` tokens `+2.5`/`+1.5`, far `9..=48` tokens `+1.0`/`+0.75`) in `src/disambiguate.rs` and restore ambiguous single-unit candidates in `src/postprocess.rs` after trailing preposition pruning (`"22 F in the filter"`).
+  2. Add opt-in `parse_with_diagnostics` returning `(Vec<Quantity>, Vec<DisambiguationDiagnostic>)` (`DisambiguationCandidateScore` with `relative_score` explicitly documented as non-probabilistic, `used_fallback`, `evidence_tokens`, and `backend` `"heuristic"`/`"potion"`/`"custom"`), preserving `Quantity` fields and zero-allocation ordinary `parse()`.
+  3. Extend `src/structured.rs` for parenthesized measurement-heading bare units (`"Temperature (°C)"`, `"Mass (kg)"`, `"Units: kg/m^3"`, `GH #226`) and 1–2 modifier counted noun phrases (`"50 electric cars"`, `"12 large books"`, `"3 desktop computers"`, `GH #25`), rejecting adverbs (`-ly`), verbs, and registered units.
+  4. Schedule optional neural training/dataset ingestion tooling (`GH #116` / `Stage 27.1`) for a dedicated future stage (`Stage 28`) with clean-room dataset licensing (`MIT`/`CC0` or user-supplied data), `tokenizers` + ONNX export, and validation harness.
+- **Rationale**: Fixes conflicting-context disambiguation (`"350 F, near the 10 F capacitor"`), candidate loss after preposition pruning (`"22 F in the filter"`), and multi-word counted noun phrases without introducing mandatory NLP dependencies, unbounded caches, or breaking `Quantity` serialization.

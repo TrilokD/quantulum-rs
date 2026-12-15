@@ -58,6 +58,16 @@ pub trait Disambiguator: Send + Sync {
     ) -> usize {
         self.choose_entity(text, candidates, span)
     }
+
+    /// Returns the short backend identifier (e.g. `"heuristic"`, `"potion"`, `"custom"`).
+    fn backend_name(&self) -> &'static str {
+        "custom"
+    }
+
+    /// Optional hook returning `&HeuristicDisambiguator` for detailed opt-in diagnostics.
+    fn as_heuristic(&self) -> Option<&crate::disambiguate::HeuristicDisambiguator> {
+        None
+    }
 }
 
 /// Structured measurement candidate produced by Stage 3 (before contextual disambiguation).

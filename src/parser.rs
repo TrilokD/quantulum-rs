@@ -4,7 +4,8 @@ use std::sync::{Arc, LazyLock};
 
 use crate::convert::{ConversionError, UnitConverter};
 use crate::disambiguate::{
-    ContextDataset, DocumentTokens, HeuristicDisambiguator, UnitPreferences,
+    ContextDataset, DisambiguationCandidateScore, DisambiguationDiagnostic, DocumentTokens,
+    HeuristicDisambiguator, UnitPreferences,
 };
 use crate::error::QuantulumError;
 use crate::measurement::{Disambiguator, reconcile_unit_from_dimensions};
@@ -57,6 +58,17 @@ pub fn parse_structured(text: &str) -> Result<StructuredExtraction, QuantulumErr
         .as_ref()
         .map_err(|e| QuantulumError::RegistryInit(e.clone()))?;
     parser.parse_structured(text)
+}
+
+/// Parses `text` and returns both resolved [`Quantity`] values and opt-in
+/// [`DisambiguationDiagnostic`] traces using the shared default registry.
+pub fn parse_with_diagnostics(
+    text: &str,
+) -> Result<(Vec<Quantity>, Vec<DisambiguationDiagnostic>), QuantulumError> {
+    let parser = DEFAULT_PARSER
+        .as_ref()
+        .map_err(|e| QuantulumError::RegistryInit(e.clone()))?;
+    parser.parse_with_diagnostics(text)
 }
 
 /// Parses `text` and inserts `{<spoken>}` annotations after each quantity span,
@@ -208,7 +220,7 @@ impl QuantulumParser {
     /// post-processing -> consecutive range/coordination -> contextual disambiguation.
     pub fn parse(&self, text: &str) -> Result<Vec<Quantity>, QuantulumError> {
         let mut out = Vec::new();
-        self.parse_internal(text, false, |quantity, _| out.push(quantity))?;
+        self.parse_internal(text, false, None, |quantity, _| out.push(quantity))?;
         Ok(out)
     }
 
@@ -219,13 +231,28 @@ impl QuantulumParser {
         text: &str,
     ) -> Result<Vec<AnnotatedQuantity>, QuantulumError> {
         let mut out = Vec::new();
-        self.parse_internal(text, true, |quantity, meta| {
+        self.parse_internal(text, true, None, |quantity, meta| {
             out.push(AnnotatedQuantity::new(
                 quantity,
                 meta.expect("metadata collected"),
             ));
         })?;
         Ok(out)
+    }
+
+    /// Parses `text` and returns resolved [`Quantity`] values alongside opt-in
+    /// [`DisambiguationDiagnostic`] traces (candidate rankings, matched contextual
+    /// evidence tokens, backend identifier, and fallback status).
+    pub fn parse_with_diagnostics(
+        &self,
+        text: &str,
+    ) -> Result<(Vec<Quantity>, Vec<DisambiguationDiagnostic>), QuantulumError> {
+        let mut quantities = Vec::new();
+        let mut diagnostics = Vec::new();
+        self.parse_internal(text, false, Some(&mut diagnostics), |quantity, _| {
+            quantities.push(quantity);
+        })?;
+        Ok((quantities, diagnostics))
     }
 
     /// Parses `text` and returns a [`StructuredExtraction`] containing the
@@ -295,6 +322,7 @@ impl QuantulumParser {
         &self,
         text: &str,
         collect_metadata: bool,
+        mut diag_out: Option<&mut Vec<DisambiguationDiagnostic>>,
         mut sink: F,
     ) -> Result<(), QuantulumError>
     where
@@ -318,14 +346,25 @@ impl QuantulumParser {
             .iter()
             .any(|c| c.unit_candidates.len() > 1 || c.entity_candidates.len() > 1);
         let doc_tokens = needs_disambig.then(|| DocumentTokens::new(text));
+        let heur = self.disambiguator.as_heuristic();
+        let backend = self.disambiguator.backend_name().to_string();
 
         for cand in candidates {
-            let window: Vec<&str> = doc_tokens
-                .as_ref()
-                .map(|dt| dt.window_words(Some(cand.span)))
-                .unwrap_or_default();
+            let mut diag_used_fallback = false;
+            let mut diag_evidence: Vec<String> = Vec::new();
+            let mut diag_unit_scores: Vec<DisambiguationCandidateScore> = Vec::new();
+            let mut diag_entity_scores: Vec<DisambiguationCandidateScore> = Vec::new();
 
             let mut unit: Unit = if cand.unit_candidates.len() == 1 {
+                if diag_out.is_some() {
+                    let u = &cand.unit_candidates[0];
+                    diag_unit_scores.push(DisambiguationCandidateScore {
+                        name: u.name.clone(),
+                        entity: u.entity.name.clone(),
+                        relative_score: 0.0,
+                        dataset_overlap_count: 0,
+                    });
+                }
                 (*cand.unit_candidates[0]).clone()
             } else {
                 let unit_surf = cand
@@ -334,13 +373,48 @@ impl QuantulumParser {
                     .and_then(|d| d.first())
                     .and_then(|d| d.surface.as_deref())
                     .unwrap_or("");
-                let idx = self.disambiguator.choose_unit_windowed(
-                    unit_surf,
-                    text,
-                    &cand.unit_candidates,
-                    Some(cand.span),
-                    &window,
-                );
+                let idx = if let Some(h) = heur {
+                    let weighted_win = doc_tokens
+                        .as_ref()
+                        .map(|dt| dt.window_words_with_distances(Some(cand.span)))
+                        .unwrap_or_default();
+                    if diag_out.is_some() {
+                        let (i, fb, ev, scores) = h.diagnose_unit_weighted(
+                            unit_surf,
+                            &cand.unit_candidates,
+                            &weighted_win,
+                        );
+                        diag_used_fallback = fb;
+                        diag_evidence.extend(ev);
+                        diag_unit_scores = scores;
+                        i
+                    } else {
+                        h.choose_unit_weighted(unit_surf, &cand.unit_candidates, &weighted_win)
+                    }
+                } else {
+                    let window: Vec<&str> = doc_tokens
+                        .as_ref()
+                        .map(|dt| dt.window_words(Some(cand.span)))
+                        .unwrap_or_default();
+                    let i = self.disambiguator.choose_unit_windowed(
+                        unit_surf,
+                        text,
+                        &cand.unit_candidates,
+                        Some(cand.span),
+                        &window,
+                    );
+                    if diag_out.is_some() {
+                        for (ci, u) in cand.unit_candidates.iter().enumerate() {
+                            diag_unit_scores.push(DisambiguationCandidateScore {
+                                name: u.name.clone(),
+                                entity: u.entity.name.clone(),
+                                relative_score: if ci == i { 1.0 } else { 0.0 },
+                                dataset_overlap_count: 0,
+                            });
+                        }
+                    }
+                    i
+                };
                 let chosen = &cand.unit_candidates[idx.min(cand.unit_candidates.len() - 1)];
                 // Preserve power / original_dimensions if a single unit had non-1 power
                 if let Some(orig_dims) = &cand.original_dimensions {
@@ -363,12 +437,47 @@ impl QuantulumParser {
             };
 
             if cand.entity_candidates.len() > 1 && cand.unit_candidates.len() == 1 {
-                let idx = self.disambiguator.choose_entity_windowed(
-                    text,
-                    &cand.entity_candidates,
-                    Some(cand.span),
-                    &window,
-                );
+                let idx = if let Some(h) = heur {
+                    let weighted_win = doc_tokens
+                        .as_ref()
+                        .map(|dt| dt.window_words_with_distances(Some(cand.span)))
+                        .unwrap_or_default();
+                    if diag_out.is_some() {
+                        let (i, ev, scores) =
+                            h.diagnose_entity_weighted(&cand.entity_candidates, &weighted_win);
+                        for tok in ev {
+                            if !diag_evidence.iter().any(|x| x == &tok) {
+                                diag_evidence.push(tok);
+                            }
+                        }
+                        diag_entity_scores = scores;
+                        i
+                    } else {
+                        h.choose_entity_weighted(&cand.entity_candidates, &weighted_win)
+                    }
+                } else {
+                    let window: Vec<&str> = doc_tokens
+                        .as_ref()
+                        .map(|dt| dt.window_words(Some(cand.span)))
+                        .unwrap_or_default();
+                    let i = self.disambiguator.choose_entity_windowed(
+                        text,
+                        &cand.entity_candidates,
+                        Some(cand.span),
+                        &window,
+                    );
+                    if diag_out.is_some() {
+                        for (ci, e) in cand.entity_candidates.iter().enumerate() {
+                            diag_entity_scores.push(DisambiguationCandidateScore {
+                                name: e.name.clone(),
+                                entity: e.name.clone(),
+                                relative_score: if ci == i { 1.0 } else { 0.0 },
+                                dataset_overlap_count: 0,
+                            });
+                        }
+                    }
+                    i
+                };
                 let chosen_ent = &cand.entity_candidates[idx.min(cand.entity_candidates.len() - 1)];
                 unit.entity = (**chosen_ent).clone();
             }
@@ -409,6 +518,20 @@ impl QuantulumParser {
                         }
                     }
                 }
+            }
+
+            if let Some(diags) = diag_out.as_deref_mut() {
+                diags.push(DisambiguationDiagnostic {
+                    surface: final_surface.clone(),
+                    span: final_span,
+                    selected_unit: unit.name.clone(),
+                    selected_entity: unit.entity.name.clone(),
+                    backend: backend.clone(),
+                    used_fallback: diag_used_fallback,
+                    evidence_tokens: diag_evidence,
+                    unit_candidates: diag_unit_scores,
+                    entity_candidates: diag_entity_scores,
+                });
             }
 
             let quantity = Quantity {

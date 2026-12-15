@@ -456,13 +456,20 @@ pub(crate) fn extract_geometric_dimensions(
 
 static BARE_CONTEXT_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"(?i)\b(?:(?:measured|expressed|recorded|given|reported|specified|calibrated|rated|weighted|weighed|computed|calculated|estimated|stored|delivered|sold|priced|quoted|listed|defined|converted)\s+in|(?:temperature|capacity|distance|pressure|mass|weight|length|width|height|depth|volume|area|speed|velocity|acceleration|energy|power|voltage|current|resistance|frequency|force|torque|density|concentration|flow|rate|duration|time|size|cost|price|value|units)\s+(?:is\s+|are\s+|was\s+|were\s+)?in)\s+",
+        r"(?i)\b(?:(?:measured|expressed|recorded|given|reported|specified|calibrated|rated|weighted|weighed|computed|calculated|estimated|stored|delivered|sold|priced|quoted|listed|defined|converted)\s+in|(?:temperature|capacity|distance|pressure|mass|weight|length|width|height|depth|volume|area|speed|velocity|acceleration|energy|power|voltage|current|resistance|frequency|force|torque|density|concentration|flow|rate|duration|time|size|cost|price|value|units)\s+(?:is\s+|are\s+|was\s+|were\s+)?in|units?\s*:)\s+",
     )
     .expect("BARE_CONTEXT_RE valid")
 });
 
 static BARE_PAREN_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\(([^()\n]{2,48})\)").expect("BARE_PAREN_RE valid"));
+
+static BARE_HEADING_PAREN_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\b(?:temperature|capacity|distance|pressure|mass|weight|length|width|height|depth|volume|area|speed|velocity|acceleration|energy|power|voltage|current|resistance|frequency|force|torque|density|concentration|flow|rate|duration|time|units?)\s*\(([^()\n]{1,48})\)",
+    )
+    .expect("BARE_HEADING_PAREN_RE valid")
+});
 
 static PRECEDING_TEMPORAL_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b(?P<unit>second|minute|hour|day|week|month|year|decade|century)[ \t]+(?P<num>[1-9]\d{0,5})\b")
@@ -473,11 +480,17 @@ fn spans_overlap(a: (usize, usize), b: (usize, usize)) -> bool {
     a.0 < b.1 && b.0 < a.1
 }
 
-fn overlaps_quantities(span: (usize, usize), quantities: &[AnnotatedQuantity]) -> bool {
-    quantities
-        .iter()
-        .filter_map(|aq| aq.quantity.span)
-        .any(|q_span| spans_overlap(span, q_span))
+fn overlaps_bare_quantities(span: (usize, usize), quantities: &[AnnotatedQuantity]) -> bool {
+    quantities.iter().any(|aq| {
+        let Some(q_span) = aq.quantity.span else {
+            return false;
+        };
+        if !spans_overlap(span, q_span) {
+            return false;
+        }
+        // Allow bare unit to cover an internal dimensionless exponent digit (e.g. `3` in `kg/m^3`).
+        !(aq.quantity.unit.name == "dimensionless" && q_span.0 > span.0 && q_span.1 <= span.1)
+    })
 }
 
 fn is_bare_ambiguous_short_surface(surface: &str) -> bool {
@@ -659,7 +672,7 @@ pub(crate) fn extract_bare_units(
             strict_compound_delimiters,
         };
         if let Some(bu) = resolve_bare_unit_at(text, sub, unit_start_b, &ctx)? {
-            if !overlaps_quantities(bu.span, quantities)
+            if !overlaps_bare_quantities(bu.span, quantities)
                 && !out.iter().any(|b| spans_overlap(b.span, bu.span))
             {
                 out.push(bu);
@@ -697,7 +710,35 @@ pub(crate) fn extract_bare_units(
         };
         if let Some(bu) = resolve_bare_unit_at(text, inner_str, unit_start_b, &ctx)? {
             if bu.surface.len() == inner_str.len()
-                && !overlaps_quantities(bu.span, quantities)
+                && !overlaps_bare_quantities(bu.span, quantities)
+                && !out.iter().any(|b| spans_overlap(b.span, bu.span))
+            {
+                out.push(bu);
+            }
+        }
+    }
+
+    // Measurement heading / table-label parenthesized units such as `"Temperature (°C)"`, `"Mass (kg)"`.
+    for caps in BARE_HEADING_PAREN_RE.captures_iter(text) {
+        let Some(inner) = caps.get(1) else {
+            continue;
+        };
+        let inner_str = inner.as_str().trim();
+        let unit_start_b =
+            inner.start() + (inner.as_str().len() - inner.as_str().trim_start().len());
+        if dt.is_none() {
+            dt = Some(DocumentTokens::new(text));
+        }
+        let ctx = BareScanCtx {
+            scanner,
+            registry,
+            disambiguator,
+            doc_tokens: dt.as_ref(),
+            strict_compound_delimiters,
+        };
+        if let Some(bu) = resolve_bare_unit_at(text, inner_str, unit_start_b, &ctx)? {
+            if bu.surface.len() == inner_str.len()
+                && !overlaps_bare_quantities(bu.span, quantities)
                 && !out.iter().any(|b| spans_overlap(b.span, bu.span))
             {
                 out.push(bu);
@@ -1003,6 +1044,72 @@ fn is_curated_singular_countable(w: &str) -> bool {
     )
 }
 
+fn is_non_modifier_word(w: &str) -> bool {
+    w.ends_with("ly")
+        || is_non_entity_word(w)
+        || matches!(
+            w,
+            "the"
+                | "a"
+                | "an"
+                | "and"
+                | "or"
+                | "but"
+                | "not"
+                | "of"
+                | "in"
+                | "on"
+                | "at"
+                | "to"
+                | "for"
+                | "with"
+                | "from"
+                | "by"
+                | "into"
+                | "onto"
+                | "over"
+                | "under"
+                | "between"
+                | "after"
+                | "before"
+                | "about"
+                | "against"
+                | "went"
+                | "came"
+                | "made"
+                | "took"
+                | "gave"
+                | "will"
+                | "would"
+                | "could"
+                | "should"
+                | "can"
+                | "may"
+                | "might"
+                | "must"
+                | "also"
+                | "only"
+                | "even"
+                | "just"
+                | "still"
+                | "never"
+                | "often"
+                | "soon"
+                | "already"
+                | "very"
+                | "quite"
+                | "rather"
+                | "almost"
+                | "them"
+                | "they"
+                | "we"
+                | "you"
+                | "he"
+                | "she"
+                | "it"
+        )
+}
+
 pub(crate) fn extract_counted_entities(
     text: &str,
     quantities: &[AnnotatedQuantity],
@@ -1050,59 +1157,99 @@ pub(crate) fn extract_counted_entities(
         if ws_len == 0 {
             continue;
         }
-        let after_ws = &rest[ws_len..];
-        let word_end = after_ws
-            .char_indices()
-            .take_while(|&(_, c)| c.is_ascii_lowercase())
-            .last()
-            .map_or(0, |(idx, c)| idx + c.len_utf8());
-        if !(2..=32).contains(&word_end) {
-            continue;
-        }
-        let word = &after_ws[..word_end];
-        // Reject if immediately attached to non-whitespace identifier/unit punctuation (`50 cars-per-day`, `10 machines_2`, `50 Car`).
-        if let Some(next_ch) = after_ws[word_end..].chars().next() {
-            if next_ch.is_alphanumeric() || matches!(next_ch, '_' | '-' | '/') {
-                continue;
+
+        // Collect up to 3 lowercase ASCII words (up to 2 modifiers + 1 head noun).
+        let mut words: Vec<(&str, usize, usize)> = Vec::with_capacity(3);
+        let mut cursor = ws_len;
+        while words.len() < 3 && cursor < rest.len() {
+            let sub = &rest[cursor..];
+            let w_end = sub
+                .char_indices()
+                .take_while(|&(_, c)| c.is_ascii_lowercase())
+                .last()
+                .map_or(0, |(idx, c)| idx + c.len_utf8());
+            if !(2..=32).contains(&w_end) {
+                break;
             }
+            if let Some(next_ch) = sub[w_end..].chars().next() {
+                if next_ch.is_alphanumeric() || matches!(next_ch, '_' | '-' | '/') {
+                    break;
+                }
+            }
+            let word = &sub[..w_end];
+            // Stop before a registered unit or non-modifier stopword.
+            if UnitScanner::lookup_candidates(&registry.units, word)
+                .into_iter()
+                .any(|u| u.name != "unknown" && u.name != "dimensionless")
+            {
+                break;
+            }
+            words.push((word, cursor, cursor + w_end));
+            let after_w = &sub[w_end..];
+            let next_ws = after_w
+                .char_indices()
+                .take_while(|&(_, c)| c == ' ' || c == '\t')
+                .last()
+                .map_or(0, |(idx, c)| idx + c.len_utf8());
+            if next_ws == 0 {
+                break;
+            }
+            cursor += w_end + next_ws;
         }
-        // Custom registry precedence: never override any unit registered in the active Registry.
-        if UnitScanner::lookup_candidates(&registry.units, word)
-            .into_iter()
-            .any(|u| u.name != "unknown" && u.name != "dimensionless")
-        {
-            continue;
-        }
-        if is_non_entity_word(word) {
+        if words.is_empty() {
             continue;
         }
 
         let is_singular_one = (q.value - 1.0).abs() < 1e-12;
-        let accepted = if is_singular_one {
-            is_curated_singular_countable(word)
-        } else {
-            is_irregular_countable_plural(word)
-                || (word.len() >= 3
-                    && word.ends_with('s')
-                    && !word.ends_with("ss")
-                    && !word.ends_with("us")
-                    && !word.ends_with("is")
-                    && !word.ends_with("ous")
-                    && !word.ends_with("ics")
-                    && !word.ends_with("ness")
-                    && !word.ends_with("less")
-                    && !word.ends_with("ings"))
+        let is_valid_head = |w: &str| -> bool {
+            if is_non_entity_word(w) {
+                return false;
+            }
+            if is_singular_one {
+                is_curated_singular_countable(w)
+            } else {
+                is_irregular_countable_plural(w)
+                    || (w.len() >= 3
+                        && w.ends_with('s')
+                        && !w.ends_with("ss")
+                        && !w.ends_with("us")
+                        && !w.ends_with("is")
+                        && !w.ends_with("ous")
+                        && !w.ends_with("ics")
+                        && !w.ends_with("ness")
+                        && !w.ends_with("less")
+                        && !w.ends_with("ings"))
+            }
         };
-        if !accepted {
-            continue;
-        }
 
-        let full_end_b = q_end_b + ws_len + word_end;
+        // Pick the longest valid noun phrase (1..=3 words) where preceding words are valid modifiers
+        // and the final word is a valid countable head noun.
+        let mut matched_end_b = None;
+        for take_n in (1..=words.len()).rev() {
+            let (head, _, head_end) = words[take_n - 1];
+            if !is_valid_head(head) {
+                continue;
+            }
+            let modifiers_ok = words[..take_n - 1]
+                .iter()
+                .all(|&(m, _, _)| !is_non_modifier_word(m) && m.len() <= 24);
+            if modifiers_ok {
+                matched_end_b = Some(head_end);
+                break;
+            }
+        }
+        let Some(phrase_rel_end) = matched_end_b else {
+            continue;
+        };
+
+        let phrase_start_b = q_end_b + words[0].1;
+        let full_end_b = q_end_b + phrase_rel_end;
+        let noun_phrase = &text[phrase_start_b..full_end_b];
         let full_span = (q_span.0, byte_to_char_offset(text, full_end_b));
         if let Some(surface) = slice_chars(text, full_span) {
             out.push(CountedEntity {
                 value: q.value,
-                noun: word.to_string(),
+                noun: noun_phrase.to_string(),
                 surface: surface.to_string(),
                 span: full_span,
             });

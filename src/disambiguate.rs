@@ -17,6 +17,48 @@ use crate::unit::Unit;
 /// Maximum context tokens inspected on each side of a measurement span.
 const WINDOW_RADIUS_TOKENS: usize = 48;
 
+/// Immediate-context distance threshold (in tokens) receiving highest lexical weight.
+const IMMEDIATE_RADIUS_TOKENS: usize = 3;
+
+/// Local-context distance threshold (in tokens) receiving medium lexical weight.
+const LOCAL_RADIUS_TOKENS: usize = 8;
+
+/// Ranked candidate entry in [`DisambiguationDiagnostic`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct DisambiguationCandidateScore {
+    /// Candidate unit or entity name.
+    pub name: String,
+    /// Associated entity name.
+    pub entity: String,
+    /// Relative heuristic/dataset ranking score (not a calibrated probability).
+    pub relative_score: f64,
+    /// Number of overlapping tokens when an external [`ContextDataset`] is attached.
+    pub dataset_overlap_count: usize,
+}
+
+/// Opt-in diagnostic trace for a single disambiguated quantity (`Stage 27.3`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct DisambiguationDiagnostic {
+    /// Original matched surface string.
+    pub surface: String,
+    /// Unicode scalar half-open span `(start, end)`.
+    pub span: (usize, usize),
+    /// Winning unit name.
+    pub selected_unit: String,
+    /// Winning entity name.
+    pub selected_entity: String,
+    /// Disambiguation backend identifier (`"heuristic"`, `"potion"`, or `"custom"`).
+    pub backend: String,
+    /// True if selection relied on preference/alphabetical fallback because contextual evidence tied.
+    pub used_fallback: bool,
+    /// Matched contextual cue or dataset tokens in the context window.
+    pub evidence_tokens: Vec<String>,
+    /// Ranked unit candidates (highest-ranked first).
+    pub unit_candidates: Vec<DisambiguationCandidateScore>,
+    /// Ranked entity candidates (highest-ranked first).
+    pub entity_candidates: Vec<DisambiguationCandidateScore>,
+}
+
 /// Resource limits for externally supplied [`ContextDataset`] JSON files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ContextDatasetLimits {
@@ -339,6 +381,40 @@ impl DocumentTokens {
             .map(|(_, w)| w.as_str())
             .collect()
     }
+
+    /// Extracts `(word, token_distance)` pairs within `±WINDOW_RADIUS_TOKENS` of `span`,
+    /// where `token_distance == 0` for tokens overlapping `span` and increases outward.
+    #[must_use]
+    pub fn window_words_with_distances(&self, span: Option<(usize, usize)>) -> Vec<(&str, usize)> {
+        if self.tokens.is_empty() {
+            return Vec::new();
+        }
+        let (first_in, first_after, lo, hi) = match span {
+            Some((s, e)) => {
+                let first_in = self.tokens.partition_point(|(pos, _)| *pos < s);
+                let first_after = self.tokens.partition_point(|(pos, _)| *pos < e);
+                let lo = first_in.saturating_sub(WINDOW_RADIUS_TOKENS);
+                let hi = (first_after + WINDOW_RADIUS_TOKENS).min(self.tokens.len());
+                (first_in, first_after, lo, hi)
+            }
+            None => {
+                let hi = self.tokens.len().min(WINDOW_RADIUS_TOKENS * 2);
+                (0, hi, 0, hi)
+            }
+        };
+        (lo..hi)
+            .map(|idx| {
+                let dist = if idx < first_in {
+                    first_in - idx
+                } else if idx >= first_after {
+                    idx - first_after + 1
+                } else {
+                    0
+                };
+                (self.tokens[idx].1.as_str(), dist)
+            })
+            .collect()
+    }
 }
 
 fn tokenize_unicode_words(text: &str) -> Vec<String> {
@@ -360,7 +436,15 @@ fn domain_cues_for_entity(entity_name: &str) -> &'static [&'static str] {
         ],
         "mass" => &[
             "weigh", "weighs", "weighed", "weight", "mass", "heavy", "heavier", "package",
-            "parcel", "cargo", "scale", "load", "kilogram", "gram", "ounce", "stone", "ton",
+            "parcel", "cargo", "freight", "payload", "shipping", "haul", "hauled", "tonnage",
+            "scale", "load", "kilogram", "gram", "ounce", "stone", "ton", "coal", "ore", "steel",
+            "grain", "flour", "sugar", "butter", "cheese", "meat", "steak", "gold", "silver",
+            "solid", "powder",
+        ],
+        "volume" => &[
+            "volume", "liquid", "fluid", "pour", "poured", "pouring", "drink", "cup", "cups",
+            "bottle", "glass", "milk", "water", "juice", "coffee", "tea", "broth", "oil", "wine",
+            "beer", "ml", "litre", "litres", "liter", "liters",
         ],
         "temperature" => &[
             "temperature",
@@ -380,6 +464,7 @@ fn domain_cues_for_entity(entity_name: &str) -> &'static [&'static str] {
             "boiling",
             "freeze",
             "freezing",
+            "melted",
             "weather",
             "climate",
             "thermal",
@@ -391,6 +476,9 @@ fn domain_cues_for_entity(entity_name: &str) -> &'static [&'static str] {
             "preheat",
             "thermostat",
             "furnace",
+            "kiln",
+            "incubator",
+            "chiller",
             "celsius",
             "fahrenheit",
             "kelvin",
@@ -410,6 +498,11 @@ fn domain_cues_for_entity(entity_name: &str) -> &'static [&'static str] {
             "electrode",
             "electrostatic",
             "decoupling",
+            "electrolytic",
+            "ceramic",
+            "tantalum",
+            "reactance",
+            "bypass",
         ],
         "inductance" => &[
             "inductance",
@@ -436,7 +529,21 @@ fn domain_cues_for_entity(entity_name: &str) -> &'static [&'static str] {
             "current", "ampere", "amperes", "amperage", "draw", "draws", "motor",
         ],
         "length" => &[
-            "length", "long", "wide", "width", "tall", "height", "distance", "depth",
+            "length",
+            "long",
+            "wide",
+            "width",
+            "tall",
+            "height",
+            "distance",
+            "depth",
+            "span",
+            "radius",
+            "diameter",
+            "altitude",
+            "elevation",
+            "perimeter",
+            "wavelength",
         ],
         "angle" => &[
             "angle",
@@ -463,21 +570,86 @@ fn domain_cues_for_entity(entity_name: &str) -> &'static [&'static str] {
         ],
         "time" => &[
             "time", "duration", "lasted", "took", "wait", "waited", "race", "hour", "hours",
-            "minute", "minutes", "second", "seconds", "day", "days", "clock", "timer",
+            "minute", "minutes", "second", "seconds", "day", "days", "clock", "timer", "elapsed",
+            "latency", "timeout", "interval", "period", "delay", "runtime",
         ],
         "speed" => &[
-            "speed", "velocity", "cruise", "cruised", "cruising", "ship", "vessel", "boat",
-            "aircraft", "plane", "wind", "knot", "knots", "sail", "sailing",
+            "speed",
+            "velocity",
+            "cruise",
+            "cruised",
+            "cruising",
+            "ship",
+            "vessel",
+            "boat",
+            "aircraft",
+            "plane",
+            "wind",
+            "knot",
+            "knots",
+            "sail",
+            "sailing",
+            "airspeed",
+            "groundspeed",
+            "gust",
+            "gusts",
+            "headwind",
+            "tailwind",
+            "maritime",
+            "nautical",
+            "frigate",
+            "destroyer",
+        ],
+        "energy" => &[
+            "energy",
+            "yield",
+            "blast",
+            "detonation",
+            "nuclear",
+            "warhead",
+            "explosive",
+            "explosion",
+            "tnt",
+            "seismic",
+            "joule",
+            "joules",
+            "kilojoule",
+            "megajoule",
+            "kilowatt",
+            "calorie",
+            "calories",
+        ],
+        "data storage" => &[
+            "byte", "bytes", "bit", "bits", "memory", "ram", "disk", "ssd", "hdd", "storage",
+            "mbps", "gbps", "kilobyte", "megabyte", "gigabyte", "kibibyte", "mebibyte", "gibibyte",
+        ],
+        "sound level" => &[
+            "sound",
+            "noise",
+            "loudness",
+            "acoustic",
+            "audio",
+            "decibel",
+            "decibels",
+            "spl",
+            "amplifier",
+            "speaker",
         ],
         "charge" => &[
             "battery",
             "charge",
+            "charged",
+            "discharged",
             "capacity",
             "ampere",
             "current",
             "electric",
             "electrical",
             "cell",
+            "coulomb",
+            "coulombs",
+            "electrostatic",
+            "ampere-hour",
         ],
         "density" => &[
             "density", "dense", "specific", "gravity", "earth", "metal", "rock",
@@ -588,6 +760,58 @@ impl HeuristicDisambiguator {
         score
     }
 
+    fn score_unit_lexical_weighted(
+        &self,
+        unit: &Unit,
+        surface: &str,
+        window: &[(&str, usize)],
+        collect_evidence: Option<&mut Vec<String>>,
+    ) -> f64 {
+        let mut score = 0.0f64;
+        let mut ev = collect_evidence;
+        let cues = domain_cues_for_entity(&unit.entity.name);
+        let name_lower = unit.name.to_lowercase();
+        let ent_lower = unit.entity.name.to_lowercase();
+
+        for &(w, dist) in window {
+            let (cue_w, name_w) = if dist <= IMMEDIATE_RADIUS_TOKENS {
+                (4.0, 2.5)
+            } else if dist <= LOCAL_RADIUS_TOKENS {
+                (2.5, 1.5)
+            } else {
+                (1.0, 0.75)
+            };
+            if cues.contains(&w) {
+                score += cue_w;
+                if let Some(list) = ev.as_deref_mut() {
+                    if !list.iter().any(|x| x == w) {
+                        list.push(w.to_string());
+                    }
+                }
+            }
+            if w.len() >= 3
+                && (name_lower.split_whitespace().any(|p| p == w)
+                    || ent_lower.split_whitespace().any(|p| p == w))
+            {
+                score += name_w;
+                if let Some(list) = ev.as_deref_mut() {
+                    if !list.iter().any(|x| x == w) {
+                        list.push(w.to_string());
+                    }
+                }
+            }
+        }
+
+        if !surface.is_empty()
+            && (unit.surfaces.iter().any(|s| s == surface)
+                || unit.symbols.iter().any(|s| s == surface))
+        {
+            score += 0.25;
+        }
+
+        score
+    }
+
     fn score_entity_lexical(&self, entity: &Entity, window_words: &[&str]) -> f64 {
         let mut score = 0.0f64;
         let cues = domain_cues_for_entity(&entity.name);
@@ -603,6 +827,281 @@ impl HeuristicDisambiguator {
             }
         }
         score
+    }
+
+    fn score_entity_lexical_weighted(
+        &self,
+        entity: &Entity,
+        window: &[(&str, usize)],
+        collect_evidence: Option<&mut Vec<String>>,
+    ) -> f64 {
+        let mut score = 0.0f64;
+        let mut ev = collect_evidence;
+        let cues = domain_cues_for_entity(&entity.name);
+        let ent_lower = entity.name.to_lowercase();
+        for &(w, dist) in window {
+            let (cue_w, name_w) = if dist <= IMMEDIATE_RADIUS_TOKENS {
+                (4.0, 2.5)
+            } else if dist <= LOCAL_RADIUS_TOKENS {
+                (2.5, 1.5)
+            } else {
+                (1.0, 0.75)
+            };
+            if cues.contains(&w) {
+                score += cue_w;
+                if let Some(list) = ev.as_deref_mut() {
+                    if !list.iter().any(|x| x == w) {
+                        list.push(w.to_string());
+                    }
+                }
+            }
+            if w.len() >= 3 && ent_lower.split_whitespace().any(|p| p == w) {
+                score += name_w;
+                if let Some(list) = ev.as_deref_mut() {
+                    if !list.iter().any(|x| x == w) {
+                        list.push(w.to_string());
+                    }
+                }
+            }
+        }
+        score
+    }
+
+    /// Distance-weighted unit disambiguation using pre-tokenized `(word, distance)` pairs.
+    #[must_use]
+    pub fn choose_unit_weighted(
+        &self,
+        surface: &str,
+        candidates: &[Arc<Unit>],
+        window: &[(&str, usize)],
+    ) -> usize {
+        if candidates.len() <= 1 {
+            return 0;
+        }
+        let has_dataset = self.dataset.as_ref().is_some_and(|d| !d.is_empty());
+        let plain_words: Vec<&str> = if has_dataset {
+            window.iter().map(|&(w, _)| w).collect()
+        } else {
+            Vec::new()
+        };
+        let prefs = self.preferences.as_deref().filter(|p| !p.is_empty());
+
+        let mut best_idx = 0usize;
+        let mut best_rel = f64::NEG_INFINITY;
+        let mut best_count = 0usize;
+        let mut best_lex = f64::NEG_INFINITY;
+        let mut best_pref: Option<(u8, usize)> = None;
+        let mut best_name = "";
+
+        for (idx, cand) in candidates.iter().enumerate() {
+            let (rel, count) = if has_dataset {
+                self.score_with_dataset(&cand.name, &plain_words)
+            } else {
+                (0.0, 0)
+            };
+            let lex = self.score_unit_lexical_weighted(cand, surface, window, None);
+            let pref = prefs.and_then(|p| p.rank_for(surface, &cand.name));
+
+            let is_better = if idx == 0 {
+                true
+            } else if has_dataset {
+                (rel > best_rel)
+                    || (rel == best_rel && count > best_count)
+                    || (rel == best_rel && count == best_count && lex > best_lex)
+                    || (rel == best_rel
+                        && count == best_count
+                        && lex == best_lex
+                        && pref_is_better(pref, best_pref, cand.name.as_str(), best_name))
+            } else {
+                (lex > best_lex)
+                    || (lex == best_lex
+                        && pref_is_better(pref, best_pref, cand.name.as_str(), best_name))
+            };
+
+            if is_better {
+                best_idx = idx;
+                best_rel = rel;
+                best_count = count;
+                best_lex = lex;
+                best_pref = pref;
+                best_name = cand.name.as_str();
+            }
+        }
+        best_idx
+    }
+
+    /// Distance-weighted entity disambiguation using pre-tokenized `(word, distance)` pairs.
+    #[must_use]
+    pub fn choose_entity_weighted(
+        &self,
+        candidates: &[Arc<Entity>],
+        window: &[(&str, usize)],
+    ) -> usize {
+        if candidates.len() <= 1 {
+            return 0;
+        }
+        let has_dataset = self.dataset.as_ref().is_some_and(|d| !d.is_empty());
+        let plain_words: Vec<&str> = if has_dataset {
+            window.iter().map(|&(w, _)| w).collect()
+        } else {
+            Vec::new()
+        };
+
+        let mut best_idx = 0usize;
+        let mut best_rel = f64::NEG_INFINITY;
+        let mut best_count = 0usize;
+        let mut best_lex = f64::NEG_INFINITY;
+        let mut best_name = "";
+
+        for (idx, cand) in candidates.iter().enumerate() {
+            let (rel, count) = if has_dataset {
+                self.score_with_dataset(&cand.name, &plain_words)
+            } else {
+                (0.0, 0)
+            };
+            let lex = self.score_entity_lexical_weighted(cand, window, None);
+
+            let is_better = if has_dataset {
+                rel > best_rel
+                    || (rel == best_rel && count > best_count)
+                    || (rel == best_rel && count == best_count && lex > best_lex)
+                    || (rel == best_rel
+                        && count == best_count
+                        && lex == best_lex
+                        && cand.name.as_str() < best_name)
+            } else {
+                lex > best_lex || (lex == best_lex && cand.name.as_str() < best_name)
+            };
+
+            if idx == 0 || is_better {
+                best_idx = idx;
+                best_rel = rel;
+                best_count = count;
+                best_lex = lex;
+                best_name = cand.name.as_str();
+            }
+        }
+        best_idx
+    }
+
+    /// Produces ranked unit diagnostic scores and matched evidence tokens for opt-in diagnostics.
+    #[must_use]
+    pub(crate) fn diagnose_unit_weighted(
+        &self,
+        surface: &str,
+        candidates: &[Arc<Unit>],
+        window: &[(&str, usize)],
+    ) -> (usize, bool, Vec<String>, Vec<DisambiguationCandidateScore>) {
+        if candidates.is_empty() {
+            return (0, false, Vec::new(), Vec::new());
+        }
+        let has_dataset = self.dataset.as_ref().is_some_and(|d| !d.is_empty());
+        let plain_words: Vec<&str> = if has_dataset {
+            window.iter().map(|&(w, _)| w).collect()
+        } else {
+            Vec::new()
+        };
+        let mut evidence = Vec::new();
+        let chosen_idx = self.choose_unit_weighted(surface, candidates, window);
+        let mut scores = Vec::with_capacity(candidates.len());
+        let mut max_contextual = 0.0_f64;
+
+        for (idx, cand) in candidates.iter().enumerate() {
+            let (rel, count) = if has_dataset {
+                self.score_with_dataset(&cand.name, &plain_words)
+            } else {
+                (0.0, 0)
+            };
+            let lex = self.score_unit_lexical_weighted(
+                cand,
+                surface,
+                window,
+                if idx == chosen_idx {
+                    Some(&mut evidence)
+                } else {
+                    None
+                },
+            );
+            let combined = rel * 100.0 + lex;
+            if lex > 0.25 || count > 0 {
+                max_contextual = max_contextual.max(combined);
+            }
+            scores.push((
+                idx,
+                DisambiguationCandidateScore {
+                    name: cand.name.clone(),
+                    entity: cand.entity.name.clone(),
+                    relative_score: combined,
+                    dataset_overlap_count: count,
+                },
+            ));
+        }
+        let used_fallback = candidates.len() > 1 && max_contextual <= 0.0;
+        // Order candidates: selected first, then descending score, then name
+        scores.sort_by(|(ia, sa), (ib, sb)| {
+            (*ib == chosen_idx)
+                .cmp(&(*ia == chosen_idx))
+                .then_with(|| sb.relative_score.total_cmp(&sa.relative_score))
+                .then_with(|| sa.name.cmp(&sb.name))
+        });
+        let ranked = scores.into_iter().map(|(_, s)| s).collect();
+        (chosen_idx, used_fallback, evidence, ranked)
+    }
+
+    /// Produces ranked entity diagnostic scores and matched evidence tokens for opt-in diagnostics.
+    #[must_use]
+    pub(crate) fn diagnose_entity_weighted(
+        &self,
+        candidates: &[Arc<Entity>],
+        window: &[(&str, usize)],
+    ) -> (usize, Vec<String>, Vec<DisambiguationCandidateScore>) {
+        if candidates.is_empty() {
+            return (0, Vec::new(), Vec::new());
+        }
+        let has_dataset = self.dataset.as_ref().is_some_and(|d| !d.is_empty());
+        let plain_words: Vec<&str> = if has_dataset {
+            window.iter().map(|&(w, _)| w).collect()
+        } else {
+            Vec::new()
+        };
+        let mut evidence = Vec::new();
+        let chosen_idx = self.choose_entity_weighted(candidates, window);
+        let mut scores = Vec::with_capacity(candidates.len());
+
+        for (idx, cand) in candidates.iter().enumerate() {
+            let (rel, count) = if has_dataset {
+                self.score_with_dataset(&cand.name, &plain_words)
+            } else {
+                (0.0, 0)
+            };
+            let lex = self.score_entity_lexical_weighted(
+                cand,
+                window,
+                if idx == chosen_idx {
+                    Some(&mut evidence)
+                } else {
+                    None
+                },
+            );
+            let combined = rel * 100.0 + lex;
+            scores.push((
+                idx,
+                DisambiguationCandidateScore {
+                    name: cand.name.clone(),
+                    entity: cand.name.clone(),
+                    relative_score: combined,
+                    dataset_overlap_count: count,
+                },
+            ));
+        }
+        scores.sort_by(|(ia, sa), (ib, sb)| {
+            (*ib == chosen_idx)
+                .cmp(&(*ia == chosen_idx))
+                .then_with(|| sb.relative_score.total_cmp(&sa.relative_score))
+                .then_with(|| sa.name.cmp(&sb.name))
+        });
+        let ranked = scores.into_iter().map(|(_, s)| s).collect();
+        (chosen_idx, evidence, ranked)
     }
 }
 
@@ -632,8 +1131,8 @@ impl Disambiguator for HeuristicDisambiguator {
             return 0;
         }
         let doc_tokens = DocumentTokens::new(text);
-        let window = doc_tokens.window_words(span);
-        self.choose_unit_windowed(surface, text, candidates, span, &window)
+        let window = doc_tokens.window_words_with_distances(span);
+        self.choose_unit_weighted(surface, candidates, &window)
     }
 
     fn choose_entity(
@@ -646,8 +1145,16 @@ impl Disambiguator for HeuristicDisambiguator {
             return 0;
         }
         let doc_tokens = DocumentTokens::new(text);
-        let window = doc_tokens.window_words(span);
-        self.choose_entity_windowed(text, candidates, span, &window)
+        let window = doc_tokens.window_words_with_distances(span);
+        self.choose_entity_weighted(candidates, &window)
+    }
+
+    fn backend_name(&self) -> &'static str {
+        "heuristic"
+    }
+
+    fn as_heuristic(&self) -> Option<&HeuristicDisambiguator> {
+        Some(self)
     }
 
     fn choose_unit_windowed(

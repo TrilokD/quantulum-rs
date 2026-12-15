@@ -814,7 +814,18 @@ fn postprocess_measurements_with_index(
                 set_dimensionless(&mut m, registry);
                 clear_unit_metadata(&mut m, false);
             } else {
-                let rec = reconcile_unit_from_dimensions(&orig_dims, registry)?;
+                let mut rec = reconcile_unit_from_dimensions(&orig_dims, registry)?;
+                if orig_dims.len() == 1 && orig_dims[0].power == 1 {
+                    if let Some(surf) = orig_dims[0].surface.as_deref() {
+                        let cands = crate::unit_scanner::UnitScanner::lookup_candidates(
+                            &registry.units,
+                            surf,
+                        );
+                        if cands.len() > 1 {
+                            rec.units = cands;
+                        }
+                    }
+                }
                 m.unit_candidates = rec.units;
                 m.entity_candidates = rec.entities;
                 m.dimensions = rec.dimensions;

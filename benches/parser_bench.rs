@@ -440,6 +440,28 @@ fn bench_workloads(c: &mut Criterion) {
             black_box(sum)
         })
     });
+    c.bench_function("27_3_ambiguous_parse", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse(black_box(
+                        "The oven operates at 350 F, near the 10 F capacitor.",
+                    ))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("27_3_diagnostics_parse", |b| {
+        b.iter(|| {
+            black_box(
+                parser
+                    .parse_with_diagnostics(black_box(
+                        "The oven operates at 350 F, near the 10 F capacitor.",
+                    ))
+                    .unwrap(),
+            )
+        })
+    });
 
     // Batch scaling via Criterion (100 and 1,000 texts cycling 10-text shared corpus)
     let corpus = build_shared_corpus();

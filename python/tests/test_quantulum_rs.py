@@ -1047,3 +1047,37 @@ def test_stage27_2_unit_conversion():
         convert_value(-300.0, "degree Celsius", "kelvin")
     with pytest.raises(ValueError):
         convert_value(float("nan"), "metre", "kilometre")
+
+
+def test_stage27_3_disambiguation_and_diagnostics():
+    from quantulum_rs import (
+        DisambiguationCandidateScore,
+        DisambiguationDiagnostic,
+        QuantulumParser,
+        parse,
+        parse_structured,
+        parse_with_diagnostics,
+    )
+
+    qs = parse("The oven operates at 350 F, near the 10 F capacitor.")
+    assert [q.unit.name for q in qs] == ["degree fahrenheit", "farad"]
+
+    qs_d, diags = parse_with_diagnostics("Preheat the kiln to 450 F.")
+    assert len(qs_d) == 1 and len(diags) == 1
+    d = diags[0]
+    assert isinstance(d, DisambiguationDiagnostic)
+    assert d.selected_unit == "degree fahrenheit"
+    assert d.selected_entity == "temperature"
+    assert d.backend == "heuristic"
+    assert d.used_fallback is False
+    assert any(t in ("preheat", "kiln") for t in d.evidence_tokens)
+    assert isinstance(d.unit_candidates[0], DisambiguationCandidateScore)
+
+    p = QuantulumParser()
+    _, diags_fb = p.parse_with_diagnostics("Value: 20 F")
+    assert diags_fb[0].used_fallback is True
+
+    st = parse_structured("Temperature (°C), 50 electric cars, on day 5.")
+    assert [b.unit.name for b in st.bare_units] == ["degree Celsius"]
+    assert [c.noun for c in st.counted_entities] == ["electric cars"]
+    assert [u.unit.name for u in st.preceding_units] == ["day"]

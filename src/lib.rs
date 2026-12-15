@@ -36,8 +36,8 @@ pub use dimension::{
     key_from_dimensions,
 };
 pub use disambiguate::{
-    ContextDataset, ContextDatasetLimits, DocumentTokens, HeuristicDisambiguator,
-    UnitPreferenceLimits, UnitPreferences,
+    ContextDataset, ContextDatasetLimits, DisambiguationCandidateScore, DisambiguationDiagnostic,
+    DocumentTokens, HeuristicDisambiguator, UnitPreferenceLimits, UnitPreferences,
 };
 pub use entity::Entity;
 pub use error::QuantulumError;
@@ -53,7 +53,7 @@ pub use numbers::{
 };
 pub use parser::{
     QuantulumParser, QuantulumParserBuilder, inline_parse, inline_parse_and_expand,
-    inline_parse_and_replace, parse, parse_structured, parse_with_metadata,
+    inline_parse_and_replace, parse, parse_structured, parse_with_diagnostics, parse_with_metadata,
 };
 pub use postprocess::{
     CommonWords, CommonWordsLimits, parse_candidates, postprocess_measurements,

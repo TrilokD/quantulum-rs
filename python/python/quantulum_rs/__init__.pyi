@@ -289,6 +289,23 @@ class StructuredExtraction:
     preceding_units: list[PrecedingUnit]
     counted_entities: list[CountedEntity]
 
+class DisambiguationCandidateScore:
+    name: str
+    entity: str
+    relative_score: float
+    dataset_overlap_count: int
+
+class DisambiguationDiagnostic:
+    surface: str
+    span: Tuple[int, int]
+    selected_unit: str
+    selected_entity: str
+    backend: str
+    used_fallback: bool
+    evidence_tokens: list[str]
+    unit_candidates: list[DisambiguationCandidateScore]
+    entity_candidates: list[DisambiguationCandidateScore]
+
 class QuantulumParser:
     def __init__(
         self,
@@ -317,6 +334,9 @@ class QuantulumParser:
     def parse_with_metadata(self, text: str) -> list[Quantity]: ...
     def parse_many_with_metadata(self, texts: Iterable[str]) -> list[list[Quantity]]: ...
     def parse_structured(self, text: str) -> StructuredExtraction: ...
+    def parse_with_diagnostics(
+        self, text: str
+    ) -> Tuple[list[Quantity], list[DisambiguationDiagnostic]]: ...
     def convert_value(self, value: float, from_unit: str, to_unit: str) -> float: ...
     def convert_temperature_difference(
         self, delta: float, from_unit: str, to_unit: str
@@ -332,6 +352,9 @@ def parse_many(texts: Iterable[str], lang: str = "en_US") -> list[list[Quantity]
 def parse_with_metadata(text: str, lang: str = "en_US") -> list[Quantity]: ...
 def parse_many_with_metadata(texts: Iterable[str], lang: str = "en_US") -> list[list[Quantity]]: ...
 def parse_structured(text: str, lang: str = "en_US") -> StructuredExtraction: ...
+def parse_with_diagnostics(
+    text: str, lang: str = "en_US"
+) -> Tuple[list[Quantity], list[DisambiguationDiagnostic]]: ...
 def convert_value(value: float, from_unit: str, to_unit: str) -> float: ...
 def convert_temperature_difference(delta: float, from_unit: str, to_unit: str) -> float: ...
 def can_convert(from_unit: str, to_unit: str) -> bool: ...

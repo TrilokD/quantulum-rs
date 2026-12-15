@@ -1,0 +1,2263 @@
+{
+  "version": 1,
+  "description": "Stage 27.3 independently authored contextual disambiguation evaluation corpus (105 cases)",
+  "cases": [
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "The ceramic capacitor is rated at 22 F in the filter.",
+      "expected": [
+        {
+          "value": 22.0,
+          "unit": [
+            "farad"
+          ],
+          "entity": [
+            "capacitance"
+          ],
+          "surface": "22 F",
+          "span": [
+            34,
+            38
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "Preheat the kiln to 450 F before firing.",
+      "expected": [
+        {
+          "value": 450.0,
+          "unit": [
+            "degree fahrenheit"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "450 F",
+          "span": [
+            20,
+            25
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "The electrostatic charge measured 4.5 C on the plate.",
+      "expected": [
+        {
+          "value": 4.5,
+          "unit": [
+            "coulomb"
+          ],
+          "entity": [
+            "charge"
+          ],
+          "surface": "4.5 C",
+          "span": [
+            34,
+            39
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "The ambient temperature stabilized at 21 C.",
+      "expected": [
+        {
+          "value": 21.0,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "21 C",
+          "span": [
+            38,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "The starter motor draws 45 A at peak load.",
+      "expected": [
+        {
+          "value": 45.0,
+          "unit": [
+            "ampere"
+          ],
+          "entity": [
+            "current"
+          ],
+          "surface": "45 A",
+          "span": [
+            24,
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "A sailboat cruised at 18 kt in steady wind.",
+      "expected": [
+        {
+          "value": 18.0,
+          "unit": [
+            "knot"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "18 kt",
+          "span": [
+            22,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "The nuclear warhead yield was 50 kt TNT equivalent.",
+      "expected": [
+        {
+          "value": 50.0,
+          "unit": [
+            "kiloton"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "50 kt",
+          "span": [
+            30,
+            35
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "Pour 8 fl oz of cold milk into the bowl.",
+      "expected": [
+        {
+          "value": 8.0,
+          "unit": [
+            "fluid ounce"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "8 fl oz",
+          "span": [
+            5,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "The parcel weighs 8 oz on the postal scale.",
+      "expected": [
+        {
+          "value": 8.0,
+          "unit": [
+            "ounce"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "8 oz",
+          "span": [
+            18,
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "The freight car hauled 40 tons of coal.",
+      "expected": [
+        {
+          "value": 40.0,
+          "unit": [
+            "short ton",
+            "ton"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "40 tons",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "The wooden beam is 24\" wide.",
+      "expected": [
+        {
+          "value": 24.0,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "24\"",
+          "span": [
+            19,
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "Rotate the telescope bearing by 24\" azimuth.",
+      "expected": [
+        {
+          "value": 24.0,
+          "unit": [
+            "second of arc"
+          ],
+          "entity": [
+            "angle"
+          ],
+          "surface": "24\"",
+          "span": [
+            32,
+            35
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "The hallway span is 12 m from door to wall.",
+      "expected": [
+        {
+          "value": 12.0,
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "12 m",
+          "span": [
+            20,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "Elapsed latency was 15 s before timeout.",
+      "expected": [
+        {
+          "value": 15.0,
+          "unit": [
+            "second"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "15 s",
+          "span": [
+            20,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "Peak acceleration reached 3.5 g during launch.",
+      "expected": [
+        {
+          "value": 3.5,
+          "unit": [
+            "standard gravity",
+            "gram"
+          ],
+          "entity": [
+            "acceleration",
+            "mass"
+          ],
+          "surface": "3.5 g",
+          "span": [
+            26,
+            31
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "The SSD storage file size is 512 B.",
+      "expected": [
+        {
+          "value": 512.0,
+          "unit": [
+            "byte"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "512 B",
+          "span": [
+            29,
+            34
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "Speaker loudness rose by 3 dB on the acoustic meter.",
+      "expected": [
+        {
+          "value": 3.0,
+          "unit": [
+            "decibel"
+          ],
+          "entity": [
+            "sound level"
+          ],
+          "surface": "3 dB",
+          "span": [
+            25,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "The package weighs 10 pounds on the scale.",
+      "expected": [
+        {
+          "value": 10.0,
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "10 pounds",
+          "span": [
+            19,
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "The ticket price was 10 pounds at the gate.",
+      "expected": [
+        {
+          "value": 10.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "10 pounds",
+          "span": [
+            21,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous_symbols",
+      "mode": "parse",
+      "text": "Network memory buffer uses 64 b per header.",
+      "expected": [
+        {
+          "value": 64.0,
+          "unit": [
+            "bit"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "64 b",
+          "span": [
+            27,
+            31
+          ]
+        }
+      ]
+    },
+    {
+      "category": "conflicting_context",
+      "mode": "parse",
+      "text": "The oven operates at 350 F, near the 10 F capacitor.",
+      "expected": [
+        {
+          "value": 350.0,
+          "unit": [
+            "degree fahrenheit"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "350 F",
+          "span": [
+            21,
+            26
+          ]
+        },
+        {
+          "value": 10.0,
+          "unit": [
+            "farad"
+          ],
+          "entity": [
+            "capacitance"
+          ],
+          "surface": "10 F",
+          "span": [
+            37,
+            41
+          ]
+        }
+      ]
+    },
+    {
+      "category": "conflicting_context",
+      "mode": "parse",
+      "text": "The sailboat cruised at 18 kt after the 50 kt blast test.",
+      "expected": [
+        {
+          "value": 18.0,
+          "unit": [
+            "knot"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "18 kt",
+          "span": [
+            24,
+            29
+          ]
+        },
+        {
+          "value": 50.0,
+          "unit": [
+            "kiloton"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "50 kt",
+          "span": [
+            40,
+            45
+          ]
+        }
+      ]
+    },
+    {
+      "category": "conflicting_context",
+      "mode": "parse",
+      "text": "Weigh 4 oz of flour, then pour 6 fl oz of water.",
+      "expected": [
+        {
+          "value": 4.0,
+          "unit": [
+            "ounce"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "4 oz",
+          "span": [
+            6,
+            10
+          ]
+        },
+        {
+          "value": 6.0,
+          "unit": [
+            "fluid ounce"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "6 fl oz",
+          "span": [
+            31,
+            38
+          ]
+        }
+      ]
+    },
+    {
+      "category": "conflicting_context",
+      "mode": "parse",
+      "text": "The parcel weighed 12 pounds, while shipping cost 15 pounds.",
+      "expected": [
+        {
+          "value": 12.0,
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "12 pounds",
+          "span": [
+            19,
+            28
+          ]
+        },
+        {
+          "value": 15.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "15 pounds",
+          "span": [
+            50,
+            59
+          ]
+        }
+      ]
+    },
+    {
+      "category": "conflicting_context",
+      "mode": "parse",
+      "text": "Measured 2.5 C electrostatic charge while the room is at 25 C ambient temperature.",
+      "expected": [
+        {
+          "value": 2.5,
+          "unit": [
+            "coulomb"
+          ],
+          "entity": [
+            "charge"
+          ],
+          "surface": "2.5 C",
+          "span": [
+            9,
+            14
+          ]
+        },
+        {
+          "value": 25.0,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "25 C",
+          "span": [
+            57,
+            61
+          ]
+        }
+      ]
+    },
+    {
+      "category": "conflicting_context",
+      "mode": "parse",
+      "text": "Board width is 18\" at compass bearing 15\" north.",
+      "expected": [
+        {
+          "value": 18.0,
+          "unit": [
+            "inch"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "18\"",
+          "span": [
+            15,
+            18
+          ]
+        },
+        {
+          "value": 15.0,
+          "unit": [
+            "second of arc"
+          ],
+          "entity": [
+            "angle"
+          ],
+          "surface": "15\"",
+          "span": [
+            38,
+            41
+          ]
+        }
+      ]
+    },
+    {
+      "category": "conflicting_context",
+      "mode": "parse",
+      "text": "The chiller held 4 C while the battery held 8 C charge.",
+      "expected": [
+        {
+          "value": 4.0,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "4 C",
+          "span": [
+            17,
+            20
+          ]
+        },
+        {
+          "value": 8.0,
+          "unit": [
+            "coulomb"
+          ],
+          "entity": [
+            "charge"
+          ],
+          "surface": "8 C",
+          "span": [
+            44,
+            47
+          ]
+        }
+      ]
+    },
+    {
+      "category": "conflicting_context",
+      "mode": "parse",
+      "text": "Acoustic noise measured 4 dB near the 64 B memory disk.",
+      "expected": [
+        {
+          "value": 4.0,
+          "unit": [
+            "decibel"
+          ],
+          "entity": [
+            "sound level"
+          ],
+          "surface": "4 dB",
+          "span": [
+            24,
+            28
+          ]
+        },
+        {
+          "value": 64.0,
+          "unit": [
+            "byte"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "64 B",
+          "span": [
+            38,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "category": "conflicting_context",
+      "mode": "parse",
+      "text": "The wind gust hit 25 kt above the 10 kt seismic detonation.",
+      "expected": [
+        {
+          "value": 25.0,
+          "unit": [
+            "knot"
+          ],
+          "entity": [
+            "speed"
+          ],
+          "surface": "25 kt",
+          "span": [
+            18,
+            23
+          ]
+        },
+        {
+          "value": 10.0,
+          "unit": [
+            "kiloton"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "10 kt",
+          "span": [
+            34,
+            39
+          ]
+        }
+      ]
+    },
+    {
+      "category": "conflicting_context",
+      "mode": "parse",
+      "text": "Drink 12 fl oz of juice after packing the 12 oz parcel.",
+      "expected": [
+        {
+          "value": 12.0,
+          "unit": [
+            "fluid ounce"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "12 fl oz",
+          "span": [
+            6,
+            14
+          ]
+        },
+        {
+          "value": 12.0,
+          "unit": [
+            "ounce"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "12 oz",
+          "span": [
+            42,
+            47
+          ]
+        }
+      ]
+    },
+    {
+      "category": "multi_measurement",
+      "mode": "parse",
+      "text": "Pump flow 18.5 L/min at 16 bar and 2.45 GHz.",
+      "expected": [
+        {
+          "value": 18.5,
+          "unit": [
+            "litre per minute"
+          ],
+          "entity": [
+            "volumetric flow"
+          ],
+          "surface": "18.5 L/min",
+          "span": [
+            10,
+            20
+          ]
+        },
+        {
+          "value": 16.0,
+          "unit": [
+            "bar"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "16 bar",
+          "span": [
+            24,
+            30
+          ]
+        },
+        {
+          "value": 2.45,
+          "unit": [
+            "gigahertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "2.45 GHz",
+          "span": [
+            35,
+            43
+          ]
+        }
+      ]
+    },
+    {
+      "category": "multi_measurement",
+      "mode": "parse",
+      "text": "Rotor diameter 1.2 m, mass 45 kg, speed 300 rpm.",
+      "expected": [
+        {
+          "value": 1.2,
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "1.2 m",
+          "span": [
+            15,
+            20
+          ]
+        },
+        {
+          "value": 45.0,
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "45 kg",
+          "span": [
+            27,
+            32
+          ]
+        },
+        {
+          "value": 300.0,
+          "unit": [
+            "revolutions per minute"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "300 rpm",
+          "span": [
+            40,
+            47
+          ]
+        }
+      ]
+    },
+    {
+      "category": "multi_measurement",
+      "mode": "parse",
+      "text": "Cell voltage 3.7 V, capacity 4500 mAh, weight 68 g.",
+      "expected": [
+        {
+          "value": 3.7,
+          "unit": [
+            "volt"
+          ],
+          "entity": [
+            "electric potential"
+          ],
+          "surface": "3.7 V",
+          "span": [
+            13,
+            18
+          ]
+        },
+        {
+          "value": 4500.0,
+          "unit": [
+            "milliampere-hour",
+            "milliampere hour"
+          ],
+          "entity": [
+            "charge"
+          ],
+          "surface": "4500 mAh",
+          "span": [
+            29,
+            37
+          ]
+        },
+        {
+          "value": 68.0,
+          "unit": [
+            "gram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "68 g",
+          "span": [
+            46,
+            50
+          ]
+        }
+      ]
+    },
+    {
+      "category": "multi_measurement",
+      "mode": "parse",
+      "text": "Slab 12.5 hectares, 25 cm thick, 18 °C.",
+      "expected": [
+        {
+          "value": 12.5,
+          "unit": [
+            "hectare"
+          ],
+          "entity": [
+            "area"
+          ],
+          "surface": "12.5 hectares",
+          "span": [
+            5,
+            18
+          ]
+        },
+        {
+          "value": 25.0,
+          "unit": [
+            "centimetre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "25 cm",
+          "span": [
+            20,
+            25
+          ]
+        },
+        {
+          "value": 18.0,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "18 °C",
+          "span": [
+            33,
+            38
+          ]
+        }
+      ]
+    },
+    {
+      "category": "multi_measurement",
+      "mode": "parse",
+      "text": "Laser 532 nm, pulse 1.2 mJ, power 40 W.",
+      "expected": [
+        {
+          "value": 532.0,
+          "unit": [
+            "nanometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "532 nm",
+          "span": [
+            6,
+            12
+          ]
+        },
+        {
+          "value": 1.2,
+          "unit": [
+            "millijoule"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "1.2 mJ",
+          "span": [
+            20,
+            26
+          ]
+        },
+        {
+          "value": 40.0,
+          "unit": [
+            "watt"
+          ],
+          "entity": [
+            "power"
+          ],
+          "surface": "40 W",
+          "span": [
+            34,
+            38
+          ]
+        }
+      ]
+    },
+    {
+      "category": "multi_measurement",
+      "mode": "parse",
+      "text": "Cargo 2.5 tonnes over 400 km in 5 hours.",
+      "expected": [
+        {
+          "value": 2.5,
+          "unit": [
+            "tonne"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "2.5 tonnes",
+          "span": [
+            6,
+            16
+          ]
+        },
+        {
+          "value": 400.0,
+          "unit": [
+            "kilometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "400 km",
+          "span": [
+            22,
+            28
+          ]
+        },
+        {
+          "value": 5.0,
+          "unit": [
+            "hour"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "5 hours",
+          "span": [
+            32,
+            39
+          ]
+        }
+      ]
+    },
+    {
+      "category": "multi_measurement",
+      "mode": "parse",
+      "text": "Resistor 470 ohm carrying 0.25 A for 30 s.",
+      "expected": [
+        {
+          "value": 470.0,
+          "unit": [
+            "ohm"
+          ],
+          "entity": [
+            "electrical resistance"
+          ],
+          "surface": "470 ohm",
+          "span": [
+            9,
+            16
+          ]
+        },
+        {
+          "value": 0.25,
+          "unit": [
+            "ampere"
+          ],
+          "entity": [
+            "current"
+          ],
+          "surface": "0.25 A",
+          "span": [
+            26,
+            32
+          ]
+        },
+        {
+          "value": 30.0,
+          "unit": [
+            "second"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "30 s",
+          "span": [
+            37,
+            41
+          ]
+        }
+      ]
+    },
+    {
+      "category": "multi_measurement",
+      "mode": "parse",
+      "text": "Density 7.8 g/cm^3, volume 250 ml, mass 1.95 kg.",
+      "expected": [
+        {
+          "value": 7.8,
+          "unit": [
+            "gram per cubic centimetre"
+          ],
+          "entity": [
+            "density"
+          ],
+          "surface": "7.8 g/cm^3",
+          "span": [
+            8,
+            18
+          ]
+        },
+        {
+          "value": 250.0,
+          "unit": [
+            "cubic centimetre",
+            "millilitre"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "250 ml",
+          "span": [
+            27,
+            33
+          ]
+        },
+        {
+          "value": 1.95,
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "1.95 kg",
+          "span": [
+            40,
+            47
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific_notation",
+      "mode": "parse",
+      "text": "Beam energy was 1E3 J in the chamber.",
+      "expected": [
+        {
+          "value": 1000.0,
+          "unit": [
+            "joule"
+          ],
+          "entity": [
+            "energy"
+          ],
+          "surface": "1E3 J",
+          "span": [
+            16,
+            21
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific_notation",
+      "mode": "parse",
+      "text": "Particle mass equaled 2.5E-4 kg.",
+      "expected": [
+        {
+          "value": 0.00025,
+          "unit": [
+            "kilogram"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "2.5E-4 kg",
+          "span": [
+            22,
+            31
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific_notation",
+      "mode": "parse",
+      "text": "Ribbon carried 1.2×10⁻³ A at 4.2 K.",
+      "expected": [
+        {
+          "value": 0.0012,
+          "unit": [
+            "ampere"
+          ],
+          "entity": [
+            "current"
+          ],
+          "surface": "1.2×10⁻³ A",
+          "span": [
+            15,
+            25
+          ]
+        },
+        {
+          "value": 4.2,
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "4.2 K",
+          "span": [
+            29,
+            34
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific_notation",
+      "mode": "parse",
+      "text": "Cross section equals 10^-12 barns.",
+      "expected": [
+        {
+          "value": 1e-12,
+          "unit": [
+            "barn"
+          ],
+          "entity": [
+            "area"
+          ],
+          "surface": "10^-12 barns",
+          "span": [
+            21,
+            33
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific_notation",
+      "mode": "parse",
+      "text": "Carrier concentration 3.4e18 cm⁻³.",
+      "expected": [
+        {
+          "value": 3.4e+18,
+          "unit": [
+            "per cubic centimetre"
+          ],
+          "entity": [
+            "unknown"
+          ],
+          "surface": "3.4e18 cm⁻³",
+          "span": [
+            22,
+            33
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific_notation",
+      "mode": "parse",
+      "text": "Wavelength 6.328e-7 m in vacuum.",
+      "expected": [
+        {
+          "value": 6.328e-07,
+          "unit": [
+            "metre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "6.328e-7 m",
+          "span": [
+            11,
+            21
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific_notation",
+      "mode": "parse",
+      "text": "Thermal conductivity 0.25 W/(m*K).",
+      "expected": [
+        {
+          "value": 0.25,
+          "unit": [
+            "watt per metre per kelvin"
+          ],
+          "entity": [
+            "thermal conductivity"
+          ],
+          "surface": "0.25 W/(m*K)",
+          "span": [
+            21,
+            33
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific_notation",
+      "mode": "parse",
+      "text": "Square-root scaling 5 m^0.5 observed.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": [
+            "metre^0.5"
+          ],
+          "entity": [
+            "unknown"
+          ],
+          "surface": "5 m^0.5",
+          "span": [
+            20,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "technical_prose",
+      "mode": "parse",
+      "text": "Detector bandwidth reached 25 MHz at 4.2 K.",
+      "expected": [
+        {
+          "value": 25.0,
+          "unit": [
+            "megahertz"
+          ],
+          "entity": [
+            "frequency"
+          ],
+          "surface": "25 MHz",
+          "span": [
+            27,
+            33
+          ]
+        },
+        {
+          "value": 4.2,
+          "unit": [
+            "kelvin"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "4.2 K",
+          "span": [
+            37,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "category": "technical_prose",
+      "mode": "parse",
+      "text": "Cryostat stabilized between 14 and 18 °C year-round.",
+      "expected": [
+        {
+          "value": 16.0,
+          "unit": [
+            "degree Celsius"
+          ],
+          "entity": [
+            "temperature"
+          ],
+          "surface": "14 and 18 °C",
+          "span": [
+            28,
+            40
+          ]
+        }
+      ]
+    },
+    {
+      "category": "technical_prose",
+      "mode": "parse",
+      "text": "Toroidal core generates 85 At magnetomotive force.",
+      "expected": [
+        {
+          "value": 85.0,
+          "unit": [
+            "ampere-turn"
+          ],
+          "entity": [
+            "magnetomotive force"
+          ],
+          "surface": "85 At",
+          "span": [
+            24,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "technical_prose",
+      "mode": "parse",
+      "text": "Flow rate reached 15 Mlitre/day at the plant.",
+      "expected": [
+        {
+          "value": 15.0,
+          "unit": [
+            "megalitre per day"
+          ],
+          "entity": [
+            "volumetric flow"
+          ],
+          "surface": "15 Mlitre/day",
+          "span": [
+            18,
+            31
+          ]
+        }
+      ]
+    },
+    {
+      "category": "technical_prose",
+      "mode": "parse",
+      "text": "Pressure dropped 10 kPa over 2.5 km.",
+      "expected": [
+        {
+          "value": 10.0,
+          "unit": [
+            "kilopascal"
+          ],
+          "entity": [
+            "pressure"
+          ],
+          "surface": "10 kPa",
+          "span": [
+            17,
+            23
+          ]
+        },
+        {
+          "value": 2.5,
+          "unit": [
+            "kilometre"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "2.5 km",
+          "span": [
+            29,
+            35
+          ]
+        }
+      ]
+    },
+    {
+      "category": "technical_prose",
+      "mode": "parse",
+      "text": "Shaft torque peaked at 120 N*m.",
+      "expected": [
+        {
+          "value": 120.0,
+          "unit": [
+            "newton metre"
+          ],
+          "entity": [
+            "torque"
+          ],
+          "surface": "120 N*m",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "technical_prose",
+      "mode": "parse",
+      "text": "Buffer allocated 64 MiB of memory.",
+      "expected": [
+        {
+          "value": 64.0,
+          "unit": [
+            "mibibyte",
+            "mebibyte"
+          ],
+          "entity": [
+            "data storage"
+          ],
+          "surface": "64 MiB",
+          "span": [
+            17,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "technical_prose",
+      "mode": "parse",
+      "text": "Signal attenuation was 6 dB across the filter.",
+      "expected": [
+        {
+          "value": 6.0,
+          "unit": [
+            "decibel"
+          ],
+          "entity": [
+            "sound level"
+          ],
+          "surface": "6 dB",
+          "span": [
+            23,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal_prose",
+      "mode": "parse",
+      "text": "Meet me at 10 AM near the station.",
+      "expected": []
+    },
+    {
+      "category": "informal_prose",
+      "mode": "parse",
+      "text": "The train arrives at 6 p.m. sharp.",
+      "expected": []
+    },
+    {
+      "category": "informal_prose",
+      "mode": "parse",
+      "text": "In the 60s it was very popular.",
+      "expected": [
+        {
+          "value": 60.0,
+          "unit": [
+            "dimensionless"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "60s",
+          "span": [
+            7,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal_prose",
+      "mode": "parse",
+      "text": "There was a time when it took 5 minutes.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": [
+            "minute"
+          ],
+          "entity": [
+            "time"
+          ],
+          "surface": "5 minutes",
+          "span": [
+            30,
+            39
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal_prose",
+      "mode": "parse",
+      "text": "The score was nine at halftime.",
+      "expected": [
+        {
+          "value": 9.0,
+          "unit": [
+            "dimensionless"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "nine",
+          "span": [
+            14,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal_prose",
+      "mode": "parse",
+      "text": "She walked one and one half miles home.",
+      "expected": [
+        {
+          "value": 1.5,
+          "unit": [
+            "mile"
+          ],
+          "entity": [
+            "length"
+          ],
+          "surface": "one and one half miles",
+          "span": [
+            11,
+            33
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal_prose",
+      "mode": "parse",
+      "text": "He finished in 1st place today.",
+      "expected": []
+    },
+    {
+      "category": "informal_prose",
+      "mode": "parse",
+      "text": "The wrestler weighed 11st 6lb yesterday.",
+      "expected": [
+        {
+          "value": 11.0,
+          "unit": [
+            "stere"
+          ],
+          "entity": [
+            "volume"
+          ],
+          "surface": "11st",
+          "span": [
+            21,
+            25
+          ]
+        },
+        {
+          "value": 6.0,
+          "unit": [
+            "pound-mass"
+          ],
+          "entity": [
+            "mass"
+          ],
+          "surface": "6lb",
+          "span": [
+            26,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "currency_magnitude",
+      "mode": "parse",
+      "text": "Invoice total is USD 100 plus tax.",
+      "expected": [
+        {
+          "value": 100.0,
+          "unit": [
+            "United States dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "USD 100",
+          "span": [
+            17,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "category": "currency_magnitude",
+      "mode": "parse",
+      "text": "European grant worth EUR 250000.",
+      "expected": [
+        {
+          "value": 250000.0,
+          "unit": [
+            "euro"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "EUR 250000",
+          "span": [
+            21,
+            31
+          ]
+        }
+      ]
+    },
+    {
+      "category": "currency_magnitude",
+      "mode": "parse",
+      "text": "Funding round closed at $1 to $2 million.",
+      "expected": [
+        {
+          "value": 1500000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$1 to $2 million",
+          "span": [
+            24,
+            40
+          ]
+        }
+      ]
+    },
+    {
+      "category": "currency_magnitude",
+      "mode": "parse",
+      "text": "Revenue rose to $4.2B this year.",
+      "expected": [
+        {
+          "value": 4200000000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "$4.2B",
+          "span": [
+            16,
+            21
+          ]
+        }
+      ]
+    },
+    {
+      "category": "currency_magnitude",
+      "mode": "parse",
+      "text": "Deferred loss fell by (£18.5K) to £410K.",
+      "expected": [
+        {
+          "value": -18500.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "(£18.5K)",
+          "span": [
+            22,
+            30
+          ]
+        },
+        {
+          "value": 410000.0,
+          "unit": [
+            "pound sterling"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "£410K",
+          "span": [
+            34,
+            39
+          ]
+        }
+      ]
+    },
+    {
+      "category": "currency_magnitude",
+      "mode": "parse",
+      "text": "Local fee was INR 5000 per year.",
+      "expected": [
+        {
+          "value": 5000.0,
+          "unit": [
+            "Indian rupee"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "INR 5000",
+          "span": [
+            14,
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "category": "currency_magnitude",
+      "mode": "parse",
+      "text": "Export value reached JPY 10000.",
+      "expected": [
+        {
+          "value": 10000.0,
+          "unit": [
+            "Japanese yen"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "JPY 10000",
+          "span": [
+            21,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "currency_magnitude",
+      "mode": "parse",
+      "text": "Budget rose between 1 and 2 million dollars.",
+      "expected": [
+        {
+          "value": 1500000.0,
+          "unit": [
+            "dollar"
+          ],
+          "entity": [
+            "currency"
+          ],
+          "surface": "between 1 and 2 million dollars",
+          "span": [
+            12,
+            43
+          ]
+        }
+      ]
+    },
+    {
+      "category": "bare_units",
+      "mode": "structured",
+      "kind": "bare_units",
+      "text": "Mass was measured in kilograms.",
+      "expected": [
+        {
+          "unit": "kilogram",
+          "surface": "kilograms"
+        }
+      ]
+    },
+    {
+      "category": "bare_units",
+      "mode": "structured",
+      "kind": "bare_units",
+      "text": "Speed is expressed in metres per second.",
+      "expected": [
+        {
+          "unit": "metre per second",
+          "surface": "metres per second"
+        }
+      ]
+    },
+    {
+      "category": "bare_units",
+      "mode": "structured",
+      "kind": "bare_units",
+      "text": "Temperature (°C) remained steady.",
+      "expected": [
+        {
+          "unit": "degree Celsius",
+          "surface": "°C"
+        }
+      ]
+    },
+    {
+      "category": "bare_units",
+      "mode": "structured",
+      "kind": "bare_units",
+      "text": "Mass (kg) was logged automatically.",
+      "expected": [
+        {
+          "unit": "kilogram",
+          "surface": "kg"
+        }
+      ]
+    },
+    {
+      "category": "bare_units",
+      "mode": "structured",
+      "kind": "bare_units",
+      "text": "Pressure (kPa) dropped overnight.",
+      "expected": [
+        {
+          "unit": "kilopascal",
+          "surface": "kPa"
+        }
+      ]
+    },
+    {
+      "category": "bare_units",
+      "mode": "structured",
+      "kind": "bare_units",
+      "text": "Units: kg/m^3 for all samples.",
+      "expected": [
+        {
+          "unit": "kilogram per cubic metre",
+          "surface": "kg/m^3"
+        }
+      ]
+    },
+    {
+      "category": "bare_units",
+      "mode": "structured",
+      "kind": "bare_units",
+      "text": "Daily intake (g/day) was recorded.",
+      "expected": [
+        {
+          "unit": "gram per day",
+          "surface": "g/day"
+        }
+      ]
+    },
+    {
+      "category": "bare_units",
+      "mode": "structured",
+      "kind": "bare_units",
+      "text": "Length (cm) was measured manually.",
+      "expected": [
+        {
+          "unit": "centimetre",
+          "surface": "cm"
+        }
+      ]
+    },
+    {
+      "category": "bare_units",
+      "mode": "structured",
+      "kind": "bare_units",
+      "text": "She sat in the car.",
+      "expected": []
+    },
+    {
+      "category": "bare_units",
+      "mode": "structured",
+      "kind": "bare_units",
+      "text": "Measured in F without context.",
+      "expected": []
+    },
+    {
+      "category": "preceding_units",
+      "mode": "structured",
+      "kind": "preceding_units",
+      "text": "Symptoms appeared on day 5.",
+      "expected": [
+        {
+          "unit": "day",
+          "index": 5.0
+        }
+      ]
+    },
+    {
+      "category": "preceding_units",
+      "mode": "structured",
+      "kind": "preceding_units",
+      "text": "Follow-up occurred in week 3.",
+      "expected": [
+        {
+          "unit": "week",
+          "index": 3.0
+        }
+      ]
+    },
+    {
+      "category": "preceding_units",
+      "mode": "structured",
+      "kind": "preceding_units",
+      "text": "Inspection scheduled for month 6.",
+      "expected": [
+        {
+          "unit": "month",
+          "index": 6.0
+        }
+      ]
+    },
+    {
+      "category": "preceding_units",
+      "mode": "structured",
+      "kind": "preceding_units",
+      "text": "Review in year 2.",
+      "expected": [
+        {
+          "unit": "year",
+          "index": 2.0
+        }
+      ]
+    },
+    {
+      "category": "preceding_units",
+      "mode": "structured",
+      "kind": "preceding_units",
+      "text": "See chapter 5 for details.",
+      "expected": []
+    },
+    {
+      "category": "preceding_units",
+      "mode": "structured",
+      "kind": "preceding_units",
+      "text": "Wait in room 12.",
+      "expected": []
+    },
+    {
+      "category": "preceding_units",
+      "mode": "structured",
+      "kind": "preceding_units",
+      "text": "Software version 2 released.",
+      "expected": []
+    },
+    {
+      "category": "preceding_units",
+      "mode": "structured",
+      "kind": "preceding_units",
+      "text": "Event logged on day 5/12/2024.",
+      "expected": []
+    },
+    {
+      "category": "counted_entities",
+      "mode": "structured",
+      "kind": "counted_entities",
+      "text": "The fleet added 50 electric cars.",
+      "expected": [
+        {
+          "value": 50.0,
+          "noun": "electric cars"
+        }
+      ]
+    },
+    {
+      "category": "counted_entities",
+      "mode": "structured",
+      "kind": "counted_entities",
+      "text": "Library ordered 12 large books.",
+      "expected": [
+        {
+          "value": 12.0,
+          "noun": "large books"
+        }
+      ]
+    },
+    {
+      "category": "counted_entities",
+      "mode": "structured",
+      "kind": "counted_entities",
+      "text": "Lab installed 3 desktop computers.",
+      "expected": [
+        {
+          "value": 3.0,
+          "noun": "desktop computers"
+        }
+      ]
+    },
+    {
+      "category": "counted_entities",
+      "mode": "structured",
+      "kind": "counted_entities",
+      "text": "Surveyed 200 local residents.",
+      "expected": [
+        {
+          "value": 200.0,
+          "noun": "local residents"
+        }
+      ]
+    },
+    {
+      "category": "counted_entities",
+      "mode": "structured",
+      "kind": "counted_entities",
+      "text": "Factory runs 10 industrial machines.",
+      "expected": [
+        {
+          "value": 10.0,
+          "noun": "industrial machines"
+        }
+      ]
+    },
+    {
+      "category": "counted_entities",
+      "mode": "structured",
+      "kind": "counted_entities",
+      "text": "Saw 50 people in the hall.",
+      "expected": [
+        {
+          "value": 50.0,
+          "noun": "people"
+        }
+      ]
+    },
+    {
+      "category": "counted_entities",
+      "mode": "structured",
+      "kind": "counted_entities",
+      "text": "Adopted 1 car last week.",
+      "expected": [
+        {
+          "value": 1.0,
+          "noun": "car"
+        }
+      ]
+    },
+    {
+      "category": "counted_entities",
+      "mode": "structured",
+      "kind": "counted_entities",
+      "text": "Around 50 quickly ran away.",
+      "expected": []
+    },
+    {
+      "category": "counted_entities",
+      "mode": "structured",
+      "kind": "counted_entities",
+      "text": "About 50 went home early.",
+      "expected": []
+    },
+    {
+      "category": "counted_entities",
+      "mode": "structured",
+      "kind": "counted_entities",
+      "text": "All 12 are ready now.",
+      "expected": []
+    },
+    {
+      "category": "negative_cases",
+      "mode": "parse",
+      "text": "Check statute 21 U.S.C. section 4.",
+      "expected": [
+        {
+          "value": 21.0,
+          "unit": [
+            "dimensionless"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "21",
+          "span": [
+            14,
+            16
+          ]
+        },
+        {
+          "value": 4.0,
+          "unit": [
+            "dimensionless"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "4",
+          "span": [
+            32,
+            33
+          ]
+        }
+      ]
+    },
+    {
+      "category": "negative_cases",
+      "mode": "parse",
+      "text": "Built for x86_64 architecture.",
+      "expected": []
+    },
+    {
+      "category": "negative_cases",
+      "mode": "parse",
+      "text": "Model 42A12 passed inspection.",
+      "expected": []
+    },
+    {
+      "category": "negative_cases",
+      "mode": "parse",
+      "text": "Pay 1 PayPal fee now.",
+      "expected": [
+        {
+          "value": 1.0,
+          "unit": [
+            "dimensionless"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "1",
+          "span": [
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "category": "negative_cases",
+      "mode": "parse",
+      "text": "Try 100 try again.",
+      "expected": [
+        {
+          "value": 100.0,
+          "unit": [
+            "dimensionless"
+          ],
+          "entity": [
+            "dimensionless"
+          ],
+          "surface": "100",
+          "span": [
+            4,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "category": "negative_cases",
+      "mode": "parse",
+      "text": "Wait until 11 pm local time.",
+      "expected": []
+    },
+    {
+      "category": "negative_cases",
+      "mode": "parse",
+      "text": "Code A1E3 failed.",
+      "expected": []
+    }
+  ]
+}

@@ -9,6 +9,8 @@ from ._native import (
     CountedEntity,
     Dimension,
     DimensionAxis,
+    DisambiguationCandidateScore,
+    DisambiguationDiagnostic,
     Entity,
     EquivalentRange,
     GeometricDimension,
@@ -36,6 +38,7 @@ from ._native import (
     parse_many,
     parse_many_with_metadata,
     parse_structured,
+    parse_with_diagnostics,
     parse_with_metadata,
 )
 
@@ -47,6 +50,8 @@ __all__ = [
     "CountedEntity",
     "Dimension",
     "DimensionAxis",
+    "DisambiguationCandidateScore",
+    "DisambiguationDiagnostic",
     "Entity",
     "EquivalentRange",
     "GeometricDimension",
@@ -74,6 +79,7 @@ __all__ = [
     "parse_many",
     "parse_many_with_metadata",
     "parse_structured",
+    "parse_with_diagnostics",
     "parse_with_metadata",
     "parser",
 ]

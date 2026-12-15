@@ -476,6 +476,10 @@ impl Disambiguator for PotionDisambiguator {
             },
         }
     }
+
+    fn backend_name(&self) -> &'static str {
+        "potion"
+    }
 }
 
 /// Crops `text` around `span` (in Unicode scalar indices) to at most ~`max_chars`,
