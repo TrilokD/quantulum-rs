@@ -286,6 +286,13 @@ static NUM_RANGE_REGEX_ES: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&pattern).expect("NUM_RANGE_REGEX_ES is valid")
 });
 
+static NUM_RANGE_REGEX_RU: LazyLock<Regex> = LazyLock::new(|| {
+    let pattern = format!(
+        r"(?i)(?P<first>{DIGIT_NUM_CORE})(?:\s?(?P<sep>(?:-\s)?(?:-|\+/-|±))\s?(?P<second>{DIGIT_NUM_CORE})|\s+(?P<word_sep>до|плюс-минус|плюс\s+минус)\s+(?P<word_second>{DIGIT_NUM_CORE}))?"
+    );
+    Regex::new(&pattern).expect("NUM_RANGE_REGEX_RU is valid")
+});
+
 static SPELLOUT_TEXT_REGEX: LazyLock<Regex> = LazyLock::new(|| {
     let numwords = concat!(
         r"(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|",
@@ -338,6 +345,15 @@ pub(crate) fn extract_trailing_scale_word_for_lang(surface: &str, lang: &str) ->
             "millardo" | "millardos" => Some(1e9),
             "billón" | "billon" | "billones" => Some(1e12),
             "trillón" | "trillon" | "trillones" => Some(1e18),
+            _ => None,
+        }
+    } else if matches!(lang, "ru_RU" | "ru-RU" | "ru") {
+        match lower.as_str() {
+            "сто" => Some(1e2),
+            "тысяча" | "тысячи" | "тысяч" => Some(1e3),
+            "миллион" | "миллиона" | "миллионов" => Some(1e6),
+            "миллиард" | "миллиарда" | "миллиардов" => Some(1e9),
+            "триллион" | "триллиона" | "триллионов" => Some(1e12),
             _ => None,
         }
     } else {
@@ -545,7 +561,7 @@ fn split_spellout_sequence(
     out
 }
 
-/// Language-dispatched spelled-out number extraction (`"en_US"` or `"es_ES"`).
+/// Language-dispatched spelled-out number extraction (`"en_US"`, `"es_ES"`, or `"ru_RU"`).
 #[must_use]
 pub fn extract_spellout_values_for_lang(
     cleaned_text: &str,
@@ -553,9 +569,459 @@ pub fn extract_spellout_values_for_lang(
 ) -> Vec<SpelloutReplacement> {
     if matches!(lang, "es_ES" | "es-ES" | "es") {
         extract_spellout_values_es(cleaned_text)
+    } else if matches!(lang, "ru_RU" | "ru-RU" | "ru") {
+        extract_spellout_values_ru(cleaned_text)
     } else {
         extract_spellout_values(cleaned_text)
     }
+}
+
+static SPELLOUT_TEXT_REGEX_RU: LazyLock<Regex> = LazyLock::new(|| {
+    let numwords = concat!(
+        r"(?:ноль|нуль|один|одна|одно|одну|одного|одной|два|две|двух|три|тр[её]х|",
+        r"четыре|четыр[её]х|пять|шесть|семь|восемь|девять|десять|",
+        r"одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|",
+        r"шестнадцать|семнадцать|восемнадцать|девятнадцать|",
+        r"двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|",
+        r"сто|двести|триста|четыреста|пятьсот|шестьсот|семьсот|восемьсот|девятьсот|",
+        r"тысяча|тысячи|тысяч|миллион|миллиона|миллионов|миллиард|миллиарда|миллиардов|",
+        r"триллион|триллиона|триллионов|",
+        r"полтора|полторы|половина|половины|половину|половиной|треть|трети|четверть|четверти|",
+        r"минус|с)"
+    );
+    let number_word = format!(r"\b{numwords}\b");
+    let pattern = format!(
+        r"(?i)(?:(?P<prefix_num>[+-]?(?:\d+(?:,\d{{3}})*|\.\d+)(?:\.\d+)?)[, ]?)?{number_word}(?:[, -]*{number_word})*"
+    );
+    Regex::new(&pattern).expect("SPELLOUT_TEXT_REGEX_RU is valid")
+});
+
+static WORD_REGEX_RU: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)[\p{L}0-9_]+").expect("WORD_REGEX_RU is valid"));
+
+fn lookup_numberword_ru(word: &str) -> Option<(ExactOrFloat, ExactOrFloat)> {
+    let int_pair =
+        |s: i128, inc: i128| Some((ExactOrFloat::from_int(s), ExactOrFloat::from_int(inc)));
+    let frac_pair = |num: i128, den: i128| {
+        Some((
+            ExactOrFloat::from_rational(num, den),
+            ExactOrFloat::from_int(0),
+        ))
+    };
+    match word {
+        "минус" => int_pair(-1, 0),
+        "ноль" | "нуль" => int_pair(1, 0),
+        "один" | "одна" | "одно" | "одну" | "одного" | "одной" => {
+            int_pair(1, 1)
+        }
+        "два" | "две" | "двух" => int_pair(1, 2),
+        "три" | "трёх" | "трех" => int_pair(1, 3),
+        "четыре" | "четырёх" | "четырех" => int_pair(1, 4),
+        "пять" => int_pair(1, 5),
+        "шесть" => int_pair(1, 6),
+        "семь" => int_pair(1, 7),
+        "восемь" => int_pair(1, 8),
+        "девять" => int_pair(1, 9),
+        "десять" => int_pair(1, 10),
+        "одиннадцать" => int_pair(1, 11),
+        "двенадцать" => int_pair(1, 12),
+        "тринадцать" => int_pair(1, 13),
+        "четырнадцать" => int_pair(1, 14),
+        "пятнадцать" => int_pair(1, 15),
+        "шестнадцать" => int_pair(1, 16),
+        "семнадцать" => int_pair(1, 17),
+        "восемнадцать" => int_pair(1, 18),
+        "девятнадцать" => int_pair(1, 19),
+        "двадцать" => int_pair(1, 20),
+        "тридцать" => int_pair(1, 30),
+        "сорок" => int_pair(1, 40),
+        "пятьдесят" => int_pair(1, 50),
+        "шестьдесят" => int_pair(1, 60),
+        "семьдесят" => int_pair(1, 70),
+        "восемьдесят" => int_pair(1, 80),
+        "девяносто" => int_pair(1, 90),
+        "сто" => int_pair(1, 100),
+        "двести" => int_pair(1, 200),
+        "триста" => int_pair(1, 300),
+        "четыреста" => int_pair(1, 400),
+        "пятьсот" => int_pair(1, 500),
+        "шестьсот" => int_pair(1, 600),
+        "семьсот" => int_pair(1, 700),
+        "восемьсот" => int_pair(1, 800),
+        "девятьсот" => int_pair(1, 900),
+        "тысяча" | "тысячи" | "тысяч" => int_pair(1_000, 0),
+        "миллион" | "миллиона" | "миллионов" => int_pair(1_000_000, 0),
+        "миллиард" | "миллиарда" | "миллиардов" => {
+            int_pair(1_000_000_000, 0)
+        }
+        "триллион" | "триллиона" | "триллионов" => {
+            int_pair(1_000_000_000_000, 0)
+        }
+        "полтора" | "полторы" => {
+            Some((ExactOrFloat::from_int(1), ExactOrFloat::from_rational(3, 2)))
+        }
+        "половина" | "половины" | "половину" | "половиной" => {
+            frac_pair(1, 2)
+        }
+        "треть" | "трети" => frac_pair(1, 3),
+        "четверть" | "четверти" => frac_pair(1, 4),
+        _ => None,
+    }
+}
+
+fn ru_word_rank(w: &str) -> usize {
+    if matches!(
+        w,
+        "ноль"
+            | "нуль"
+            | "один"
+            | "одна"
+            | "одно"
+            | "одну"
+            | "одного"
+            | "одной"
+            | "два"
+            | "две"
+            | "двух"
+            | "три"
+            | "трёх"
+            | "трех"
+            | "четыре"
+            | "четырёх"
+            | "четырех"
+            | "пять"
+            | "шесть"
+            | "семь"
+            | "восемь"
+            | "девять"
+            | "десять"
+            | "одиннадцать"
+            | "двенадцать"
+            | "тринадцать"
+            | "четырнадцать"
+            | "пятнадцать"
+            | "шестнадцать"
+            | "семнадцать"
+            | "восемнадцать"
+            | "девятнадцать"
+            | "полтора"
+            | "полторы"
+    ) {
+        1
+    } else if matches!(
+        w,
+        "двадцать"
+            | "тридцать"
+            | "сорок"
+            | "пятьдесят"
+            | "шестьдесят"
+            | "семьдесят"
+            | "восемьдесят"
+            | "девяносто"
+    ) {
+        2
+    } else if matches!(
+        w,
+        "сто"
+            | "двести"
+            | "триста"
+            | "четыреста"
+            | "пятьсот"
+            | "шестьсот"
+            | "семьсот"
+            | "восемьсот"
+            | "девятьсот"
+    ) {
+        3
+    } else if matches!(w, "тысяча" | "тысячи" | "тысяч") {
+        4
+    } else if matches!(w, "миллион" | "миллиона" | "миллионов") {
+        5
+    } else if matches!(w, "миллиард" | "миллиарда" | "миллиардов") {
+        6
+    } else if matches!(w, "триллион" | "триллиона" | "триллионов") {
+        7
+    } else {
+        0
+    }
+}
+
+fn is_ru_fraction_word(w: &str) -> bool {
+    matches!(
+        w,
+        "половина"
+            | "половины"
+            | "половину"
+            | "половиной"
+            | "треть"
+            | "трети"
+            | "четверть"
+            | "четверти"
+    )
+}
+
+fn split_spellout_sequence_ru(
+    seq_text: &str,
+    start_char_offset: usize,
+) -> Vec<(String, (usize, usize))> {
+    #[derive(Clone)]
+    struct Tok {
+        word: String,
+        rank: usize,
+        start_c: usize,
+        end_c: usize,
+        start_b: usize,
+        end_b: usize,
+    }
+
+    let mut toks = Vec::new();
+    for m in WORD_REGEX_RU.find_iter(seq_text) {
+        let word = m.as_str().to_lowercase();
+        let rank = ru_word_rank(&word);
+        let start_c = seq_text[..m.start()].chars().count();
+        let end_c = start_c + m.as_str().chars().count();
+        toks.push(Tok {
+            word,
+            rank,
+            start_c,
+            end_c,
+            start_b: m.start(),
+            end_b: m.end(),
+        });
+    }
+
+    let mut out = Vec::new();
+    let mut prev_word_rank = 0usize;
+    let mut prev_scale = 0usize;
+    let mut saw_s_since_prev = false;
+    let mut last_number_end_b = 0usize;
+    let mut last_number_end_c = 0usize;
+    let mut last_span_start_b = 0usize;
+    let mut last_span_start_c = 0usize;
+
+    for (idx, tok) in toks.iter().enumerate() {
+        // Skip leading "с" without a preceding number
+        if prev_word_rank == 0 && tok.word == "с" {
+            if let Some(next_tok) = toks.get(idx + 1) {
+                last_span_start_b = next_tok.start_b;
+                last_span_start_c = next_tok.start_c;
+            }
+            continue;
+        }
+        let is_negative = tok.word == "минус";
+        let is_s_fraction = saw_s_since_prev && is_ru_fraction_word(&tok.word);
+
+        let mut should_split = is_negative
+            || (saw_s_since_prev && !is_s_fraction)
+            || (prev_word_rank == 1
+                && (tok.rank == 1 || tok.rank == 2)
+                && !is_ru_fraction_word(&tok.word))
+            || (prev_word_rank == 2 && tok.rank == 2)
+            || (prev_word_rank == 3 && tok.rank == 3);
+        if !should_split && tok.rank >= 4 && tok.rank == prev_scale {
+            should_split = true;
+            prev_scale = tok.rank;
+        }
+
+        if should_split && last_number_end_b > last_span_start_b {
+            out.push((
+                seq_text[last_span_start_b..last_number_end_b].to_string(),
+                (
+                    last_span_start_c + start_char_offset,
+                    last_number_end_c + start_char_offset,
+                ),
+            ));
+            last_span_start_b = tok.start_b;
+            last_span_start_c = tok.start_c;
+        }
+
+        if tok.rank >= 4 {
+            prev_scale = tok.rank;
+        }
+        if tok.word != "с" {
+            prev_word_rank = if is_ru_fraction_word(&tok.word) {
+                1
+            } else {
+                tok.rank
+            };
+            last_number_end_b = tok.end_b;
+            last_number_end_c = tok.end_c;
+            saw_s_since_prev = false;
+        } else {
+            saw_s_since_prev = true;
+        }
+    }
+
+    let total_c = seq_text.chars().count();
+    if last_span_start_b < seq_text.len() {
+        out.push((
+            seq_text[last_span_start_b..].to_string(),
+            (
+                last_span_start_c + start_char_offset,
+                total_c + start_char_offset,
+            ),
+        ));
+    }
+    out
+}
+
+fn extract_spellout_values_ru(cleaned_text: &str) -> Vec<SpelloutReplacement> {
+    let mut values = Vec::new();
+    let mut candidates = Vec::new();
+
+    let mut prev_b = 0usize;
+    let mut prev_c = 0usize;
+
+    for caps in SPELLOUT_TEXT_REGEX_RU.captures_iter(cleaned_text) {
+        let full = caps.get(0).unwrap();
+        let mut match_start_b = full.start();
+        let match_end_b = full.end();
+
+        if caps.name("prefix_num").is_some() && match_start_b > 0 {
+            if cleaned_text[match_start_b..].starts_with('-')
+                && cleaned_text[..match_start_b]
+                    .chars()
+                    .next_back()
+                    .is_some_and(|c| c.is_ascii_digit())
+            {
+                match_start_b += 1;
+            } else if let Some(prev) = cleaned_text[..match_start_b].chars().next_back() {
+                if is_disallowed_prefix_char(prev)
+                    || matches!(prev, '^' | '×' | '·' | '/' | '⁻' | '⁺')
+                {
+                    continue;
+                }
+            }
+        }
+        let matched_slice = &cleaned_text[match_start_b..match_end_b];
+        let trimmed_lead = matched_slice.trim_start_matches([' ', ',']);
+        match_start_b += matched_slice.len() - trimmed_lead.len();
+        if match_start_b >= match_end_b {
+            continue;
+        }
+
+        let trailing = &cleaned_text[match_end_b..];
+        let after_ws = trailing.trim_start_matches(' ');
+        if after_ws.starts_with(|c: char| c.is_ascii_digit() || unicode_fraction_value(c).is_some())
+        {
+            continue;
+        }
+
+        prev_c += cleaned_text[prev_b..match_start_b].chars().count();
+        prev_b = match_start_b;
+        let start_c = prev_c;
+        for (seq, span) in
+            split_spellout_sequence_ru(&cleaned_text[match_start_b..match_end_b], start_c)
+        {
+            candidates.push((seq, span, match_start_b));
+        }
+    }
+
+    for (seq, span, approx_byte_pos) in candidates {
+        let trimmed_seq = seq.trim().to_lowercase();
+        if trimmed_seq == "с" || trimmed_seq.is_empty() {
+            continue;
+        }
+        // Reject vague "несколько сот/тысяч" or "пара литров"
+        let prev_words = words_before_byte_pos(cleaned_text, approx_byte_pos, 3);
+        if prev_words
+            .iter()
+            .any(|w| matches!(w.as_str(), "несколько" | "пара" | "пару"))
+        {
+            continue;
+        }
+
+        let Some((surface, clean_span)) = clean_spellout_surface(&seq, span) else {
+            continue;
+        };
+
+        let mut is_negative = false;
+        let mut curr = ExactOrFloat::from_int(0);
+        let mut result = ExactOrFloat::from_int(0);
+        let mut first_number = true;
+        let mut parse_ok = true;
+        let mut saw_s = false;
+
+        let lower = surface.to_lowercase();
+        for m in WORD_REGEX_RU.find_iter(&lower) {
+            let word = m.as_str();
+            if word == "с" {
+                saw_s = true;
+                continue;
+            }
+            let stripped_num = word.trim_end_matches('-').replace([',', ' '], "");
+            let (mut scale, mut increment) = if let Ok(v) = stripped_num.parse::<i128>() {
+                (ExactOrFloat::from_int(1), ExactOrFloat::from_int(v))
+            } else if let Ok(v) = stripped_num.parse::<f64>() {
+                if !v.is_finite() {
+                    parse_ok = false;
+                    break;
+                }
+                (ExactOrFloat::from_int(1), ExactOrFloat::Float(v))
+            } else if let Some(pair) = lookup_numberword_ru(&stripped_num) {
+                pair
+            } else {
+                parse_ok = false;
+                break;
+            };
+
+            let scale_f = scale.to_f64();
+            let inc_f = increment.to_f64();
+            if scale_f < 0.0 {
+                is_negative = true;
+                continue;
+            }
+            if saw_s && scale_f > 0.0 && scale_f < 1.0 && inc_f == 0.0 {
+                // "два с половиной" -> 2 + 0.5
+                curr = curr.add(scale);
+                saw_s = false;
+                first_number = false;
+                continue;
+            }
+            saw_s = false;
+            if first_number && scale_f > 0.0 && scale_f != 1.0 && inc_f == 0.0 {
+                increment = scale;
+                scale = ExactOrFloat::from_int(0);
+            }
+            first_number = false;
+            let res_f = result.to_f64();
+            if scale_f > res_f && res_f > 0.0 {
+                curr = curr.add(result);
+                result = ExactOrFloat::from_int(0);
+            }
+            curr = curr.mul(scale).add(increment);
+            if scale_f > 100.0 {
+                result = result.add(curr);
+                curr = ExactOrFloat::from_int(0);
+            }
+        }
+
+        if !parse_ok || saw_s {
+            continue;
+        }
+        let mut value = result.add(curr).to_f64();
+        if is_negative {
+            value = -value;
+        }
+        if !value.is_finite()
+            || (value == 0.0
+                && !lower.contains("ноль")
+                && !lower.contains("нуль")
+                && !lower.contains('0'))
+        {
+            continue;
+        }
+
+        values.push(SpelloutReplacement {
+            old_surface: surface,
+            old_span: clean_span,
+            new_surface: format_python_float(value),
+            value,
+        });
+    }
+
+    values.sort_by_key(|v| v.old_span.0);
+    values
 }
 
 static SPELLOUT_TEXT_REGEX_ES: LazyLock<Regex> = LazyLock::new(|| {
@@ -1534,8 +2000,11 @@ pub(crate) fn extract_numeric_candidates_with_offsets_for_lang(
     lang: &str,
 ) -> Vec<NumericHit> {
     let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
+    let is_ru = matches!(lang, "ru_RU" | "ru-RU" | "ru");
     let range_regex = if is_es {
         &*NUM_RANGE_REGEX_ES
+    } else if is_ru {
+        &*NUM_RANGE_REGEX_RU
     } else {
         &*NUM_RANGE_REGEX
     };
@@ -1580,7 +2049,8 @@ pub(crate) fn extract_numeric_candidates_with_offsets_for_lang(
                     || sep == "±"
                     || sep.starts_with("plus")
                     || sep.starts_with("más")
-                    || sep.starts_with("mas");
+                    || sep.starts_with("mas")
+                    || sep.starts_with("плюс");
                 if is_uncertainty {
                     Some((v1, Some(v2.abs())))
                 } else {

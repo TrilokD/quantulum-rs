@@ -44,6 +44,20 @@ doc = false
 bench = false
 
 [[bin]]
+name = "fuzz_numbers_ru"
+path = "fuzz_targets/fuzz_numbers_ru.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_parse_ru"
+path = "fuzz_targets/fuzz_parse_ru.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "fuzz_normalize"
 path = "fuzz_targets/fuzz_normalize.rs"
 test = false

@@ -28,12 +28,18 @@ static DEFAULT_PARSER: LazyLock<Result<QuantulumParser, String>> =
 static DEFAULT_ES_PARSER: LazyLock<Result<QuantulumParser, String>> =
     LazyLock::new(|| QuantulumParser::with_language("es_ES").map_err(|e| e.to_string()));
 
+static DEFAULT_RU_PARSER: LazyLock<Result<QuantulumParser, String>> =
+    LazyLock::new(|| QuantulumParser::with_language("ru_RU").map_err(|e| e.to_string()));
+
 fn default_parser_for_language(lang: &str) -> Result<&'static QuantulumParser, QuantulumError> {
     match validate_language_id(lang)? {
         "en_US" => DEFAULT_PARSER
             .as_ref()
             .map_err(|msg| QuantulumError::RegistryInit(msg.clone())),
         "es_ES" => DEFAULT_ES_PARSER
+            .as_ref()
+            .map_err(|msg| QuantulumError::RegistryInit(msg.clone())),
+        "ru_RU" => DEFAULT_RU_PARSER
             .as_ref()
             .map_err(|msg| QuantulumError::RegistryInit(msg.clone())),
         other => Err(QuantulumError::UnsupportedLanguage(other.to_string())),
@@ -179,12 +185,14 @@ impl QuantulumParser {
     }
 
     /// Creates a [`QuantulumParser`] for an explicit production-supported language
-    /// identifier (`"en_US"` or `"es_ES"`). Returns `Err(QuantulumError::UnsupportedLanguage)`
+    /// identifier (`"en_US"`, `"es_ES"`, or `"ru_RU"`). Returns `Err(QuantulumError::UnsupportedLanguage)`
     /// for unsupported languages rather than silently falling back to English.
     pub fn with_language(lang: &str) -> Result<Self, QuantulumError> {
         let language = LanguagePack::for_language(lang)?;
         let registry = if language.id == "es_ES" {
             Registry::shared_es_es()?
+        } else if language.id == "ru_RU" {
+            Registry::shared_ru_ru()?
         } else {
             Registry::shared_en_us()?
         };
@@ -885,6 +893,8 @@ impl QuantulumParserBuilder {
             None => {
                 if language.id == "es_ES" {
                     Registry::shared_es_es()?
+                } else if language.id == "ru_RU" {
+                    Registry::shared_ru_ru()?
                 } else {
                     Registry::shared_en_us()?
                 }

@@ -1086,7 +1086,7 @@ def test_stage27_3_disambiguation_and_diagnostics():
 def test_stage28_1_language_and_locale_architecture():
     from quantulum_rs import QuantulumParser, parse, supported_languages
 
-    assert supported_languages() == ["en_US", "es_ES"]
+    assert supported_languages() == ["en_US", "es_ES", "ru_RU"]
 
     p_default = QuantulumParser()
     assert p_default.language == "en_US"
@@ -1095,7 +1095,7 @@ def test_stage28_1_language_and_locale_architecture():
     assert parse("12.5 km")[0].lang == "en_US"
 
     with pytest.raises(ValueError):
-        QuantulumParser(lang="ru_RU")
+        QuantulumParser(lang="de_DE")
     with pytest.raises(ValueError):
         QuantulumParser(lang="fr_FR")
     with pytest.raises(ValueError):
@@ -1179,3 +1179,70 @@ def test_stage28_2_spanish_support():
     # Conversion compatibility
     out = convert_quantity(qs[0], "metre")
     assert abs(out.value - 1234560.0) < 1e-6
+
+
+def test_stage28_3_russian_support():
+    from quantulum_rs import (
+        QuantulumParser,
+        convert_quantity,
+        parse,
+        parse_many,
+        parse_structured,
+        parse_with_diagnostics,
+        parse_with_metadata,
+        supported_languages,
+    )
+
+    assert "ru_RU" in supported_languages()
+
+    p = QuantulumParser(lang="ru_RU", aggregate_compounds=True)
+    assert p.language == "ru_RU"
+    assert p.decimal_separator == ","
+    assert p.grouping_separator == "\u00a0"
+
+    assert QuantulumParser(lang="ru").language == "ru_RU"
+    assert QuantulumParser(lang="ru-RU").language == "ru_RU"
+
+    qs = parse("Высота башни 1\u00a0234,56 м.", lang="ru_RU")
+    assert len(qs) == 1
+    assert abs(qs[0].value - 1234.56) < 1e-9
+    assert qs[0].unit.name == "metre"
+    assert qs[0].lang == "ru_RU"
+    assert qs[0].surface == "1\u00a0234,56 м"
+
+    batch = parse_many(["12,5 кг", "двадцать пять километров"], lang="ru_RU")
+    assert len(batch) == 2
+    assert batch[0][0].unit.name == "kilogram"
+    assert abs(batch[1][0].value - 25.0) < 1e-9
+    assert batch[1][0].unit.name == "kilometre"
+
+    meta_qs = parse_with_metadata("🚀 12,5 кг", lang="ru_RU")
+    assert len(meta_qs) == 1
+    assert meta_qs[0].span == (2, 9)
+    assert meta_qs[0].numeric_span == (2, 6)
+    assert meta_qs[0].unit_span == (7, 9)
+
+    diag_qs, diags = parse_with_diagnostics("Напряжение 220 В.", lang="ru_RU")
+    assert len(diag_qs) == 1
+    assert diag_qs[0].unit.name == "volt"
+    assert len(diags) == 1
+
+    agg = p.parse("Фильм длится два часа тридцать минут.")
+    assert len(agg) == 1
+    assert abs(agg[0].value - 2.5) < 1e-9
+    assert agg[0].unit.name == "hour"
+
+    st = parse_structured(
+        "Масса (кг). Выпустили 50 электрических автомобилей. Коробка 16 на 18 сантиметров.",
+        lang="ru_RU",
+    )
+    assert len(st.bare_units) == 1
+    assert st.bare_units[0].unit.name == "kilogram"
+    assert len(st.counted_entities) == 1
+    assert st.counted_entities[0].noun == "электрических автомобилей"
+    assert len(st.geometric_dimensions) == 1
+    assert len(st.geometric_dimensions[0].axes) == 2
+
+    speed = parse("Скорость 90 км/ч.", lang="ru_RU")[0]
+    out = convert_quantity(speed, "metre per second")
+    assert abs(out.value - 25.0) < 1e-9

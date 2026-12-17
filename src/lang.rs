@@ -17,7 +17,7 @@ use crate::error::QuantulumError;
 use crate::normalize::OffsetMapBuilder;
 
 /// Production-supported language identifiers.
-pub const SUPPORTED_LANGUAGES: &[&str] = &["en_US", "es_ES"];
+pub const SUPPORTED_LANGUAGES: &[&str] = &["en_US", "es_ES", "ru_RU"];
 
 /// Returns the list of production-supported language identifiers.
 #[must_use]
@@ -33,6 +33,7 @@ pub fn validate_language_id(lang: &str) -> Result<&'static str, QuantulumError> 
     match trimmed {
         "en_US" | "en-US" => Ok("en_US"),
         "es_ES" | "es-ES" | "es" => Ok("es_ES"),
+        "ru_RU" | "ru-RU" | "ru" => Ok("ru_RU"),
         _ => Err(QuantulumError::UnsupportedLanguage(lang.to_string())),
     }
 }
@@ -44,6 +45,8 @@ pub enum InflectionMode {
     English,
     /// Standard `es_ES` pluralization (`pluralize_es_es`).
     Spanish,
+    /// Explicit Russian case/number inflection tables (`ru_RU_units.json` + prefix propagation).
+    Russian,
     /// No automatic morphological pluralization (explicit unit surfaces only).
     Identity,
     /// Future/custom morphological rule table.
@@ -738,6 +741,133 @@ static ES_ES_LANGUAGE_PACK: LazyLock<Arc<LanguagePack>> = LazyLock::new(|| {
     })
 });
 
+static RU_RU_LANGUAGE_PACK: LazyLock<Arc<LanguagePack>> = LazyLock::new(|| {
+    let mut contextual_cues = HashMap::new();
+    for entity in [
+        "currency",
+        "mass",
+        "volume",
+        "temperature",
+        "capacitance",
+        "inductance",
+        "electrical resistance",
+        "electric potential",
+        "current",
+        "length",
+        "angle",
+        "time",
+        "speed",
+        "energy",
+        "data storage",
+        "sound level",
+        "charge",
+        "density",
+        "concentration",
+    ] {
+        let cues = crate::disambiguate::domain_cues_for_entity_ru(entity);
+        if !cues.is_empty() {
+            contextual_cues.insert(
+                entity.to_string(),
+                cues.iter().map(|s| (*s).to_string()).collect(),
+            );
+        }
+    }
+
+    let to_vec =
+        |items: &[&str]| -> Vec<String> { items.iter().map(|s| (*s).to_string()).collect() };
+
+    Arc::new(LanguagePack {
+        id: "ru_RU".to_string(),
+        default_locale: LocaleFormat::ru_ru(),
+        inflection_mode: InflectionMode::Russian,
+        genitive_suffixes: Vec::new(),
+        number_words: to_vec(&[
+            "ноль",
+            "нуль",
+            "один",
+            "одна",
+            "одно",
+            "два",
+            "две",
+            "три",
+            "четыре",
+            "пять",
+            "шесть",
+            "семь",
+            "восемь",
+            "девять",
+            "десять",
+            "одиннадцать",
+            "двенадцать",
+            "тринадцать",
+            "четырнадцать",
+            "пятнадцать",
+            "шестнадцать",
+            "семнадцать",
+            "восемнадцать",
+            "девятнадцать",
+            "двадцать",
+            "тридцать",
+            "сорок",
+            "пятьдесят",
+            "шестьдесят",
+            "семьдесят",
+            "восемьдесят",
+            "девяносто",
+        ]),
+        magnitude_words: to_vec(&[
+            "сто",
+            "двести",
+            "триста",
+            "четыреста",
+            "пятьсот",
+            "шестьсот",
+            "семьсот",
+            "восемьсот",
+            "девятьсот",
+            "тысяча",
+            "тысячи",
+            "тысяч",
+            "миллион",
+            "миллиона",
+            "миллионов",
+            "миллиард",
+            "миллиарда",
+            "миллиардов",
+            "триллион",
+            "триллиона",
+            "триллионов",
+        ]),
+        fraction_words: to_vec(&[
+            "половина",
+            "половины",
+            "половину",
+            "полтора",
+            "полторы",
+            "треть",
+            "трети",
+            "четверть",
+            "четверти",
+        ]),
+        range_connectors: to_vec(&["до", "или", "и", "от"]),
+        aggregation_connectors: to_vec(&["и"]),
+        compound_delimiters_mul: to_vec(&["*", "·", " "]),
+        compound_delimiters_div: to_vec(&["/", "в", "на", "за"]),
+        ordinal_suffixes: to_vec(&["-й", "-я", "-е", "-й", "-ой", "-ый", "-ий", "-ая", "-ое"]),
+        vague_prefixes: to_vec(&[
+            "пара",
+            "пару",
+            "несколько",
+            "десятки",
+            "сотни",
+            "тысячи",
+            "миллионы",
+        ]),
+        bare_unit_anchors: to_vec(&["измеряется в", "выражается в", "температура в", "единицы:"]),
+        contextual_cues,
+    })
+});
+
 impl LanguagePack {
     /// Returns the shared, one-time-initialized `en_US` [`LanguagePack`].
     #[must_use]
@@ -751,6 +881,12 @@ impl LanguagePack {
         Arc::clone(&ES_ES_LANGUAGE_PACK)
     }
 
+    /// Returns the shared, one-time-initialized `ru_RU` [`LanguagePack`].
+    #[must_use]
+    pub fn ru_ru() -> Arc<Self> {
+        Arc::clone(&RU_RU_LANGUAGE_PACK)
+    }
+
     /// Starts building a custom/synthetic [`LanguagePack`] (e.g. for testing extensibility).
     pub fn builder(
         id: impl Into<String>,
@@ -759,13 +895,14 @@ impl LanguagePack {
         LanguagePackBuilder::new(id, default_locale)
     }
 
-    /// Resolves a production-supported language pack by identifier (`"en_US"`, `"es_ES"`).
+    /// Resolves a production-supported language pack by identifier (`"en_US"`, `"es_ES"`, `"ru_RU"`).
     ///
     /// Returns `Err(QuantulumError::UnsupportedLanguage)` for unsupported languages.
     pub fn for_language(lang: &str) -> Result<Arc<Self>, QuantulumError> {
         match validate_language_id(lang)? {
             "en_US" => Ok(Self::en_us()),
             "es_ES" => Ok(Self::es_es()),
+            "ru_RU" => Ok(Self::ru_ru()),
             _ => Err(QuantulumError::UnsupportedLanguage(lang.to_string())),
         }
     }

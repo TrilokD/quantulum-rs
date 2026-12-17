@@ -278,3 +278,12 @@
   - Preserves canonical unit names and `UnitConverter` compatibility across `en_US` and `es_ES` with zero duplicate conversion tables.
   - Prevents Spanish function words (`y`, `la`, `el`, `en`, `de`, `es`, `un`, `por`) from being absorbed as unit symbols (`year`, `lambert`, `electronvolt`) and maps `SourceMetadata` spans back through `LocaleFormat::es_es()` `OffsetMap` normalization so all spans remain exact Unicode scalar indices into the original input.
   - Keeps `PotionDisambiguator` gated to `"en_US"` and leaves `en_US` hot paths untouched.
+
+
+## ADR-039: Production Russian (`ru_RU`) Support via Explicit Inflection Tables & Script Separation (Stage 28.3)
+
+- **Decision**: Implement `ru_RU` (`GH #94`) by layering `src/data/ru_RU_units.json` (`83` units with explicit nominative/genitive/paucal/plural/prepositional forms) + Russian SI-prefix word/Cyrillic symbol propagation over the shared `units.json`/`entities.json` registry, and wiring `LanguagePack::ru_ru()`, `LocaleFormat::ru_ru()`, `InflectionMode::Russian`, Russian spelled-out/fraction/range/compound/structured support, and `domain_cues_for_entity_ru` without duplicating `UnitConverter` or transliterating Cyrillic/Latin lookalikes.
+- **Rationale**:
+  - Russian paucal/plural/case morphology (`1 метр`, `2 метра`, `5 метров`, `11 метров`, `21 метр`) cannot be modeled by English `-s` suffixing; explicit surface tables plus prefix propagation keep the registry deterministic and auditable.
+  - Separating Cyrillic (`м`, `с`, `В`, `А`, `К`) from Latin (`m`, `c`, `B`, `A`, `K`) by exact codepoint and blocking lowercase Russian prepositions/lookalikes (`в`, `а`, `к`, `н`, `ф`, `и`, `на`, `за`, `от`, `до`) prevents prose false positives while preserving uppercase symbols (`220 В`, `5 А`).
+  - `PotionDisambiguator` remains gated to `"en_US"`, and comprehensive Russian POS/NER remains out of scope.

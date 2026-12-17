@@ -206,6 +206,10 @@ static BETWEEN_TAIL_RE_ES: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\bentre\s+(?:(?:[^\W\d_]+|aprox\.|ca\.)\s+){0,2}$")
         .expect("BETWEEN_TAIL_RE_ES valid")
 });
+static BETWEEN_TAIL_RE_RU: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\bот\s+(?:(?:[^\W\d_]+|прибл\.|ок\.)\s+){0,2}$")
+        .expect("BETWEEN_TAIL_RE_RU valid")
+});
 
 fn is_spanish_ordinal_surface(surface: &str) -> bool {
     let s = surface.trim();
@@ -523,6 +527,7 @@ fn postprocess_measurements_with_index_and_lang(
     lang: &str,
 ) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
     let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
+    let is_ru = matches!(lang, "ru_RU" | "ru-RU" | "ru");
     let quote_char_spans: Vec<(usize, usize)> = if QUOTE_SPAN_RE.is_match(orig_text) {
         let mut out_q = Vec::new();
         let mut prev_b = 0usize;
@@ -897,6 +902,20 @@ fn postprocess_measurements_with_index_and_lang(
                                 || tail.starts_with('º')
                                 || tail.starts_with('ª')
                         }))
+        } else if is_ru {
+            is_dimensionless(&m)
+                && char_idx
+                    .slice((m.span.1, (m.span.1 + 4).min(char_idx.char_len())))
+                    .ok()
+                    .is_some_and(|tail| {
+                        let lt = tail.to_lowercase();
+                        [
+                            "-й", "-я", "-е", "-х", "-м", "-го", "-му", "-ом", "-ой", "-ый", "-ий",
+                            "-ая", "-ое", "-ые",
+                        ]
+                        .iter()
+                        .any(|suf| lt.starts_with(suf))
+                    })
         } else {
             is_english_ordinal_surface(&m.surface)
         };
@@ -952,6 +971,7 @@ fn is_ranged(
     lang: &str,
 ) -> Option<((usize, usize), f64)> {
     let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
+    let is_ru = matches!(lang, "ru_RU" | "ru-RU" | "ru");
     if q1.span.1 > q2.span.0 {
         return None;
     }
@@ -982,7 +1002,24 @@ fn is_ranged(
     if connective.eq_ignore_ascii_case("to")
         || (is_es
             && (connective.eq_ignore_ascii_case("a") || connective.eq_ignore_ascii_case("hasta")))
+        || (is_ru && connective.to_lowercase() == "до")
     {
+        if is_ru && connective.to_lowercase() == "до" {
+            const BETWEEN_LOOKBACK_CHARS: usize = 40;
+            let win_start_c = q1.span.0.saturating_sub(BETWEEN_LOOKBACK_CHARS);
+            if let Ok(prefix_slice) = char_idx.slice((win_start_c, q1.span.0)) {
+                let search_offset_b = if win_start_c > 0 {
+                    prefix_slice.chars().next().map_or(0, char::len_utf8)
+                } else {
+                    0
+                };
+                if let Some(mat) = BETWEEN_TAIL_RE_RU.find(&prefix_slice[search_offset_b..]) {
+                    let mat_start_b = search_offset_b + mat.start();
+                    let start_char = win_start_c + prefix_slice[..mat_start_b].chars().count();
+                    return Some(((start_char, q2.span.1), q2.value));
+                }
+            }
+        }
         return Some(((q1.span.0, q2.span.1), q2.value));
     }
     if matches!(connective, "-" | "–" | "−")
@@ -1069,6 +1106,8 @@ fn is_coordinated(
             && (trimmed.eq_ignore_ascii_case("y")
                 || trimmed.eq_ignore_ascii_case("o")
                 || trimmed.eq_ignore_ascii_case("pero")))
+        || (matches!(lang, "ru_RU" | "ru-RU" | "ru")
+            && matches!(trimmed.to_lowercase().as_str(), "и" | "или" | "но"))
 }
 
 fn collect_numeric_parts(
@@ -1391,6 +1430,8 @@ pub(crate) fn parse_candidates_with_full_options_and_lang(
             strict_compound_delimiters,
             &char_idx,
         )
+    } else if matches!(lang, "ru_RU" | "ru-RU" | "ru") {
+        expand_russian_ot_do_ranges(reconciled, &char_idx)
     } else {
         reconciled
     };
@@ -1508,6 +1549,36 @@ fn attach_spanish_de_units(
     quantities
 }
 
+fn expand_russian_ot_do_ranges(
+    mut quantities: Vec<MeasurementCandidate>,
+    char_idx: &CharIndex<'_>,
+) -> Vec<MeasurementCandidate> {
+    for q in &mut quantities {
+        if q.uncertainty.is_none() || q.span.0 < 3 {
+            continue;
+        }
+        let win_start = q.span.0.saturating_sub(24);
+        let Ok(prefix) = char_idx.slice((win_start, q.span.0)) else {
+            continue;
+        };
+        let search_off = if win_start > 0 {
+            prefix.chars().next().map_or(0, char::len_utf8)
+        } else {
+            0
+        };
+        if let Some(mat) = BETWEEN_TAIL_RE_RU.find(&prefix[search_off..]) {
+            if q.surface.contains(" до ") {
+                let start_c = win_start + prefix[..search_off + mat.start()].chars().count();
+                if let Ok(full_surf) = char_idx.slice((start_c, q.span.1)) {
+                    q.span.0 = start_c;
+                    q.surface = full_surf.to_string();
+                }
+            }
+        }
+    }
+    quantities
+}
+
 const MAX_AGGREGATE_COMPONENTS: usize = 4;
 
 fn is_aggregation_delimiter(between: &str, lang: &str) -> bool {
@@ -1520,6 +1591,8 @@ fn is_aggregation_delimiter(between: &str, lang: &str) -> bool {
         || ws_trimmed.eq_ignore_ascii_case(", and")
         || (matches!(lang, "es_ES" | "es-ES" | "es")
             && (trimmed.eq_ignore_ascii_case("y") || ws_trimmed.eq_ignore_ascii_case(", y")))
+        || (matches!(lang, "ru_RU" | "ru-RU" | "ru")
+            && (trimmed.to_lowercase() == "и" || ws_trimmed.to_lowercase() == ", и"))
 }
 
 type CompatiblePairMatch = (crate::convert::UnitFamily, Arc<Unit>, f64, Arc<Unit>, f64);

@@ -71,7 +71,7 @@ fn slice_char_span(text: &str, span: (usize, usize)) -> String {
 
 #[test]
 fn stage28_2_spanish_api_and_locale_boundaries() {
-    assert_eq!(supported_languages(), &["en_US", "es_ES"]);
+    assert!(supported_languages().contains(&"es_ES"));
     assert_eq!(validate_language_id("es_ES").unwrap(), "es_ES");
     assert_eq!(validate_language_id("es-ES").unwrap(), "es_ES");
     assert_eq!(validate_language_id("es").unwrap(), "es_ES");

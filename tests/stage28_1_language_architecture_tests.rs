@@ -36,7 +36,7 @@ impl Disambiguator for MockPotionDisambiguator {
 
 #[test]
 fn stage28_1_default_and_explicit_english_compatibility() {
-    assert_eq!(supported_languages(), &["en_US", "es_ES"]);
+    assert_eq!(supported_languages(), &["en_US", "es_ES", "ru_RU"]);
     assert_eq!(validate_language_id("en_US").unwrap(), "en_US");
     assert_eq!(validate_language_id("en-US").unwrap(), "en_US");
 
@@ -56,7 +56,7 @@ fn stage28_1_default_and_explicit_english_compatibility() {
 
 #[test]
 fn stage28_1_unsupported_languages_never_fallback_to_english() {
-    for bad in ["ru", "ru_RU", "fr_FR", "de_DE", ""] {
+    for bad in ["fr_FR", "de_DE", "pt_BR", ""] {
         assert!(
             matches!(
                 QuantulumParser::with_language(bad),
@@ -69,9 +69,8 @@ fn stage28_1_unsupported_languages_never_fallback_to_english() {
             Err(QuantulumError::UnsupportedLanguage(_))
         ));
     }
-    // Russian remains unsupported in Stage 28.2
     assert!(supported_languages().contains(&"es_ES"));
-    assert!(!supported_languages().contains(&"ru_RU"));
+    assert!(supported_languages().contains(&"ru_RU"));
 }
 
 #[test]

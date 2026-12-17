@@ -18,6 +18,7 @@ const GENERAL_UNITS_JSON: &str = include_str!("data/units.json");
 const EN_US_ENTITIES_JSON: &str = include_str!("data/en_US_entities.json");
 const EN_US_UNITS_JSON: &str = include_str!("data/en_US_units.json");
 const ES_ES_UNITS_JSON: &str = include_str!("data/es_ES_units.json");
+const RU_RU_UNITS_JSON: &str = include_str!("data/ru_RU_units.json");
 const EN_US_PLURALS_JSON: &str = include_str!("data/en_US_plurals.json");
 
 static EN_US_PLURAL_OVERRIDES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
@@ -1054,6 +1055,119 @@ impl UnitRegistry {
                     m.extra_symbols.extend(extra_syms);
                 }
             }
+        } else if matches!(lang, "ru_RU" | "ru-RU" | "ru") {
+            let ru_prefix_word = |pw: &str| -> Option<&'static str> {
+                match pw {
+                    "kilo" => Some("кило"),
+                    "mega" => Some("мега"),
+                    "giga" => Some("гига"),
+                    "tera" => Some("тера"),
+                    "milli" => Some("милли"),
+                    "micro" => Some("микро"),
+                    "nano" => Some("нано"),
+                    "pico" => Some("пико"),
+                    "femto" => Some("фемто"),
+                    "atto" => Some("атто"),
+                    "centi" => Some("санти"),
+                    "deci" => Some("деци"),
+                    "hecto" => Some("гекто"),
+                    "deca" => Some("дека"),
+                    _ => None,
+                }
+            };
+            let ru_prefix_sym = |ps: &str| -> Option<&'static str> {
+                match ps {
+                    "k" => Some("к"),
+                    "M" => Some("М"),
+                    "G" => Some("Г"),
+                    "T" => Some("Т"),
+                    "m" => Some("м"),
+                    "µ" => Some("мк"),
+                    "n" => Some("н"),
+                    "p" => Some("п"),
+                    "f" => Some("ф"),
+                    "a" => Some("а"),
+                    "c" => Some("с"),
+                    "d" => Some("д"),
+                    "h" => Some("г"),
+                    "da" => Some("да"),
+                    _ => None,
+                }
+            };
+            type RuPrefixedEntry = (String, Vec<String>, Vec<String>, Vec<String>);
+            let ru_prefixed: Vec<RuPrefixedEntry> = merged
+                .iter()
+                .filter_map(|(name, m)| {
+                    for &(prefix_sym, prefix_word) in METRIC_PREFIXES {
+                        if let Some(base_name) = name.strip_prefix(prefix_word) {
+                            if let Some(base) = merged.get(base_name) {
+                                if base.entity.is_some() && base.entity == m.entity {
+                                    let mut additions = Vec::new();
+                                    let mut sym_adds = Vec::new();
+                                    let mut extra_syms = Vec::new();
+                                    if let Some(ru_pw) = ru_prefix_word(prefix_word) {
+                                        for s in &base.surfaces {
+                                            if !s.contains(' ') {
+                                                let cand = format!("{ru_pw}{s}");
+                                                if !m.surfaces.contains(&cand)
+                                                    && !additions.contains(&cand)
+                                                {
+                                                    additions.push(cand);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if let Some(ru_ps) = ru_prefix_sym(prefix_sym) {
+                                        for sym in &base.symbols {
+                                            // Only attach Cyrillic prefix symbols to Cyrillic base symbols
+                                            if sym
+                                                .chars()
+                                                .any(|c| ('\u{0400}'..='\u{04FF}').contains(&c))
+                                            {
+                                                let p_sym = format!("{ru_ps}{sym}");
+                                                if !m.symbols.contains(&p_sym)
+                                                    && !sym_adds.contains(&p_sym)
+                                                {
+                                                    sym_adds.push(p_sym);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    for s in &base.surfaces {
+                                        if !s.contains(' ') {
+                                            let sg = format!("{prefix_sym}{s}");
+                                            if !m.extra_symbols.contains(&sg)
+                                                && !extra_syms.contains(&sg)
+                                            {
+                                                extra_syms.push(sg);
+                                            }
+                                        }
+                                    }
+                                    if !additions.is_empty()
+                                        || !sym_adds.is_empty()
+                                        || !extra_syms.is_empty()
+                                    {
+                                        return Some((
+                                            name.clone(),
+                                            additions,
+                                            sym_adds,
+                                            extra_syms,
+                                        ));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    None
+                })
+                .collect();
+            for (name, additions, sym_adds, extra_syms) in ru_prefixed {
+                if let Some(m) = merged.get_mut(&name) {
+                    m.surfaces.extend(additions);
+                    m.symbols.extend(sym_adds);
+                    m.extra_symbols.extend(extra_syms);
+                }
+            }
         }
 
         // Validate dimensions & build Unit objects
@@ -1231,6 +1345,13 @@ static SHARED_ES_ES_REGISTRY: LazyLock<Result<Arc<Registry>, String>> = LazyLock
         .map_err(|e| e.to_string())
 });
 
+static SHARED_RU_RU_REGISTRY: LazyLock<Result<Arc<Registry>, String>> = LazyLock::new(|| {
+    RegistryBuilder::new("ru_RU")
+        .build()
+        .map(Arc::new)
+        .map_err(|e| e.to_string())
+});
+
 impl Registry {
     /// Returns the shared, one-time-initialized default `en_US` registry.
     ///
@@ -1247,6 +1368,16 @@ impl Registry {
     /// Thread-safe and lock-free after first initialization via [`LazyLock`].
     pub fn shared_es_es() -> Result<Arc<Self>, QuantulumError> {
         SHARED_ES_ES_REGISTRY
+            .as_ref()
+            .map(Arc::clone)
+            .map_err(|msg| QuantulumError::RegistryInit(msg.clone()))
+    }
+
+    /// Returns the shared, one-time-initialized default `ru_RU` registry.
+    ///
+    /// Thread-safe and lock-free after first initialization via [`LazyLock`].
+    pub fn shared_ru_ru() -> Result<Arc<Self>, QuantulumError> {
+        SHARED_RU_RU_REGISTRY
             .as_ref()
             .map(Arc::clone)
             .map_err(|msg| QuantulumError::RegistryInit(msg.clone()))
@@ -1342,6 +1473,7 @@ impl RegistryBuilder {
         let canonical_lang: String = match normalized_lang.as_str() {
             "en_us" | "en" => "en_US".to_string(),
             "es_es" | "es" => "es_ES".to_string(),
+            "ru_ru" | "ru" => "ru_RU".to_string(),
             _ if !self.use_language_entities
                 && !self.use_language_units
                 && !self.lang.trim().is_empty() =>
@@ -1374,6 +1506,7 @@ impl RegistryBuilder {
             match canonical_lang.as_str() {
                 "en_US" => unit_layers.push((EN_US_UNITS_JSON, false)),
                 "es_ES" => unit_layers.push((ES_ES_UNITS_JSON, false)),
+                "ru_RU" => unit_layers.push((RU_RU_UNITS_JSON, false)),
                 _ => {}
             }
         }

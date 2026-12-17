@@ -23,12 +23,15 @@ print(inline_parse("I walked 5k miles"))
 # Isolated custom parser instance
 parser = QuantulumParser(common_words=["by", "unit"])
 
-# Spanish (es_ES) parsing
+# Spanish (es_ES) and Russian (ru_RU) parsing
 es_qs = parse("La distancia es de 1.234,56 kilómetros.", lang="es_ES")
 print(es_qs[0].value, es_qs[0].unit.name)  # 1234.56 "kilometre"
+
+ru_qs = parse("Высота башни 1\u00a0234,56 м.", lang="ru_RU")
+print(ru_qs[0].value, ru_qs[0].unit.name)  # 1234.56 "metre"
 ```
 
-> **Multilingual Notes**: `supported_languages()` returns `["en_US", "es_ES"]`. Spanish support targets `es_ES` conventions and does not constitute complete `es_CL` coverage (`GH #156`). `PotionBackend` remains `en_US`-only.
+> **Multilingual Notes**: `supported_languages()` returns `["en_US", "es_ES", "ru_RU"]`. Spanish support targets `es_ES` conventions and does not constitute complete `es_CL` coverage (`GH #156`). Russian support (`GH #94`) uses explicit case/paucal/plural surface tables and SI prefix propagation without Cyrillic/Latin transliteration. `PotionBackend` remains `en_US`-only.
 
 ## Features & Guarantees
 

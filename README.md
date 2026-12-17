@@ -26,14 +26,19 @@ assert_eq!(annotated, "I walked 5k miles {five thousand miles}");
 let expanded = quantulum_rs::inline_parse_and_expand("The distance is 1km").unwrap();
 assert_eq!(expanded, "The distance is one kilometre");
 
-// 3. Spanish (es_ES) parsing
+// 3. Spanish (es_ES) and Russian (ru_RU) parsing
 let es_qs = quantulum_rs::parse_with_language("El tren circula a 1.234,56 km/h.", "es_ES").unwrap();
 assert_eq!(es_qs.len(), 1);
 assert_eq!(es_qs[0].value, 1234.56);
 assert_eq!(es_qs[0].unit.name, "kilometre per hour");
+
+let ru_qs = quantulum_rs::parse_with_language("Масса посылки 12,5 кг.", "ru_RU").unwrap();
+assert_eq!(ru_qs.len(), 1);
+assert_eq!(ru_qs[0].value, 12.5);
+assert_eq!(ru_qs[0].unit.name, "kilogram");
 ```
 
-> **Multilingual Notes**: `supported_languages()` currently includes `"en_US"` and `"es_ES"` (`"es"`, `"es-ES"`). Spanish support targets `es_ES` formatting/terminology and does not constitute complete `es_CL` (Chilean Spanish) coverage requested in `GH #156`. The optional `PotionDisambiguator` neural backend remains `en_US`-only.
+> **Multilingual Notes**: `supported_languages()` currently includes `"en_US"`, `"es_ES"` (`"es"`, `"es-ES"`), and `"ru_RU"` (`"ru"`, `"ru-RU"`). Spanish support targets `es_ES` formatting/terminology and does not constitute complete `es_CL` (Chilean Spanish) coverage requested in `GH #156`. Russian support (`GH #94`) uses explicit case/number inflection tables for `83` localized units plus SI prefix propagation without unrestricted Cyrillic/Latin transliteration. The optional `PotionDisambiguator` neural backend remains `en_US`-only.
 
 ## Design Goals
 

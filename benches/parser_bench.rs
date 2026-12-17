@@ -551,6 +551,69 @@ fn bench_workloads(c: &mut Criterion) {
             black_box(total)
         })
     });
+
+    // Stage 28.3: Russian (ru_RU) workloads
+    let ru_parser = QuantulumParser::with_language("ru_RU").expect("ru_RU parser builds");
+    c.bench_function("28_3_ru_parser_construction", |b| {
+        b.iter(|| black_box(QuantulumParser::with_language("ru_RU").unwrap()))
+    });
+    c.bench_function("28_3_ru_numeric", |b| {
+        b.iter(|| {
+            black_box(
+                ru_parser
+                    .parse(black_box("Высота башни 1 234,56 м."))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("28_3_ru_spellout", |b| {
+        b.iter(|| {
+            black_box(
+                ru_parser
+                    .parse(black_box("Инвестировали два миллиона рублей."))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("28_3_ru_compound", |b| {
+        b.iter(|| {
+            black_box(
+                ru_parser
+                    .parse(black_box(
+                        "Поезд движется со скоростью 90 километров в час.",
+                    ))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("28_3_ru_structured", |b| {
+        b.iter(|| {
+            black_box(
+                ru_parser
+                    .parse_structured(black_box(
+                        "Масса (кг). Выпустили 50 электрических автомобилей. Коробка 16 на 18 сантиметров.",
+                    ))
+                    .unwrap(),
+            )
+        })
+    });
+    let ru_corpus = [
+        "Масса посылки составляет 12,5 кг.",
+        "Поезд движется со скоростью 90 километров в час.",
+        "Расстояние от 10 до 20 метров.",
+        "Напряжение в сети 220 В.",
+        "Бюджет проекта 1 234,56 рублей.",
+    ];
+    c.bench_function("28_3_ru_batch_100", |b| {
+        b.iter(|| {
+            let mut total = 0usize;
+            for i in 0..100 {
+                let s = ru_corpus[i % ru_corpus.len()];
+                total += ru_parser.parse(black_box(s)).unwrap().len();
+            }
+            black_box(total)
+        })
+    });
 }
 
 criterion_group!(benches, bench_workloads);

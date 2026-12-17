@@ -141,6 +141,13 @@ static VAGUE_RE_ES: LazyLock<Regex> = LazyLock::new(|| {
     .expect("VAGUE_RE_ES valid")
 });
 
+static VAGUE_RE_RU: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\b(?P<expr>(?:пар[ау]|несколько)\s*(?:десятков|сотен|тысяч|миллионов)?|(?:десятки|сотни|тысячи|миллионы))\s+(?P<tail>[\p{L}][\p{L}\-]*)\b",
+    )
+    .expect("VAGUE_RE_RU valid")
+});
+
 fn slice_chars(text: &str, span: (usize, usize)) -> Option<&str> {
     let mut iter = text.char_indices();
     let b_start = if span.0 == 0 {
@@ -175,6 +182,7 @@ fn is_range_connector_for_lang(s: &str, lang: &str) -> bool {
         || matches!(t, "-" | "–" | "—")
         || (matches!(lang, "es_ES" | "es-ES" | "es")
             && (t.eq_ignore_ascii_case("a") || t.eq_ignore_ascii_case("hasta")))
+        || (matches!(lang, "ru_RU" | "ru-RU" | "ru") && t.to_lowercase() == "до")
 }
 
 fn units_compatible_same_entity(u1: &Unit, u2: &Unit) -> bool {
@@ -281,7 +289,14 @@ pub(crate) fn extract_vague_quantities_for_lang(
     lang: &str,
 ) -> Vec<VagueQuantity> {
     let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
-    let vague_re = if is_es { &*VAGUE_RE_ES } else { &*VAGUE_RE };
+    let is_ru = matches!(lang, "ru_RU" | "ru-RU" | "ru");
+    let vague_re = if is_es {
+        &*VAGUE_RE_ES
+    } else if is_ru {
+        &*VAGUE_RE_RU
+    } else {
+        &*VAGUE_RE
+    };
     let mut out = Vec::new();
     let dimless = registry
         .units
@@ -308,21 +323,28 @@ pub(crate) fn extract_vague_quantities_for_lang(
         let last_scale = tokens.last().and_then(|w| {
             vague_scale_multiplier(w).or_else(|| match w.to_lowercase().as_str() {
                 "docena" | "docenas" => Some(12.0),
-                "decena" | "decenas" => Some(10.0),
-                "ciento" | "cientos" | "centenar" | "centenares" => Some(100.0),
-                "mil" | "miles" => Some(1_000.0),
-                "millón" | "millon" | "millones" => Some(1_000_000.0),
+                "decena" | "decenas" | "десятки" | "десятков" => Some(10.0),
+                "ciento" | "cientos" | "centenar" | "centenares" | "сотни" | "сотен" => {
+                    Some(100.0)
+                }
+                "mil" | "miles" | "тысячи" | "тысяч" => Some(1_000.0),
+                "millón" | "millon" | "millones" | "миллионы" | "миллионов" => {
+                    Some(1_000_000.0)
+                }
                 "billón" | "billon" | "billones" => Some(1_000_000_000_000.0),
                 _ => None,
             })
         });
-        let is_couple = tokens
-            .iter()
-            .any(|w| w.eq_ignore_ascii_case("couple") || (is_es && w.eq_ignore_ascii_case("par")));
+        let is_couple = tokens.iter().any(|w| {
+            w.eq_ignore_ascii_case("couple")
+                || (is_es && w.eq_ignore_ascii_case("par"))
+                || (is_ru && matches!(w.to_lowercase().as_str(), "пара" | "пару"))
+        });
         let precision = if is_couple
             || tokens.iter().any(|w| {
                 w.eq_ignore_ascii_case("few")
                     || (is_es && matches!(w.to_lowercase().as_str(), "cuantos" | "cuantas"))
+                    || (is_ru && w.to_lowercase() == "несколько")
             }) {
             VaguePrecision::Approximate
         } else {
@@ -378,7 +400,8 @@ fn is_geometric_separator_for_lang(between: &str, lang: &str) -> bool {
         || t == "*"
         || (between.contains(' ')
             && (t.eq_ignore_ascii_case("by")
-                || (matches!(lang, "es_ES" | "es-ES" | "es") && t.eq_ignore_ascii_case("por"))))
+                || (matches!(lang, "es_ES" | "es-ES" | "es") && t.eq_ignore_ascii_case("por"))
+                || (matches!(lang, "ru_RU" | "ru-RU" | "ru") && t.to_lowercase() == "на")))
 }
 
 fn is_length_unit(u: &Unit) -> bool {
@@ -518,6 +541,25 @@ static BARE_HEADING_PAREN_RE_ES: LazyLock<Regex> = LazyLock::new(|| {
         r"(?i)\b(?:temperatura|capacidad|distancia|presi[oó]n|masa|peso|longitud|anchura|altura|profundidad|volumen|[áa]rea|superficie|velocidad|aceleraci[oó]n|energ[ií]a|potencia|voltaje|tensi[oó]n|corriente|resistencia|frecuencia|fuerza|densidad|concentraci[oó]n|duraci[oó]n|tiempo|unidades?)\s*\(([^()\n]{1,48})\)",
     )
     .expect("BARE_HEADING_PAREN_RE_ES valid")
+});
+
+static BARE_CONTEXT_RE_RU: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\b(?:(?:измеряет(?:ся)?|выражает(?:ся)?|записан[ао]?|указан[ао]?|задан[ао]?)\s+в|(?:температура|ёмкость|емкость|расстояние|давление|масса|вес|длина|ширина|высота|глубина|объ[её]м|площадь|скорость|ускорение|энергия|мощность|напряжение|ток|сопротивление|частота|сила|плотность|концентрация|время|длительность|размер|стоимость|цена|единицы)\s+(?:в|—\s*в)|единицы\s*:)\s+",
+    )
+    .expect("BARE_CONTEXT_RE_RU valid")
+});
+
+static BARE_HEADING_PAREN_RE_RU: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\b(?:температура|ёмкость|емкость|расстояние|давление|масса|вес|длина|ширина|высота|глубина|объ[её]м|площадь|скорость|ускорение|энергия|мощность|напряжение|ток|сопротивление|частота|сила|плотность|концентрация|время|длительность|единицы)\s*\(([^()\n]{1,48})\)",
+    )
+    .expect("BARE_HEADING_PAREN_RE_RU valid")
+});
+
+static PRECEDING_TEMPORAL_RE_RU: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b(?P<unit>секунда|минута|час|день|неделя|месяц|год|десятилетие|век)[ \t]+(?P<num>[1-9]\d{0,5})\b")
+        .expect("PRECEDING_TEMPORAL_RE_RU valid")
 });
 
 static PRECEDING_TEMPORAL_RE: LazyLock<Regex> = LazyLock::new(|| {
@@ -711,13 +753,18 @@ pub(crate) fn extract_bare_units_for_lang(
     lang: &str,
 ) -> Result<Vec<BareUnit>, QuantulumError> {
     let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
+    let is_ru = matches!(lang, "ru_RU" | "ru-RU" | "ru");
     let bare_ctx_re = if is_es {
         &*BARE_CONTEXT_RE_ES
+    } else if is_ru {
+        &*BARE_CONTEXT_RE_RU
     } else {
         &*BARE_CONTEXT_RE
     };
     let bare_heading_re = if is_es {
         &*BARE_HEADING_PAREN_RE_ES
+    } else if is_ru {
+        &*BARE_HEADING_PAREN_RE_RU
     } else {
         &*BARE_HEADING_PAREN_RE
     };
@@ -817,23 +864,37 @@ pub(crate) fn extract_bare_units_for_lang(
     Ok(out)
 }
 
-fn canonical_preceding_temporal_unit(raw: &str, is_es: bool) -> String {
+fn canonical_preceding_temporal_unit(raw: &str, is_es: bool, is_ru: bool) -> String {
     let lower = raw.to_lowercase();
-    if !is_es {
-        return lower;
+    if is_es {
+        return match lower.as_str() {
+            "segundo" => "second".to_string(),
+            "minuto" => "minute".to_string(),
+            "hora" => "hour".to_string(),
+            "día" | "dia" => "day".to_string(),
+            "semana" => "week".to_string(),
+            "mes" => "month".to_string(),
+            "año" | "ano" => "year".to_string(),
+            "década" | "decada" => "decade".to_string(),
+            "siglo" => "century".to_string(),
+            _ => lower,
+        };
     }
-    match lower.as_str() {
-        "segundo" => "second".to_string(),
-        "minuto" => "minute".to_string(),
-        "hora" => "hour".to_string(),
-        "día" | "dia" => "day".to_string(),
-        "semana" => "week".to_string(),
-        "mes" => "month".to_string(),
-        "año" | "ano" => "year".to_string(),
-        "década" | "decada" => "decade".to_string(),
-        "siglo" => "century".to_string(),
-        _ => lower,
+    if is_ru {
+        return match lower.as_str() {
+            "секунда" => "second".to_string(),
+            "минута" => "minute".to_string(),
+            "час" => "hour".to_string(),
+            "день" => "day".to_string(),
+            "неделя" => "week".to_string(),
+            "месяц" => "month".to_string(),
+            "год" => "year".to_string(),
+            "десятилетие" => "decade".to_string(),
+            "век" => "century".to_string(),
+            _ => lower,
+        };
     }
+    lower
 }
 
 pub(crate) fn extract_preceding_units_for_lang(
@@ -845,8 +906,11 @@ pub(crate) fn extract_preceding_units_for_lang(
     lang: &str,
 ) -> Vec<PrecedingUnit> {
     let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
+    let is_ru = matches!(lang, "ru_RU" | "ru-RU" | "ru");
     let temp_re = if is_es {
         &*PRECEDING_TEMPORAL_RE_ES
+    } else if is_ru {
+        &*PRECEDING_TEMPORAL_RE_RU
     } else {
         &*PRECEDING_TEMPORAL_RE
     };
@@ -911,7 +975,7 @@ pub(crate) fn extract_preceding_units_for_lang(
             continue;
         }
 
-        let unit_canon = canonical_preceding_temporal_unit(u_m.as_str(), is_es);
+        let unit_canon = canonical_preceding_temporal_unit(u_m.as_str(), is_es, is_ru);
         let Some(unit) = registry.units.get(&unit_canon).map(|u| (**u).clone()) else {
             continue;
         };
@@ -1234,6 +1298,40 @@ fn is_non_entity_word_es(w: &str) -> bool {
     )
 }
 
+fn is_non_entity_word_ru(w: &str) -> bool {
+    matches!(
+        w,
+        "и" | "в"
+            | "на"
+            | "с"
+            | "по"
+            | "за"
+            | "от"
+            | "до"
+            | "из"
+            | "у"
+            | "к"
+            | "о"
+            | "об"
+            | "для"
+            | "без"
+            | "при"
+            | "под"
+            | "над"
+            | "или"
+            | "но"
+            | "а"
+            | "что"
+            | "как"
+            | "это"
+            | "были"
+            | "было"
+            | "есть"
+            | "раз"
+            | "раза"
+    )
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn extract_counted_entities_for_lang(
     text: &str,
@@ -1246,6 +1344,7 @@ pub(crate) fn extract_counted_entities_for_lang(
     lang: &str,
 ) -> Vec<CountedEntity> {
     let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
+    let is_ru = matches!(lang, "ru_RU" | "ru-RU" | "ru");
     let mut out = Vec::new();
     for aq in quantities {
         let q = &aq.quantity;
@@ -1293,7 +1392,7 @@ pub(crate) fn extract_counted_entities_for_lang(
             let w_end = sub
                 .char_indices()
                 .take_while(|&(_, c)| {
-                    if is_es {
+                    if is_es || is_ru {
                         c.is_lowercase()
                     } else {
                         c.is_ascii_lowercase()
@@ -1344,6 +1443,13 @@ pub(crate) fn extract_counted_entities_for_lang(
                 } else {
                     w.chars().count() >= 3 && w.ends_with('s') && !w.ends_with("ss")
                 }
+            } else if is_ru {
+                if is_non_entity_word_ru(w) || w.chars().count() < 3 {
+                    return false;
+                }
+                // Russian countable nouns in nominative/genitive plural/paucal commonly end in
+                // а/я/ы/и/о/е/ов/ев/ей or consonant (e.g. книг, человек, автомобилей, машин, яблок)
+                !w.ends_with("ть") && !w.ends_with("ться")
             } else {
                 if is_non_entity_word(w) {
                     return false;
@@ -1390,6 +1496,8 @@ pub(crate) fn extract_counted_entities_for_lang(
                 let modifiers_ok = words[..take_n - 1].iter().all(|&(m, _, _)| {
                     if is_es {
                         !is_non_entity_word_es(m) && m.chars().count() <= 24
+                    } else if is_ru {
+                        !is_non_entity_word_ru(m) && m.chars().count() <= 24
                     } else {
                         !is_non_modifier_word(m) && m.len() <= 24
                     }

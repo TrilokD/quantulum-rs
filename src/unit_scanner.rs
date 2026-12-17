@@ -33,6 +33,12 @@ const MULTIPLICATION_OPERATORS_ES: &[&str] = &["*", " ", "·", "x"];
 /// Division operators in `es_ES`.
 const DIVISION_OPERATORS_ES: &[&str] = &[" por ", " a ", "/"];
 
+/// Multiplication operators in `ru_RU`.
+const MULTIPLICATION_OPERATORS_RU: &[&str] = &["*", " ", "·", "x"];
+
+/// Division operators in `ru_RU`.
+const DIVISION_OPERATORS_RU: &[&str] = &[" в ", " на ", " за ", "/"];
+
 /// Colloquial numeric suffixes (`_lang/en_US/regex.py:61`).
 const SUFFIXES: &[&str] = &["k", "K", "M", "B", "T"];
 
@@ -83,6 +89,8 @@ pub struct UnitScanner {
     all_operators: Vec<(&'static str, bool)>, // (op, is_division)
     /// Whether Spanish-specific stopword filtering applies.
     is_es: bool,
+    /// Whether Russian-specific stopword and case-sensitive Cyrillic symbol filtering applies.
+    is_ru: bool,
 }
 
 impl UnitScanner {
@@ -175,9 +183,12 @@ impl UnitScanner {
         }
 
         let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
+        let is_ru = matches!(lang, "ru_RU" | "ru-RU" | "ru");
         let mut ops: Vec<(&'static str, bool)> = Vec::new();
         let (mul_ops, div_ops) = if is_es {
             (MULTIPLICATION_OPERATORS_ES, DIVISION_OPERATORS_ES)
+        } else if is_ru {
+            (MULTIPLICATION_OPERATORS_RU, DIVISION_OPERATORS_RU)
         } else {
             (MULTIPLICATION_OPERATORS, DIVISION_OPERATORS)
         };
@@ -199,6 +210,7 @@ impl UnitScanner {
             currency_codes,
             all_operators: ops,
             is_es,
+            is_ru,
         }
     }
 
@@ -890,6 +902,36 @@ impl UnitScanner {
                 && matches!(
                     cleaned_surface.as_str(),
                     "y" | "o" | "e" | "u" | "la" | "el" | "en" | "de" | "es" | "un" | "por"
+                )
+            {
+                continue;
+            }
+            // In Russian, prevent lowercase function words and lowercase forms of uppercase-only
+            // Cyrillic unit symbols (`В` volt, `А` ampere, `К` kelvin, `Н` newton, `Ф` farad)
+            // from matching ordinary Russian prose (`в`, `а`, `к`, `на`, `за`, `от`, `до`, `и`, etc.).
+            if self.is_ru
+                && exp_len == 0
+                && matches!(
+                    cleaned_surface.as_str(),
+                    "в" | "а"
+                        | "к"
+                        | "н"
+                        | "ф"
+                        | "и"
+                        | "о"
+                        | "у"
+                        | "на"
+                        | "за"
+                        | "от"
+                        | "до"
+                        | "по"
+                        | "из"
+                        | "со"
+                        | "не"
+                        | "но"
+                        | "да"
+                        | "же"
+                        | "ли"
                 )
             {
                 continue;
