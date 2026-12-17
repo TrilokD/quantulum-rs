@@ -490,6 +490,67 @@ fn bench_workloads(c: &mut Criterion) {
         })
     });
     group.finish();
+
+    // Stage 28.2: Spanish (es_ES) workloads
+    let es_parser = QuantulumParser::with_language("es_ES").expect("es_ES parser builds");
+    c.bench_function("28_2_es_parser_construction", |b| {
+        b.iter(|| black_box(QuantulumParser::with_language("es_ES").unwrap()))
+    });
+    c.bench_function("28_2_es_numeric", |b| {
+        b.iter(|| {
+            black_box(
+                es_parser
+                    .parse(black_box("El puente mide 1.234,56 metros."))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("28_2_es_spellout", |b| {
+        b.iter(|| {
+            black_box(
+                es_parser
+                    .parse(black_box("Recaudaron dos millones de euros."))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("28_2_es_compound", |b| {
+        b.iter(|| {
+            black_box(
+                es_parser
+                    .parse(black_box("El tren circula a 90 kilómetros por hora."))
+                    .unwrap(),
+            )
+        })
+    });
+    c.bench_function("28_2_es_structured", |b| {
+        b.iter(|| {
+            black_box(
+                es_parser
+                    .parse_structured(black_box(
+                        "Masa (kg). Vendieron 50 coches eléctricos. La caja mide 16 por 18 centímetros.",
+                    ))
+                    .unwrap(),
+            )
+        })
+    });
+    let es_corpus = [
+        "La distancia es de 12,5 kilómetros.",
+        "El tren circula a 90 kilómetros por hora.",
+        "La temperatura está entre 15 y 25 grados Celsius.",
+        "El condensador tiene 12,5 F.",
+        "El presupuesto es de 1.234,56 euros.",
+    ];
+    c.bench_function("28_2_es_batch_100", |b| {
+        b.iter(|| {
+            let mut total = 0usize;
+            for i in 0..100 {
+                let s = es_corpus[i % es_corpus.len()];
+                total += es_parser.parse(black_box(s)).unwrap().len();
+            }
+            black_box(total)
+        })
+    });
 }
 
 criterion_group!(benches, bench_workloads);

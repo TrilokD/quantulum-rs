@@ -10,7 +10,8 @@ use crate::entity::Entity;
 use crate::error::QuantulumError;
 use crate::normalize::{OffsetMap, clean_text};
 use crate::numbers::{
-    extract_numeric_candidates_with_offsets, extract_spellout_values, substitute_values,
+    extract_numeric_candidates_with_offsets, extract_numeric_candidates_with_offsets_for_lang,
+    extract_spellout_values_for_lang, substitute_values,
 };
 use crate::quantity::SourceMetadata;
 use crate::registry::Registry;
@@ -449,10 +450,31 @@ pub(crate) fn extract_measurements_with_scanner_and_full_options(
     strict_compound_delimiters: bool,
     aggregate_compounds: bool,
 ) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
+    extract_measurements_with_scanner_and_lang(
+        text,
+        registry,
+        scanner,
+        collect_metadata,
+        strict_compound_delimiters,
+        aggregate_compounds,
+        "en_US",
+    )
+}
+
+pub(crate) fn extract_measurements_with_scanner_and_lang(
+    text: &str,
+    registry: &Registry,
+    scanner: &UnitScanner,
+    collect_metadata: bool,
+    strict_compound_delimiters: bool,
+    aggregate_compounds: bool,
+    lang: &str,
+) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
     let (cleaned, clean_map) = clean_text(text);
-    let spellouts = extract_spellout_values(&cleaned);
+    let spellouts = extract_spellout_values_for_lang(&cleaned, lang);
     let (sub_text, offset_map) = substitute_values(&cleaned, &clean_map, &spellouts);
-    let mut numeric_hits = extract_numeric_candidates_with_offsets(&sub_text, text, &offset_map);
+    let mut numeric_hits =
+        extract_numeric_candidates_with_offsets_for_lang(&sub_text, text, &offset_map, lang);
 
     let mut results = Vec::new();
     let mut consumed_until_char = 0usize;

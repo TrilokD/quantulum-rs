@@ -667,14 +667,354 @@ pub(crate) fn domain_cues_for_entity(entity_name: &str) -> &'static [&'static st
     }
 }
 
+/// Independently authored, MIT-safe Spanish domain cue words for common `es_ES` ambiguities.
+pub(crate) fn domain_cues_for_entity_es(entity_name: &str) -> &'static [&'static str] {
+    match entity_name {
+        "currency" => &[
+            "costo",
+            "coste",
+            "precio",
+            "cuesta",
+            "cuestan",
+            "pago",
+            "pagó",
+            "pagar",
+            "gasto",
+            "gastó",
+            "compra",
+            "compró",
+            "venta",
+            "vendió",
+            "presupuesto",
+            "ingresos",
+            "salario",
+            "sueldo",
+            "dinero",
+            "efectivo",
+            "factura",
+            "tarifa",
+            "euro",
+            "euros",
+            "dólar",
+            "dólares",
+            "dolar",
+            "dolares",
+            "peso",
+            "pesos",
+            "libra",
+            "libras",
+            "moneda",
+            "centavo",
+            "centavos",
+            "céntimo",
+            "céntimos",
+        ],
+        "mass" => &[
+            "pesa",
+            "pesar",
+            "pesado",
+            "peso",
+            "masa",
+            "paquete",
+            "carga",
+            "cargamento",
+            "tonelaje",
+            "báscula",
+            "bascula",
+            "kilogramo",
+            "gramo",
+            "onza",
+            "tonelada",
+            "carbón",
+            "acero",
+            "harina",
+            "azúcar",
+            "azucar",
+            "mantequilla",
+            "queso",
+            "carne",
+            "oro",
+            "plata",
+            "polvo",
+            "sólido",
+            "solido",
+        ],
+        "volume" => &[
+            "volumen",
+            "líquido",
+            "liquido",
+            "fluido",
+            "verter",
+            "beber",
+            "taza",
+            "botella",
+            "vaso",
+            "leche",
+            "agua",
+            "jugo",
+            "zumo",
+            "café",
+            "cafe",
+            "aceite",
+            "vino",
+            "cerveza",
+            "litro",
+            "litros",
+            "mililitro",
+            "mililitros",
+        ],
+        "temperature" => &[
+            "temperatura",
+            "temperaturas",
+            "temp",
+            "ambiente",
+            "calor",
+            "caliente",
+            "calentar",
+            "frío",
+            "frio",
+            "tibio",
+            "enfriar",
+            "hervir",
+            "ebullición",
+            "congelar",
+            "clima",
+            "tiempo",
+            "térmico",
+            "termico",
+            "fiebre",
+            "horno",
+            "hornear",
+            "termostato",
+            "celsius",
+            "centígrados",
+            "centigrados",
+            "fahrenheit",
+            "kelvin",
+        ],
+        "capacitance" => &[
+            "capacitancia",
+            "capacitivo",
+            "condensador",
+            "capacitor",
+            "faradio",
+            "faradios",
+            "microfaradio",
+            "nanofaradio",
+            "picofaradio",
+            "dieléctrico",
+            "electrodo",
+        ],
+        "inductance" => &[
+            "inductancia",
+            "inductivo",
+            "inductor",
+            "bobina",
+            "henrio",
+            "henrios",
+            "solenoide",
+            "transformador",
+            "devanado",
+        ],
+        "electrical resistance" => &["resistencia", "resistor", "ohmio", "ohmios", "impedancia"],
+        "electric potential" => &[
+            "voltaje",
+            "tensión",
+            "tension",
+            "potencial",
+            "voltio",
+            "voltios",
+        ],
+        "current" => &[
+            "corriente",
+            "intensidad",
+            "amperio",
+            "amperios",
+            "amperaje",
+            "motor",
+        ],
+        "length" => &[
+            "longitud",
+            "largo",
+            "ancho",
+            "anchura",
+            "alto",
+            "altura",
+            "distancia",
+            "profundidad",
+            "radio",
+            "diámetro",
+            "diametro",
+            "altitud",
+            "elevación",
+            "perímetro",
+            "perimetro",
+            "estatura",
+            "mide",
+        ],
+        "angle" => &[
+            "ángulo",
+            "angulo",
+            "ángulos",
+            "angulos",
+            "rotar",
+            "rotación",
+            "giro",
+            "arco",
+            "triángulo",
+            "triangulo",
+            "círculo",
+            "circulo",
+            "latitud",
+            "longitud",
+            "brújula",
+            "geometría",
+            "geometria",
+            "radián",
+            "radian",
+            "radianes",
+            "pendiente",
+            "inclinación",
+        ],
+        "time" => &[
+            "tiempo",
+            "duración",
+            "duracion",
+            "duró",
+            "duro",
+            "tardó",
+            "tardo",
+            "espera",
+            "carrera",
+            "hora",
+            "horas",
+            "minuto",
+            "minutos",
+            "segundo",
+            "segundos",
+            "día",
+            "días",
+            "dias",
+            "reloj",
+            "temporizador",
+            "intervalo",
+            "período",
+            "periodo",
+            "retraso",
+        ],
+        "speed" => &[
+            "velocidad",
+            "rapidez",
+            "crucero",
+            "barco",
+            "buque",
+            "avión",
+            "avion",
+            "coche",
+            "auto",
+            "viento",
+            "nudo",
+            "nudos",
+            "navegar",
+            "navegación",
+            "ráfaga",
+            "marítimo",
+        ],
+        "energy" => &[
+            "energía",
+            "energia",
+            "julio",
+            "julios",
+            "kilojulio",
+            "megajulio",
+            "kilovatio",
+            "caloría",
+            "caloria",
+            "calorías",
+            "calorias",
+            "explosión",
+            "potencia",
+        ],
+        "data storage" => &[
+            "byte",
+            "bytes",
+            "bit",
+            "bits",
+            "memoria",
+            "ram",
+            "disco",
+            "almacenamiento",
+            "kilobyte",
+            "megabyte",
+            "gigabyte",
+            "terabyte",
+            "archivo",
+            "datos",
+        ],
+        "sound level" => &[
+            "sonido",
+            "ruido",
+            "volumen",
+            "acústico",
+            "acustico",
+            "audio",
+            "decibelio",
+            "decibelios",
+            "altavoz",
+            "amplificador",
+        ],
+        "charge" => &[
+            "batería",
+            "bateria",
+            "carga",
+            "cargado",
+            "capacidad",
+            "amperio",
+            "corriente",
+            "eléctrico",
+            "electrico",
+            "celda",
+            "culombio",
+            "culombios",
+        ],
+        "density" => &["densidad", "denso", "gravedad", "metal", "roca"],
+        "concentration" => &[
+            "concentración",
+            "concentracion",
+            "sal",
+            "salino",
+            "solución",
+            "solucion",
+            "disuelto",
+            "soluto",
+        ],
+        _ => &[],
+    }
+}
+
+fn domain_cues_for_lang(entity_name: &str, language: &str) -> &'static [&'static str] {
+    if matches!(language, "es_ES" | "es-ES" | "es") {
+        domain_cues_for_entity_es(entity_name)
+    } else {
+        domain_cues_for_entity(entity_name)
+    }
+}
+
 /// Deterministic, licensing-safe lexical heuristic disambiguator.
 ///
 /// Supports both an independently authored default lexical heuristic and optional
 /// externally supplied [`ContextDataset`] word-overlap scoring.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct HeuristicDisambiguator {
     dataset: Option<Arc<ContextDataset>>,
     preferences: Option<Arc<UnitPreferences>>,
+    language: &'static str,
+}
+
+impl Default for HeuristicDisambiguator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl HeuristicDisambiguator {
@@ -684,7 +1024,34 @@ impl HeuristicDisambiguator {
         Self {
             dataset: None,
             preferences: None,
+            language: "en_US",
         }
+    }
+
+    /// Creates a [`HeuristicDisambiguator`] configured for a supported language (`"en_US"` or `"es_ES"`).
+    #[must_use]
+    pub fn for_language(lang: &str) -> Self {
+        let language = if matches!(lang.trim(), "es_ES" | "es-ES" | "es") {
+            "es_ES"
+        } else {
+            "en_US"
+        };
+        Self {
+            dataset: None,
+            preferences: None,
+            language,
+        }
+    }
+
+    /// Sets the cue language on this [`HeuristicDisambiguator`].
+    #[must_use]
+    pub fn with_language(mut self, lang: &str) -> Self {
+        self.language = if matches!(lang.trim(), "es_ES" | "es-ES" | "es") {
+            "es_ES"
+        } else {
+            "en_US"
+        };
+        self
     }
 
     /// Creates a [`HeuristicDisambiguator`] backed by an external [`ContextDataset`].
@@ -693,6 +1060,7 @@ impl HeuristicDisambiguator {
         Self {
             dataset: Some(dataset),
             preferences: None,
+            language: "en_US",
         }
     }
 
@@ -702,6 +1070,7 @@ impl HeuristicDisambiguator {
         Self {
             dataset: None,
             preferences: Some(preferences),
+            language: "en_US",
         }
     }
 
@@ -730,7 +1099,7 @@ impl HeuristicDisambiguator {
         let mut score = 0.0f64;
 
         // 1. Domain cue overlap for the unit's entity
-        let cues = domain_cues_for_entity(&unit.entity.name);
+        let cues = domain_cues_for_lang(&unit.entity.name, self.language);
         for w in window_words {
             if cues.contains(w) {
                 score += 2.0;
@@ -769,7 +1138,7 @@ impl HeuristicDisambiguator {
     ) -> f64 {
         let mut score = 0.0f64;
         let mut ev = collect_evidence;
-        let cues = domain_cues_for_entity(&unit.entity.name);
+        let cues = domain_cues_for_lang(&unit.entity.name, self.language);
         let name_lower = unit.name.to_lowercase();
         let ent_lower = unit.entity.name.to_lowercase();
 
@@ -814,7 +1183,7 @@ impl HeuristicDisambiguator {
 
     fn score_entity_lexical(&self, entity: &Entity, window_words: &[&str]) -> f64 {
         let mut score = 0.0f64;
-        let cues = domain_cues_for_entity(&entity.name);
+        let cues = domain_cues_for_lang(&entity.name, self.language);
         for w in window_words {
             if cues.contains(w) {
                 score += 2.0;
@@ -837,7 +1206,7 @@ impl HeuristicDisambiguator {
     ) -> f64 {
         let mut score = 0.0f64;
         let mut ev = collect_evidence;
-        let cues = domain_cues_for_entity(&entity.name);
+        let cues = domain_cues_for_lang(&entity.name, self.language);
         let ent_lower = entity.name.to_lowercase();
         for &(w, dist) in window {
             let (cue_w, name_w) = if dist <= IMMEDIATE_RADIUS_TOKENS {

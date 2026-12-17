@@ -22,7 +22,13 @@ print(inline_parse("I walked 5k miles"))
 
 # Isolated custom parser instance
 parser = QuantulumParser(common_words=["by", "unit"])
+
+# Spanish (es_ES) parsing
+es_qs = parse("La distancia es de 1.234,56 kilómetros.", lang="es_ES")
+print(es_qs[0].value, es_qs[0].unit.name)  # 1234.56 "kilometre"
 ```
+
+> **Multilingual Notes**: `supported_languages()` returns `["en_US", "es_ES"]`. Spanish support targets `es_ES` conventions and does not constitute complete `es_CL` coverage (`GH #156`). `PotionBackend` remains `en_US`-only.
 
 ## Features & Guarantees
 

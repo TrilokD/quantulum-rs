@@ -17,6 +17,7 @@ const GENERAL_ENTITIES_JSON: &str = include_str!("data/entities.json");
 const GENERAL_UNITS_JSON: &str = include_str!("data/units.json");
 const EN_US_ENTITIES_JSON: &str = include_str!("data/en_US_entities.json");
 const EN_US_UNITS_JSON: &str = include_str!("data/en_US_units.json");
+const ES_ES_UNITS_JSON: &str = include_str!("data/es_ES_units.json");
 const EN_US_PLURALS_JSON: &str = include_str!("data/en_US_plurals.json");
 
 static EN_US_PLURAL_OVERRIDES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
@@ -303,6 +304,98 @@ pub fn pluralize_en_us(singular: &str) -> String {
     } else {
         format!("{singular}s")
     }
+}
+
+/// Deterministic Spanish pluralization for `es_ES` unit surfaces.
+#[must_use]
+pub fn pluralize_es_es(singular: &str) -> String {
+    let trimmed = singular.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    // Compound prepositional phrases: pluralize the head noun before " por " / " de "
+    for prep in [" por ", " de "] {
+        if let Some((head, tail)) = trimmed.split_once(prep) {
+            return format!("{}{}{}", pluralize_es_es(head), prep, tail);
+        }
+    }
+    // Multi-word unit phrases: pluralize noun + agreeing adjective (e.g. "metro cuadrado" -> "metros cuadrados"),
+    // while keeping proper nouns / invariable modifiers singular ("grado Celsius" -> "grados Celsius").
+    if let Some((first, rest)) = trimmed.split_once(' ') {
+        if matches!(
+            rest,
+            "cuadrado"
+                | "cuadrada"
+                | "cúbico"
+                | "cubico"
+                | "líquida"
+                | "liquida"
+                | "náutica"
+                | "nautica"
+                | "astronómica"
+                | "astronomica"
+                | "corta"
+                | "métrica"
+                | "metrica"
+                | "mexicano"
+                | "argentino"
+                | "colombiano"
+                | "estadounidense"
+                | "japonés"
+                | "japones"
+                | "sexagesimal"
+        ) {
+            return format!("{} {}", pluralize_es_es(first), pluralize_es_es(rest));
+        }
+        return format!("{} {}", pluralize_es_es(first), rest);
+    }
+    pluralize_es_word(trimmed)
+}
+
+fn pluralize_es_word(word: &str) -> String {
+    let lower = word.to_lowercase();
+    // Invariant foreign/SI terms ending in s/x/z
+    if matches!(
+        lower.as_str(),
+        "hertz" | "siemens" | "lux" | "kelvin" | "newton" | "pascal" | "bit" | "watt"
+    ) {
+        // Note: pascal -> pascales, newton -> newtons, bit -> bits, kelvin -> kelvins, watt -> watts
+        return match lower.as_str() {
+            "hertz" | "siemens" | "lux" => word.to_string(),
+            "pascal" => format!("{word}es"),
+            _ => format!("{word}s"),
+        };
+    }
+    if lower.ends_with('s') {
+        return format!("{word}es");
+    }
+    if lower.ends_with('z') {
+        let stem = &word[..word.len() - 1];
+        return format!("{stem}ces");
+    }
+    // Accented oxytones ending in -án / -én / -ín / -ón / -ún drop accent and add -es
+    for (acc, plain) in [
+        ("án", "anes"),
+        ("én", "enes"),
+        ("ín", "ines"),
+        ("ón", "ones"),
+        ("ún", "unes"),
+        ("és", "eses"),
+    ] {
+        if let Some(stem) = word.strip_suffix(acc) {
+            return format!("{stem}{plain}");
+        }
+    }
+    if let Some(last) = word.chars().last() {
+        if matches!(
+            last.to_ascii_lowercase(),
+            'a' | 'e' | 'i' | 'o' | 'u' | 'á' | 'é' | 'ó'
+        ) {
+            return format!("{word}s");
+        }
+        return format!("{word}es");
+    }
+    word.to_string()
 }
 
 fn capitalize_ascii(s: &str) -> String {
@@ -796,6 +889,8 @@ impl UnitRegistry {
                                 let singular = format!("{prefix}{s}");
                                 if matches!(lang, "en_US" | "en-US") {
                                     vec![singular, format!("{prefix}{}", pluralize_en_us(s))]
+                                } else if matches!(lang, "es_ES" | "es-ES") {
+                                    vec![singular, format!("{prefix}{}", pluralize_es_es(s))]
                                 } else {
                                     vec![singular]
                                 }
@@ -849,6 +944,11 @@ impl UnitRegistry {
                                                 "{prefix_sym}{}",
                                                 pluralize_en_us(s)
                                             ));
+                                        } else if matches!(lang, "es_ES" | "es-ES") {
+                                            aliases.push(format!(
+                                                "{prefix_sym}{}",
+                                                pluralize_es_es(s)
+                                            ));
                                         }
                                     }
                                 }
@@ -865,6 +965,94 @@ impl UnitRegistry {
         for (name, aliases) in manual_aliases {
             if let Some(m) = merged.get_mut(&name) {
                 m.extra_symbols = aliases;
+            }
+        }
+
+        if matches!(lang, "es_ES" | "es-ES") {
+            let es_prefixed_surfaces: Vec<(String, Vec<String>, Vec<String>)> = merged
+                .iter()
+                .filter_map(|(name, m)| {
+                    for &(prefix_sym, prefix_word) in METRIC_PREFIXES {
+                        if let Some(base_name) = name.strip_prefix(prefix_word) {
+                            if let Some(base) = merged.get(base_name) {
+                                if base.entity.is_some() && base.entity == m.entity {
+                                    let es_prefix = match prefix_word {
+                                        "milli" => "mili",
+                                        other => other,
+                                    };
+                                    let mut additions = Vec::new();
+                                    let mut extra_syms = Vec::new();
+                                    for s in &base.surfaces {
+                                        if !s.contains(' ') {
+                                            let sym_sg = format!("{prefix_sym}{s}");
+                                            let sym_pl =
+                                                format!("{prefix_sym}{}", pluralize_es_es(s));
+                                            if !m.extra_symbols.contains(&sym_sg)
+                                                && !extra_syms.contains(&sym_sg)
+                                            {
+                                                extra_syms.push(sym_sg);
+                                            }
+                                            if !m.extra_symbols.contains(&sym_pl)
+                                                && !extra_syms.contains(&sym_pl)
+                                            {
+                                                extra_syms.push(sym_pl);
+                                            }
+                                        }
+                                        let candidate = format!("{es_prefix}{s}");
+                                        if !m.surfaces.contains(&candidate)
+                                            && !additions.contains(&candidate)
+                                        {
+                                            additions.push(candidate);
+                                        }
+                                        // Spanish proparoxytone metro -> -ómetro / -ímetro (kilómetro, milímetro, etc.)
+                                        if s == "metro" {
+                                            let accented = match prefix_word {
+                                                "kilo" => Some("kilómetro"),
+                                                "hecto" => Some("hectómetro"),
+                                                "deca" => Some("decámetro"),
+                                                "deci" => Some("decímetro"),
+                                                "centi" => Some("centímetro"),
+                                                "milli" => Some("milímetro"),
+                                                "micro" => Some("micrómetro"),
+                                                "nano" => Some("nanómetro"),
+                                                "pico" => Some("picómetro"),
+                                                "femto" => Some("femtómetro"),
+                                                "atto" => Some("attómetro"),
+                                                _ => None,
+                                            };
+                                            if let Some(acc) = accented {
+                                                let acc_str = acc.to_string();
+                                                if !m.surfaces.contains(&acc_str)
+                                                    && !additions.contains(&acc_str)
+                                                {
+                                                    additions.push(acc_str);
+                                                }
+                                            }
+                                        }
+                                        if es_prefix != prefix_word {
+                                            let alt = format!("{prefix_word}{s}");
+                                            if !m.surfaces.contains(&alt)
+                                                && !additions.contains(&alt)
+                                            {
+                                                additions.push(alt);
+                                            }
+                                        }
+                                    }
+                                    if !additions.is_empty() || !extra_syms.is_empty() {
+                                        return Some((name.clone(), additions, extra_syms));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    None
+                })
+                .collect();
+            for (name, additions, extra_syms) in es_prefixed_surfaces {
+                if let Some(m) = merged.get_mut(&name) {
+                    m.surfaces.extend(additions);
+                    m.extra_symbols.extend(extra_syms);
+                }
             }
         }
 
@@ -961,6 +1149,7 @@ impl UnitRegistry {
                     .insert(name.clone(), Arc::clone(&unit_arc));
             }
 
+            let is_spanish = matches!(lang, "es_ES" | "es-ES");
             for surf in &m.surfaces {
                 surfaces_map
                     .entry(surf.clone())
@@ -973,6 +1162,16 @@ impl UnitRegistry {
 
                 if is_english {
                     let plural = pluralize_en_us(surf);
+                    surfaces_map
+                        .entry(plural.clone())
+                        .or_default()
+                        .insert(name.clone(), Arc::clone(&unit_arc));
+                    surfaces_lower_map
+                        .entry(plural.to_lowercase())
+                        .or_default()
+                        .insert(name.clone(), Arc::clone(&unit_arc));
+                } else if is_spanish {
+                    let plural = pluralize_es_es(surf);
                     surfaces_map
                         .entry(plural.clone())
                         .or_default()
@@ -1025,12 +1224,29 @@ static SHARED_EN_US_REGISTRY: LazyLock<Result<Arc<Registry>, String>> = LazyLock
         .map_err(|e| e.to_string())
 });
 
+static SHARED_ES_ES_REGISTRY: LazyLock<Result<Arc<Registry>, String>> = LazyLock::new(|| {
+    RegistryBuilder::new("es_ES")
+        .build()
+        .map(Arc::new)
+        .map_err(|e| e.to_string())
+});
+
 impl Registry {
     /// Returns the shared, one-time-initialized default `en_US` registry.
     ///
     /// Thread-safe and lock-free after first initialization via [`LazyLock`].
     pub fn shared_en_us() -> Result<Arc<Self>, QuantulumError> {
         SHARED_EN_US_REGISTRY
+            .as_ref()
+            .map(Arc::clone)
+            .map_err(|msg| QuantulumError::RegistryInit(msg.clone()))
+    }
+
+    /// Returns the shared, one-time-initialized default `es_ES` registry.
+    ///
+    /// Thread-safe and lock-free after first initialization via [`LazyLock`].
+    pub fn shared_es_es() -> Result<Arc<Self>, QuantulumError> {
+        SHARED_ES_ES_REGISTRY
             .as_ref()
             .map(Arc::clone)
             .map_err(|msg| QuantulumError::RegistryInit(msg.clone()))
@@ -1125,6 +1341,7 @@ impl RegistryBuilder {
         let normalized_lang = self.lang.replace([' ', '-'], "_").to_lowercase();
         let canonical_lang: String = match normalized_lang.as_str() {
             "en_us" | "en" => "en_US".to_string(),
+            "es_es" | "es" => "es_ES".to_string(),
             _ if !self.use_language_entities
                 && !self.use_language_units
                 && !self.lang.trim().is_empty() =>
@@ -1139,7 +1356,7 @@ impl RegistryBuilder {
         if self.use_general_entities {
             entity_layers.push((GENERAL_ENTITIES_JSON, false));
         }
-        if self.use_language_entities {
+        if self.use_language_entities && canonical_lang == "en_US" {
             entity_layers.push((EN_US_ENTITIES_JSON, false));
         }
         for custom in &self.custom_entity_layers {
@@ -1154,7 +1371,11 @@ impl RegistryBuilder {
             unit_layers.push((GENERAL_UNITS_JSON, false));
         }
         if self.use_language_units {
-            unit_layers.push((EN_US_UNITS_JSON, false));
+            match canonical_lang.as_str() {
+                "en_US" => unit_layers.push((EN_US_UNITS_JSON, false)),
+                "es_ES" => unit_layers.push((ES_ES_UNITS_JSON, false)),
+                _ => {}
+            }
         }
         for custom in &self.custom_unit_layers {
             unit_layers.push((custom.as_str(), true));

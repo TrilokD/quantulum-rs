@@ -269,4 +269,12 @@
 - **Rationale**:
   - Prepares the codebase for Spanish (`GH #156`, Stage 28.2) and Russian (`GH #94`, Stage 28.3) without duplicating conversion tables, scattering `if lang == ...` branches, or applying `pluralize_en_us` to non-English registries.
   - Preserves `en_US` zero-overhead fast path (`self.locale == LocaleFormat::en_us()` skips `normalize_locale_numbers`), never silently falls back to English for unsupported languages, and rejects attaching the English-only `PotionDisambiguator` to non-`en_US` parsers.
-  - Full Spanish/Russian lexical rules, morphological inflection, and neural training remain scheduled for Stages 28.2+ ([MULTILINGUAL_IMPLEMENTATION_SPEC.md](MULTILINGUAL_IMPLEMENTATION_SPEC.md)).
+  - Full Russian lexical rules, morphological inflection, and neural training remain scheduled for Stages 28.3+ ([MULTILINGUAL_IMPLEMENTATION_SPEC.md](MULTILINGUAL_IMPLEMENTATION_SPEC.md)).
+
+## ADR-038: Production Spanish (`es_ES`) Support via Shared Physical Registry (Stage 28.2)
+
+- **Decision**: Implement `es_ES` (`GH #156`) by layering `src/data/es_ES_units.json` + Spanish SI-prefix surface propagation + `pluralize_es_es()` over the shared language-independent `units.json`/`entities.json` registry, and dispatching `LanguagePack::es_es()`, Spanish spellout/long-scale (`billón = 10^12`), `"por"` compound delimiter, Spanish range/aggregation/stopword rules, `domain_cues_for_entity_es`, and Spanish structured anchors without duplicating `UnitConverter` or building a separate Spanish parser.
+- **Rationale**:
+  - Preserves canonical unit names and `UnitConverter` compatibility across `en_US` and `es_ES` with zero duplicate conversion tables.
+  - Prevents Spanish function words (`y`, `la`, `el`, `en`, `de`, `es`, `un`, `por`) from being absorbed as unit symbols (`year`, `lambert`, `electronvolt`) and maps `SourceMetadata` spans back through `LocaleFormat::es_es()` `OffsetMap` normalization so all spans remain exact Unicode scalar indices into the original input.
+  - Keeps `PotionDisambiguator` gated to `"en_US"` and leaves `en_US` hot paths untouched.

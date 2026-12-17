@@ -6,8 +6,8 @@
 //! - **Regional numeric formatting** ([`LocaleFormat`]): decimal and grouping separators,
 //!   validated independently of language identity.
 //!
-//! Only `en_US` is production-supported today; Spanish (`GH #156`) and Russian (`GH #94`)
-//! remain scheduled for Stages 28.2+ and are explicitly rejected until their evaluation
+//! Only `en_US` and `es_ES` (`GH #156`) are production-supported today; Russian (`GH #94`)
+//! remains scheduled for a later stage and is explicitly rejected until its evaluation
 //! requirements are satisfied.
 
 use std::collections::HashMap;
@@ -17,7 +17,7 @@ use crate::error::QuantulumError;
 use crate::normalize::OffsetMapBuilder;
 
 /// Production-supported language identifiers.
-pub const SUPPORTED_LANGUAGES: &[&str] = &["en_US"];
+pub const SUPPORTED_LANGUAGES: &[&str] = &["en_US", "es_ES"];
 
 /// Returns the list of production-supported language identifiers.
 #[must_use]
@@ -32,6 +32,7 @@ pub fn validate_language_id(lang: &str) -> Result<&'static str, QuantulumError> 
     let trimmed = lang.trim();
     match trimmed {
         "en_US" | "en-US" => Ok("en_US"),
+        "es_ES" | "es-ES" | "es" => Ok("es_ES"),
         _ => Err(QuantulumError::UnsupportedLanguage(lang.to_string())),
     }
 }
@@ -41,6 +42,8 @@ pub fn validate_language_id(lang: &str) -> Result<&'static str, QuantulumError> 
 pub enum InflectionMode {
     /// Standard `en_US` pluralization (`pluralize_en_us`).
     English,
+    /// Standard `es_ES` pluralization (`pluralize_es_es`).
+    Spanish,
     /// No automatic morphological pluralization (explicit unit surfaces only).
     Identity,
     /// Future/custom morphological rule table.
@@ -586,11 +589,166 @@ static EN_US_LANGUAGE_PACK: LazyLock<Arc<LanguagePack>> = LazyLock::new(|| {
     })
 });
 
+static ES_ES_LANGUAGE_PACK: LazyLock<Arc<LanguagePack>> = LazyLock::new(|| {
+    let mut contextual_cues = HashMap::new();
+    for entity in [
+        "currency",
+        "mass",
+        "volume",
+        "temperature",
+        "capacitance",
+        "inductance",
+        "electrical resistance",
+        "electric potential",
+        "current",
+        "length",
+        "angle",
+        "time",
+        "speed",
+        "energy",
+        "data storage",
+        "sound level",
+        "charge",
+        "density",
+        "concentration",
+    ] {
+        let cues = crate::disambiguate::domain_cues_for_entity_es(entity);
+        if !cues.is_empty() {
+            contextual_cues.insert(
+                entity.to_string(),
+                cues.iter().map(|s| (*s).to_string()).collect(),
+            );
+        }
+    }
+
+    let to_vec =
+        |items: &[&str]| -> Vec<String> { items.iter().map(|s| (*s).to_string()).collect() };
+
+    Arc::new(LanguagePack {
+        id: "es_ES".to_string(),
+        default_locale: LocaleFormat::es_es(),
+        inflection_mode: InflectionMode::Spanish,
+        genitive_suffixes: Vec::new(),
+        number_words: to_vec(&[
+            "cero",
+            "uno",
+            "una",
+            "un",
+            "dos",
+            "tres",
+            "cuatro",
+            "cinco",
+            "seis",
+            "siete",
+            "ocho",
+            "nueve",
+            "diez",
+            "once",
+            "doce",
+            "trece",
+            "catorce",
+            "quince",
+            "dieciséis",
+            "dieciseis",
+            "diecisiete",
+            "dieciocho",
+            "diecinueve",
+            "veinte",
+            "veintiuno",
+            "veintiuna",
+            "veintiún",
+            "veintiun",
+            "veintidós",
+            "veintidos",
+            "veintitrés",
+            "veintitres",
+            "veinticuatro",
+            "veinticinco",
+            "veintiséis",
+            "veintiseis",
+            "veintisiete",
+            "veintiocho",
+            "veintinueve",
+            "treinta",
+            "cuarenta",
+            "cincuenta",
+            "sesenta",
+            "setenta",
+            "ochenta",
+            "noventa",
+        ]),
+        magnitude_words: to_vec(&[
+            "cien",
+            "ciento",
+            "doscientos",
+            "doscientas",
+            "trescientos",
+            "trescientas",
+            "cuatrocientos",
+            "cuatrocientas",
+            "quinientos",
+            "quinientas",
+            "seiscientos",
+            "seiscientas",
+            "setecientos",
+            "setecientas",
+            "ochocientos",
+            "ochocientas",
+            "novecientos",
+            "novecientas",
+            "mil",
+            "millón",
+            "millon",
+            "millones",
+            "millardo",
+            "millardos",
+            "billón",
+            "billon",
+            "billones",
+        ]),
+        fraction_words: to_vec(&[
+            "medio", "media", "medios", "medias", "tercio", "tercios", "cuarto", "cuartos",
+            "quinto", "quintos", "sexto", "sextos", "séptimo", "septimo", "octavo", "noveno",
+            "décimo", "decimo",
+        ]),
+        range_connectors: to_vec(&["a", "o", "y", "entre", "de", "hasta"]),
+        aggregation_connectors: to_vec(&["y"]),
+        compound_delimiters_mul: to_vec(&["*", "·", " "]),
+        compound_delimiters_div: to_vec(&["/", "por"]),
+        ordinal_suffixes: to_vec(&["º", "ª", "ro", "do", "to", "mo", "vo", "no"]),
+        vague_prefixes: to_vec(&[
+            "un par de",
+            "unos cuantos",
+            "varios",
+            "varias",
+            "decenas de",
+            "cientos de",
+            "miles de",
+            "millones de",
+        ]),
+        bare_unit_anchors: to_vec(&[
+            "medido en",
+            "medida en",
+            "expresado en",
+            "expresada en",
+            "en grados",
+            "unidades:",
+        ]),
+        contextual_cues,
+    })
+});
+
 impl LanguagePack {
     /// Returns the shared, one-time-initialized `en_US` [`LanguagePack`].
     #[must_use]
     pub fn en_us() -> Arc<Self> {
         Arc::clone(&EN_US_LANGUAGE_PACK)
+    }
+
+    /// Returns the shared, one-time-initialized `es_ES` [`LanguagePack`].
+    #[must_use]
+    pub fn es_es() -> Arc<Self> {
+        Arc::clone(&ES_ES_LANGUAGE_PACK)
     }
 
     /// Starts building a custom/synthetic [`LanguagePack`] (e.g. for testing extensibility).
@@ -601,12 +759,13 @@ impl LanguagePack {
         LanguagePackBuilder::new(id, default_locale)
     }
 
-    /// Resolves a production-supported language pack by identifier (`"en_US"`).
+    /// Resolves a production-supported language pack by identifier (`"en_US"`, `"es_ES"`).
     ///
     /// Returns `Err(QuantulumError::UnsupportedLanguage)` for unsupported languages.
     pub fn for_language(lang: &str) -> Result<Arc<Self>, QuantulumError> {
         match validate_language_id(lang)? {
             "en_US" => Ok(Self::en_us()),
+            "es_ES" => Ok(Self::es_es()),
             _ => Err(QuantulumError::UnsupportedLanguage(lang.to_string())),
         }
     }

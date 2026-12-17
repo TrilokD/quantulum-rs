@@ -8,21 +8,69 @@ use crate::disambiguate::{
     HeuristicDisambiguator, UnitPreferences,
 };
 use crate::error::QuantulumError;
-use crate::lang::{LanguagePack, LocaleFormat, normalize_locale_numbers};
+use crate::lang::{LanguagePack, LocaleFormat, normalize_locale_numbers, validate_language_id};
 use crate::measurement::{Disambiguator, reconcile_unit_from_dimensions};
 use crate::normalize::OffsetMap;
-use crate::postprocess::{CommonWords, parse_candidates_with_full_options};
+use crate::postprocess::{CommonWords, parse_candidates_with_full_options_and_lang};
 use crate::quantity::{AnnotatedQuantity, Quantity};
 use crate::registry::Registry;
 use crate::structured::{
-    StructuredExtraction, extract_bare_units, extract_counted_entities, extract_equivalent_ranges,
-    extract_geometric_dimensions, extract_preceding_units, extract_vague_quantities,
+    StructuredExtraction, extract_bare_units_for_lang, extract_counted_entities_for_lang,
+    extract_equivalent_ranges_for_lang, extract_geometric_dimensions_for_lang,
+    extract_preceding_units_for_lang, extract_vague_quantities_for_lang,
 };
 use crate::unit::Unit;
 use crate::unit_scanner::UnitScanner;
 
 static DEFAULT_PARSER: LazyLock<Result<QuantulumParser, String>> =
     LazyLock::new(|| QuantulumParser::new().map_err(|e| e.to_string()));
+
+static DEFAULT_ES_PARSER: LazyLock<Result<QuantulumParser, String>> =
+    LazyLock::new(|| QuantulumParser::with_language("es_ES").map_err(|e| e.to_string()));
+
+fn default_parser_for_language(lang: &str) -> Result<&'static QuantulumParser, QuantulumError> {
+    match validate_language_id(lang)? {
+        "en_US" => DEFAULT_PARSER
+            .as_ref()
+            .map_err(|msg| QuantulumError::RegistryInit(msg.clone())),
+        "es_ES" => DEFAULT_ES_PARSER
+            .as_ref()
+            .map_err(|msg| QuantulumError::RegistryInit(msg.clone())),
+        other => Err(QuantulumError::UnsupportedLanguage(other.to_string())),
+    }
+}
+
+/// Extracts [`Quantity`] objects from text using an explicit production-supported language
+/// (`"en_US"` or `"es_ES"`) and the shared default parser for that language.
+pub fn parse_with_language(text: &str, lang: &str) -> Result<Vec<Quantity>, QuantulumError> {
+    default_parser_for_language(lang)?.parse(text)
+}
+
+/// Extracts [`AnnotatedQuantity`] objects from text using an explicit production-supported
+/// language (`"en_US"` or `"es_ES"`).
+pub fn parse_with_metadata_for_language(
+    text: &str,
+    lang: &str,
+) -> Result<Vec<AnnotatedQuantity>, QuantulumError> {
+    default_parser_for_language(lang)?.parse_with_metadata(text)
+}
+
+/// Extracts [`StructuredExtraction`] from text using an explicit production-supported
+/// language (`"en_US"` or `"es_ES"`).
+pub fn parse_structured_for_language(
+    text: &str,
+    lang: &str,
+) -> Result<StructuredExtraction, QuantulumError> {
+    default_parser_for_language(lang)?.parse_structured(text)
+}
+
+/// Extracts [`Quantity`] objects with [`DisambiguationDiagnostic`]s for a supported language.
+pub fn parse_with_diagnostics_for_language(
+    text: &str,
+    lang: &str,
+) -> Result<(Vec<Quantity>, Vec<DisambiguationDiagnostic>), QuantulumError> {
+    default_parser_for_language(lang)?.parse_with_diagnostics(text)
+}
 
 /// Extracts [`Quantity`] objects from English (`en_US`) text using the shared
 /// default registry and deterministic [`HeuristicDisambiguator`].
@@ -131,20 +179,27 @@ impl QuantulumParser {
     }
 
     /// Creates a [`QuantulumParser`] for an explicit production-supported language
-    /// identifier (currently `"en_US"`). Returns `Err(QuantulumError::UnsupportedLanguage)`
+    /// identifier (`"en_US"` or `"es_ES"`). Returns `Err(QuantulumError::UnsupportedLanguage)`
     /// for unsupported languages rather than silently falling back to English.
     pub fn with_language(lang: &str) -> Result<Self, QuantulumError> {
         let language = LanguagePack::for_language(lang)?;
-        let registry = Registry::shared_en_us()?;
-        let scanner = Arc::new(UnitScanner::from_registry(&registry.units));
+        let registry = if language.id == "es_ES" {
+            Registry::shared_es_es()?
+        } else {
+            Registry::shared_en_us()?
+        };
+        let scanner = Arc::new(UnitScanner::from_registry_with_language(
+            &registry.units,
+            &language.id,
+        ));
         let locale = language.default_locale;
         Ok(Self {
             registry,
             scanner,
-            language,
+            language: Arc::clone(&language),
             locale,
             common_words: CommonWords::empty(),
-            disambiguator: Arc::new(HeuristicDisambiguator::new()),
+            disambiguator: Arc::new(HeuristicDisambiguator::for_language(&language.id)),
             strict_compound_delimiters: false,
             aggregate_compounds: false,
             unit_preferences: None,
@@ -307,26 +362,30 @@ impl QuantulumParser {
     /// interleaved equivalent-unit ranges (`GH #207`), vague lexical expressions
     /// (`GH #205`), and multi-axis geometric dimensions (`GH #158`).
     pub fn parse_structured(&self, text: &str) -> Result<StructuredExtraction, QuantulumError> {
+        let lang = &self.language.id;
         let quantities = self.parse_with_metadata(text)?;
-        let equivalent_ranges = extract_equivalent_ranges(text, &quantities);
-        let vague_quantities = extract_vague_quantities(text, &self.registry);
-        let geometric_dimensions = extract_geometric_dimensions(text, &quantities, &self.registry)?;
-        let bare_units = extract_bare_units(
+        let equivalent_ranges = extract_equivalent_ranges_for_lang(text, &quantities, lang);
+        let vague_quantities = extract_vague_quantities_for_lang(text, &self.registry, lang);
+        let geometric_dimensions =
+            extract_geometric_dimensions_for_lang(text, &quantities, &self.registry, lang)?;
+        let bare_units = extract_bare_units_for_lang(
             text,
             &quantities,
             &self.scanner,
             &self.registry,
             self.disambiguator.as_ref(),
             self.strict_compound_delimiters,
+            lang,
         )?;
-        let preceding_units = extract_preceding_units(
+        let preceding_units = extract_preceding_units_for_lang(
             text,
             &quantities,
             &self.scanner,
             &self.registry,
             self.strict_compound_delimiters,
+            lang,
         );
-        let counted_entities = extract_counted_entities(
+        let counted_entities = extract_counted_entities_for_lang(
             text,
             &quantities,
             &self.registry,
@@ -334,6 +393,7 @@ impl QuantulumParser {
             &bare_units,
             &equivalent_ranges,
             &geometric_dimensions,
+            lang,
         );
         Ok(StructuredExtraction {
             quantities,
@@ -385,7 +445,7 @@ impl QuantulumParser {
             None => text,
         };
 
-        let candidates = parse_candidates_with_full_options(
+        let candidates = parse_candidates_with_full_options_and_lang(
             effective_text,
             &self.registry,
             &self.scanner,
@@ -393,6 +453,7 @@ impl QuantulumParser {
             collect_metadata,
             self.strict_compound_delimiters,
             self.aggregate_compounds,
+            &self.language.id,
         )?;
         if candidates.is_empty() {
             return Ok(());
@@ -582,6 +643,49 @@ impl QuantulumParser {
                     if let Ok(orig_surf) = map.slice_orig(text, orig_sp) {
                         final_span = orig_sp;
                         final_surface = orig_surf.to_string();
+                    }
+                }
+                if let Some(sm) = final_meta.as_mut() {
+                    if let Some(ns) = sm.numeric_span {
+                        if let Ok(orig_ns) = map.norm_char_span_to_orig_char_span(ns) {
+                            sm.numeric_span = Some(orig_ns);
+                            if let Ok(orig_num_surf) = map.slice_orig(text, orig_ns) {
+                                sm.numeric_surface = Some(orig_num_surf.to_string());
+                            }
+                        }
+                    }
+                    if let Some(us) = sm.unit_span {
+                        if let Ok(orig_us) = map.norm_char_span_to_orig_char_span(us) {
+                            sm.unit_span = Some(orig_us);
+                        }
+                    }
+                    let mut mapped_num_spans = Vec::with_capacity(sm.numeric_spans.len());
+                    let mut mapped_num_surfs = Vec::with_capacity(sm.numeric_surfaces.len());
+                    for (idx, sp) in sm.numeric_spans.iter().enumerate() {
+                        if let Ok(orig_sp) = map.norm_char_span_to_orig_char_span(*sp) {
+                            mapped_num_spans.push(orig_sp);
+                            if let Ok(s) = map.slice_orig(text, orig_sp) {
+                                mapped_num_surfs.push(s.to_string());
+                            } else if let Some(prev) = sm.numeric_surfaces.get(idx) {
+                                mapped_num_surfs.push(prev.clone());
+                            }
+                        } else {
+                            mapped_num_spans.push(*sp);
+                            if let Some(prev) = sm.numeric_surfaces.get(idx) {
+                                mapped_num_surfs.push(prev.clone());
+                            }
+                        }
+                    }
+                    if !mapped_num_spans.is_empty() {
+                        sm.numeric_spans = mapped_num_spans;
+                    }
+                    if !mapped_num_surfs.is_empty() {
+                        sm.numeric_surfaces = mapped_num_surfs;
+                    }
+                    for sp in &mut sm.unit_spans {
+                        if let Ok(orig_sp) = map.norm_char_span_to_orig_char_span(*sp) {
+                            *sp = orig_sp;
+                        }
                     }
                 }
             }
@@ -778,7 +882,13 @@ impl QuantulumParserBuilder {
         };
         let registry = match self.registry {
             Some(r) => r,
-            None => Registry::shared_en_us()?,
+            None => {
+                if language.id == "es_ES" {
+                    Registry::shared_es_es()?
+                } else {
+                    Registry::shared_en_us()?
+                }
+            }
         };
         let unit_preferences = match self.unit_preferences {
             Some(prefs) => {
@@ -801,14 +911,18 @@ impl QuantulumParserBuilder {
                 let mut h = match self.context_dataset {
                     Some(ds) => HeuristicDisambiguator::with_context_dataset(ds),
                     None => HeuristicDisambiguator::new(),
-                };
+                }
+                .with_language(&language.id);
                 if let Some(prefs) = &unit_preferences {
                     h = h.with_unit_preferences(Arc::clone(prefs));
                 }
                 Arc::new(h)
             }
         };
-        let scanner = Arc::new(UnitScanner::from_registry(&registry.units));
+        let scanner = Arc::new(UnitScanner::from_registry_with_language(
+            &registry.units,
+            &language.id,
+        ));
         Ok(QuantulumParser {
             registry,
             scanner,

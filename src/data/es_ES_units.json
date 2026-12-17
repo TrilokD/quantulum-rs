@@ -1,0 +1,257 @@
+{
+  "metre": {
+    "surfaces": ["metro"]
+  },
+  "centimetre": {
+    "surfaces": ["centímetro", "centimetro"]
+  },
+  "decimetre": {
+    "surfaces": ["decímetro", "decimetro"]
+  },
+  "micrometre": {
+    "surfaces": ["micrómetro", "micrometro", "micra"]
+  },
+  "inch": {
+    "surfaces": ["pulgada"]
+  },
+  "foot": {
+    "surfaces": ["pie"]
+  },
+  "yard": {
+    "surfaces": ["yarda"]
+  },
+  "mile": {
+    "surfaces": ["milla"]
+  },
+  "astronomical unit": {
+    "surfaces": ["unidad astronómica", "unidad astronomica"]
+  },
+  "light-year": {
+    "surfaces": ["año luz"]
+  },
+  "square metre": {
+    "surfaces": ["metro cuadrado"]
+  },
+  "hectare": {
+    "surfaces": ["hectárea", "hectarea"]
+  },
+  "acre": {
+    "surfaces": ["acre"]
+  },
+  "square kilometre": {
+    "surfaces": ["kilómetro cuadrado", "kilometro cuadrado"]
+  },
+  "litre": {
+    "surfaces": ["litro", "decímetro cúbico", "decimetro cubico"]
+  },
+  "cubic metre": {
+    "surfaces": ["metro cúbico", "metro cubico", "kilolitro"]
+  },
+  "cubic centimetre": {
+    "surfaces": ["centímetro cúbico", "centimetro cubico", "mililitro"]
+  },
+  "gallon": {
+    "surfaces": ["galón", "galon"]
+  },
+  "gram": {
+    "surfaces": ["gramo"]
+  },
+  "kilogram": {
+    "surfaces": ["kilogramo", "kilo"]
+  },
+  "tonne": {
+    "surfaces": ["tonelada", "tonelada métrica", "tonelada metrica"]
+  },
+  "ounce": {
+    "surfaces": ["onza"]
+  },
+  "fluid ounce": {
+    "surfaces": ["onza líquida", "onza liquida"]
+  },
+  "pound-mass": {
+    "surfaces": ["libra"]
+  },
+  "short ton": {
+    "surfaces": ["tonelada corta"]
+  },
+  "second": {
+    "surfaces": ["segundo"]
+  },
+  "minute": {
+    "surfaces": ["minuto"]
+  },
+  "hour": {
+    "surfaces": ["hora"]
+  },
+  "day": {
+    "surfaces": ["día", "dia"]
+  },
+  "week": {
+    "surfaces": ["semana"]
+  },
+  "month": {
+    "surfaces": ["mes"]
+  },
+  "year": {
+    "surfaces": ["año"]
+  },
+  "decade": {
+    "surfaces": ["década", "decada"]
+  },
+  "century": {
+    "surfaces": ["siglo"]
+  },
+  "millennium": {
+    "surfaces": ["milenio"]
+  },
+  "metre per second": {
+    "surfaces": ["metro por segundo"]
+  },
+  "kilometre per hour": {
+    "surfaces": ["kilómetro por hora", "kilometro por hora"]
+  },
+  "mile per hour": {
+    "surfaces": ["milla por hora"]
+  },
+  "knot": {
+    "surfaces": ["nudo"]
+  },
+  "metre per square second": {
+    "surfaces": ["metro por segundo al cuadrado", "metro por segundo cuadrado"]
+  },
+  "newton": {
+    "surfaces": ["newton"]
+  },
+  "kilogram-force": {
+    "surfaces": ["kilogramo-fuerza", "kilopondio"]
+  },
+  "joule": {
+    "surfaces": ["julio"]
+  },
+  "kilojoule": {
+    "surfaces": ["kilojulio"]
+  },
+  "calorie": {
+    "surfaces": ["caloría", "caloria"]
+  },
+  "kilocalorie": {
+    "surfaces": ["kilocaloría", "kilocaloria"]
+  },
+  "kilowatt hour": {
+    "surfaces": ["kilovatio-hora", "kilovatio hora"]
+  },
+  "electronvolt": {
+    "surfaces": ["electronvoltio"]
+  },
+  "watt": {
+    "surfaces": ["vatio"]
+  },
+  "horsepower": {
+    "surfaces": ["caballo de fuerza", "caballo de vapor"]
+  },
+  "pascal": {
+    "surfaces": ["pascal"]
+  },
+  "bar": {
+    "surfaces": ["bar"]
+  },
+  "standard atmosphere": {
+    "surfaces": ["atmósfera", "atmosfera"]
+  },
+  "pound per square inch": {
+    "surfaces": ["libra por pulgada cuadrada"]
+  },
+  "hertz": {
+    "surfaces": ["hercio"]
+  },
+  "revolutions per minute": {
+    "surfaces": ["revoluciones por minuto"]
+  },
+  "degree Celsius": {
+    "surfaces": ["grado Celsius", "grado centígrado", "grado centigrado"]
+  },
+  "degree fahrenheit": {
+    "surfaces": ["grado Fahrenheit"]
+  },
+  "kelvin": {
+    "surfaces": ["kelvin"]
+  },
+  "ampere": {
+    "surfaces": ["amperio"]
+  },
+  "ampere-turn": {
+    "surfaces": ["amperio-vuelta"]
+  },
+  "volt": {
+    "surfaces": ["voltio"]
+  },
+  "ohm": {
+    "surfaces": ["ohmio"]
+  },
+  "coulomb": {
+    "surfaces": ["culombio"]
+  },
+  "farad": {
+    "surfaces": ["faradio"]
+  },
+  "henry": {
+    "surfaces": ["henrio"]
+  },
+  "bit": {
+    "surfaces": ["bit"]
+  },
+  "byte": {
+    "surfaces": ["byte", "octeto"]
+  },
+  "kibibyte": {
+    "surfaces": ["kibibyte"]
+  },
+  "mibibyte": {
+    "surfaces": ["mebibyte"]
+  },
+  "gibibyte": {
+    "surfaces": ["gibibyte"]
+  },
+  "radian": {
+    "surfaces": ["radián", "radian"]
+  },
+  "degree angle": {
+    "surfaces": ["grado", "grado sexagesimal"]
+  },
+  "minute of arc": {
+    "surfaces": ["minuto de arco"]
+  },
+  "second of arc": {
+    "surfaces": ["segundo de arco"]
+  },
+  "decibel": {
+    "surfaces": ["decibelio", "decibel"]
+  },
+  "percentage": {
+    "surfaces": ["porcentaje", "por ciento"]
+  },
+  "dollar": {
+    "surfaces": ["dólar", "dolar"]
+  },
+  "united states dollar": {
+    "surfaces": ["dólar estadounidense", "dolar estadounidense"]
+  },
+  "euro": {
+    "surfaces": ["euro"]
+  },
+  "pound sterling": {
+    "surfaces": ["libra esterlina", "libras esterlinas"]
+  },
+  "japanese yen": {
+    "surfaces": ["yen", "yen japonés", "yen japones"]
+  },
+  "mexican peso": {
+    "surfaces": ["peso mexicano"]
+  },
+  "argentine peso": {
+    "surfaces": ["peso argentino"]
+  },
+  "colombian peso": {
+    "surfaces": ["peso colombiano"]
+  }
+}

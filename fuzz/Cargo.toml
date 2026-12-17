@@ -30,6 +30,20 @@ doc = false
 bench = false
 
 [[bin]]
+name = "fuzz_numbers_es"
+path = "fuzz_targets/fuzz_numbers_es.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_parse_es"
+path = "fuzz_targets/fuzz_parse_es.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "fuzz_normalize"
 path = "fuzz_targets/fuzz_normalize.rs"
 test = false

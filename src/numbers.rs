@@ -279,6 +279,13 @@ static NUM_RANGE_REGEX: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&pattern).expect("NUM_RANGE_REGEX is valid")
 });
 
+static NUM_RANGE_REGEX_ES: LazyLock<Regex> = LazyLock::new(|| {
+    let pattern = format!(
+        r"(?i)(?P<first>{DIGIT_NUM_CORE})(?:\s?(?P<sep>(?:-\s)?(?:-|\+/-|±))\s?(?P<second>{DIGIT_NUM_CORE})|\s+(?P<word_sep>a|más\s+o\s+menos|mas\s+o\s+menos)\s+(?P<word_second>{DIGIT_NUM_CORE}))?"
+    );
+    Regex::new(&pattern).expect("NUM_RANGE_REGEX_ES is valid")
+});
+
 static SPELLOUT_TEXT_REGEX: LazyLock<Regex> = LazyLock::new(|| {
     let numwords = concat!(
         r"(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|",
@@ -315,26 +322,40 @@ fn is_disallowed_prefix_char(ch: char) -> bool {
     ch.is_ascii_alphanumeric() || matches!(ch, '_' | '+' | '.' | '-')
 }
 
-/// Extracts a trailing English scale multiplier (`hundred`, `thousand`, `million`, `billion`, `trillion`)
+/// Extracts a trailing scale multiplier (`hundred`, `thousand`, `million`, `billion`, `trillion`
+/// or Spanish `mil`, `millón`/`millones`, `millardo`, `billón`/`billones`)
 /// from an original numeric surface string (e.g. `"2 million"` -> `Some(1e6)`).
-pub(crate) fn extract_trailing_scale_word(surface: &str) -> Option<f64> {
+pub(crate) fn extract_trailing_scale_word_for_lang(surface: &str, lang: &str) -> Option<f64> {
     let last_word = surface
-        .split(|c: char| !c.is_ascii_alphabetic())
+        .split(|c: char| !c.is_alphabetic())
         .rfind(|w| !w.is_empty())?;
-    match last_word.to_ascii_lowercase().as_str() {
-        "hundred" => Some(1e2),
-        "thousand" => Some(1e3),
-        "million" => Some(1e6),
-        "billion" => Some(1e9),
-        "trillion" => Some(1e12),
-        _ => None,
+    let lower = last_word.to_lowercase();
+    if matches!(lang, "es_ES" | "es-ES" | "es") {
+        match lower.as_str() {
+            "cien" | "ciento" => Some(1e2),
+            "mil" => Some(1e3),
+            "millón" | "millon" | "millones" => Some(1e6),
+            "millardo" | "millardos" => Some(1e9),
+            "billón" | "billon" | "billones" => Some(1e12),
+            "trillón" | "trillon" | "trillones" => Some(1e18),
+            _ => None,
+        }
+    } else {
+        match lower.as_str() {
+            "hundred" => Some(1e2),
+            "thousand" => Some(1e3),
+            "million" => Some(1e6),
+            "billion" => Some(1e9),
+            "trillion" => Some(1e12),
+            _ => None,
+        }
     }
 }
 
 /// Returns `true` if `surface` already carries an explicit scale word, scientific notation,
 /// or exponentiation operator (`e`, `^`, superscripts, or `*10`).
-pub(crate) fn has_explicit_scale_or_exp(surface: &str) -> bool {
-    if extract_trailing_scale_word(surface).is_some() {
+pub(crate) fn has_explicit_scale_or_exp_for_lang(surface: &str, lang: &str) -> bool {
+    if extract_trailing_scale_word_for_lang(surface, lang).is_some() {
         return true;
     }
     surface.contains('^')
@@ -522,6 +543,591 @@ fn split_spellout_sequence(
         ),
     ));
     out
+}
+
+/// Language-dispatched spelled-out number extraction (`"en_US"` or `"es_ES"`).
+#[must_use]
+pub fn extract_spellout_values_for_lang(
+    cleaned_text: &str,
+    lang: &str,
+) -> Vec<SpelloutReplacement> {
+    if matches!(lang, "es_ES" | "es-ES" | "es") {
+        extract_spellout_values_es(cleaned_text)
+    } else {
+        extract_spellout_values(cleaned_text)
+    }
+}
+
+static SPELLOUT_TEXT_REGEX_ES: LazyLock<Regex> = LazyLock::new(|| {
+    let numwords = concat!(
+        r"(?:cero|uno|una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|",
+        r"once|doce|trece|catorce|quince|diecis[eé]is|diecisiete|dieciocho|diecinueve|",
+        r"veinte|veinti[uú]n|veintiuno|veintiuna|veintid[oó]s|veintitr[eé]s|veinticuatro|",
+        r"veinticinco|veintis[eé]is|veintisiete|veintiocho|veintinueve|",
+        r"treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|",
+        r"cien|ciento|doscient[oa]s|trescient[oa]s|cuatrocient[oa]s|quinient[oa]s|",
+        r"seiscient[oa]s|setecient[oa]s|ochocient[oa]s|novecient[oa]s|",
+        r"mil|mill[oó]n|millones|millardo|millardos|bill[oó]n|billones|trill[oó]n|trillones|",
+        r"medios|media|medio|tercios|tercio|cuartos|cuarto|quintos|quinto|sextos|sexto|",
+        r"s[eé]ptimos|s[eé]ptimo|octavos|octavo|novenos|noveno|d[eé]cimos|d[eé]cimo|",
+        r"menos|coma|punto|y)"
+    );
+    let digit_words = r"(?:cero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)";
+    let point_frac = format!(r"\b(?:coma|punto)(?:[ \t]+{digit_words}\b)+");
+    let number_word = format!(r"(?:\b{numwords}[ \t]+{point_frac}|\b{numwords}\b)");
+    let pattern = format!(
+        r"(?i)(?:(?P<prefix_num>[+-]?(?:\d+(?:,\d{{3}})*|\.\d+)(?:\.\d+)?)[, ]?)?{number_word}(?:[, -]*{number_word})*"
+    );
+    Regex::new(&pattern).expect("SPELLOUT_TEXT_REGEX_ES is valid")
+});
+
+static WORD_OR_POINT_REGEX_ES: LazyLock<Regex> = LazyLock::new(|| {
+    let digit_words = r"(?:cero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)";
+    let pattern =
+        format!(r"(?i)(?P<fraction>\b(?:coma|punto)(?:[ \t]+{digit_words}\b)+)|[\p{{L}}0-9_]+");
+    Regex::new(&pattern).expect("WORD_OR_POINT_REGEX_ES is valid")
+});
+
+static TOKEN_OR_POINT_REGEX_ES: LazyLock<Regex> = LazyLock::new(|| {
+    let digit_words = r"(?:cero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)";
+    let pattern = format!(r"(?i)(?P<fraction>\b(?:coma|punto)(?:[ \t]+{digit_words}\b)+)|\S+");
+    Regex::new(&pattern).expect("TOKEN_OR_POINT_REGEX_ES is valid")
+});
+
+fn lookup_numberword_es(word: &str) -> Option<(ExactOrFloat, ExactOrFloat)> {
+    let int_pair =
+        |s: i128, inc: i128| Some((ExactOrFloat::from_int(s), ExactOrFloat::from_int(inc)));
+    let frac_pair = |num: i128, den: i128| {
+        Some((
+            ExactOrFloat::from_rational(num, den),
+            ExactOrFloat::from_int(0),
+        ))
+    };
+    match word {
+        "menos" => int_pair(-1, 0),
+        "y" => int_pair(1, 0),
+        "cero" => int_pair(1, 0),
+        "uno" | "una" | "un" => int_pair(1, 1),
+        "dos" => int_pair(1, 2),
+        "tres" => int_pair(1, 3),
+        "cuatro" => int_pair(1, 4),
+        "cinco" => int_pair(1, 5),
+        "seis" => int_pair(1, 6),
+        "siete" => int_pair(1, 7),
+        "ocho" => int_pair(1, 8),
+        "nueve" => int_pair(1, 9),
+        "diez" => int_pair(1, 10),
+        "once" => int_pair(1, 11),
+        "doce" => int_pair(1, 12),
+        "trece" => int_pair(1, 13),
+        "catorce" => int_pair(1, 14),
+        "quince" => int_pair(1, 15),
+        "dieciséis" | "dieciseis" => int_pair(1, 16),
+        "diecisiete" => int_pair(1, 17),
+        "dieciocho" => int_pair(1, 18),
+        "diecinueve" => int_pair(1, 19),
+        "veinte" => int_pair(1, 20),
+        "veintiún" | "veintiun" | "veintiuno" | "veintiuna" => int_pair(1, 21),
+        "veintidós" | "veintidos" => int_pair(1, 22),
+        "veintitrés" | "veintitres" => int_pair(1, 23),
+        "veinticuatro" => int_pair(1, 24),
+        "veinticinco" => int_pair(1, 25),
+        "veintiséis" | "veintiseis" => int_pair(1, 26),
+        "veintisiete" => int_pair(1, 27),
+        "veintiocho" => int_pair(1, 28),
+        "veintinueve" => int_pair(1, 29),
+        "treinta" => int_pair(1, 30),
+        "cuarenta" => int_pair(1, 40),
+        "cincuenta" => int_pair(1, 50),
+        "sesenta" => int_pair(1, 60),
+        "setenta" => int_pair(1, 70),
+        "ochenta" => int_pair(1, 80),
+        "noventa" => int_pair(1, 90),
+        "cien" | "ciento" => int_pair(1, 100),
+        "doscientos" | "doscientas" => int_pair(1, 200),
+        "trescientos" | "trescientas" => int_pair(1, 300),
+        "cuatrocientos" | "cuatrocientas" => int_pair(1, 400),
+        "quinientos" | "quinientas" => int_pair(1, 500),
+        "seiscientos" | "seiscientas" => int_pair(1, 600),
+        "setecientos" | "setecientas" => int_pair(1, 700),
+        "ochocientos" | "ochocientas" => int_pair(1, 800),
+        "novecientos" | "novecientas" => int_pair(1, 900),
+        "mil" => int_pair(1_000, 0),
+        "millón" | "millon" | "millones" => int_pair(1_000_000, 0),
+        "millardo" | "millardos" => int_pair(1_000_000_000, 0),
+        "billón" | "billon" | "billones" => int_pair(1_000_000_000_000, 0),
+        "trillón" | "trillon" | "trillones" => int_pair(1_000_000_000_000_000_000, 0),
+        "medio" | "media" | "medios" | "medias" => frac_pair(1, 2),
+        "tercio" | "tercios" => frac_pair(1, 3),
+        "cuarto" | "cuartos" => frac_pair(1, 4),
+        "quinto" | "quintos" => frac_pair(1, 5),
+        "sexto" | "sextos" => frac_pair(1, 6),
+        "séptimo" | "septimo" | "séptimos" | "septimos" => frac_pair(1, 7),
+        "octavo" | "octavos" => frac_pair(1, 8),
+        "noveno" | "novenos" => frac_pair(1, 9),
+        "décimo" | "decimo" | "décimos" | "decimos" => frac_pair(1, 10),
+        _ => None,
+    }
+}
+
+fn es_word_rank(w: &str) -> usize {
+    if matches!(
+        w,
+        "cero"
+            | "uno"
+            | "una"
+            | "un"
+            | "dos"
+            | "tres"
+            | "cuatro"
+            | "cinco"
+            | "seis"
+            | "siete"
+            | "ocho"
+            | "nueve"
+            | "diez"
+            | "once"
+            | "doce"
+            | "trece"
+            | "catorce"
+            | "quince"
+            | "dieciséis"
+            | "dieciseis"
+            | "diecisiete"
+            | "dieciocho"
+            | "diecinueve"
+            | "veinte"
+            | "veintiún"
+            | "veintiun"
+            | "veintiuno"
+            | "veintiuna"
+            | "veintidós"
+            | "veintidos"
+            | "veintitrés"
+            | "veintitres"
+            | "veinticuatro"
+            | "veinticinco"
+            | "veintiséis"
+            | "veintiseis"
+            | "veintisiete"
+            | "veintiocho"
+            | "veintinueve"
+    ) {
+        1
+    } else if matches!(
+        w,
+        "treinta" | "cuarenta" | "cincuenta" | "sesenta" | "setenta" | "ochenta" | "noventa"
+    ) {
+        2
+    } else if matches!(
+        w,
+        "cien"
+            | "ciento"
+            | "doscientos"
+            | "doscientas"
+            | "trescientos"
+            | "trescientas"
+            | "cuatrocientos"
+            | "cuatrocientas"
+            | "quinientos"
+            | "quinientas"
+            | "seiscientos"
+            | "seiscientas"
+            | "setecientos"
+            | "setecientas"
+            | "ochocientos"
+            | "ochocientas"
+            | "novecientos"
+            | "novecientas"
+    ) {
+        3
+    } else if w == "mil" {
+        4
+    } else if matches!(w, "millón" | "millon" | "millones") {
+        5
+    } else if matches!(w, "millardo" | "millardos") {
+        6
+    } else if matches!(w, "billón" | "billon" | "billones") {
+        7
+    } else if matches!(w, "trillón" | "trillon" | "trillones") {
+        8
+    } else {
+        0
+    }
+}
+
+fn is_es_fraction_word(w: &str) -> bool {
+    matches!(
+        w,
+        "medio"
+            | "media"
+            | "medios"
+            | "medias"
+            | "tercio"
+            | "tercios"
+            | "cuarto"
+            | "cuartos"
+            | "quinto"
+            | "quintos"
+            | "sexto"
+            | "sextos"
+            | "séptimo"
+            | "septimo"
+            | "séptimos"
+            | "septimos"
+            | "octavo"
+            | "octavos"
+            | "noveno"
+            | "novenos"
+            | "décimo"
+            | "decimo"
+            | "décimos"
+            | "decimos"
+    )
+}
+
+fn is_es_1_to_9(w: &str) -> bool {
+    matches!(
+        w,
+        "uno"
+            | "una"
+            | "un"
+            | "dos"
+            | "tres"
+            | "cuatro"
+            | "cinco"
+            | "seis"
+            | "siete"
+            | "ocho"
+            | "nueve"
+    )
+}
+
+fn split_spellout_sequence_es(
+    seq_text: &str,
+    start_char_offset: usize,
+) -> Vec<(String, (usize, usize))> {
+    #[derive(Clone)]
+    struct Tok {
+        word: String,
+        is_fraction: bool,
+        rank: usize,
+        start_c: usize,
+        end_c: usize,
+        start_b: usize,
+        end_b: usize,
+    }
+
+    let mut toks = Vec::new();
+    for caps in WORD_OR_POINT_REGEX_ES.captures_iter(seq_text) {
+        let m = caps.get(0).unwrap();
+        let is_fraction = caps.name("fraction").is_some();
+        let word = m.as_str().to_lowercase();
+        let rank = es_word_rank(&word);
+        let start_c = seq_text[..m.start()].chars().count();
+        let end_c = start_c + m.as_str().chars().count();
+        toks.push(Tok {
+            word,
+            is_fraction,
+            rank,
+            start_c,
+            end_c,
+            start_b: m.start(),
+            end_b: m.end(),
+        });
+    }
+
+    let mut out = Vec::new();
+    let mut prev_word_rank = 0usize;
+    let mut prev_scale = 0usize;
+    let mut saw_y_since_prev = false;
+    let mut last_number_end_b = 0usize;
+    let mut last_number_end_c = 0usize;
+    let mut last_span_start_b = 0usize;
+    let mut last_span_start_c = 0usize;
+
+    for (idx, tok) in toks.iter().enumerate() {
+        // Skip leading "y" / "coma" / "punto" before any number token
+        if prev_word_rank == 0 && matches!(tok.word.as_str(), "y" | "coma" | "punto") {
+            if let Some(next_tok) = toks.get(idx + 1) {
+                last_span_start_b = next_tok.start_b;
+                last_span_start_c = next_tok.start_c;
+            }
+            continue;
+        }
+        let is_negative = tok.word == "menos";
+
+        // Keep "treinta y cinco" (tens + y + 1..9) together
+        let is_tens_y_unit = prev_word_rank == 2 && saw_y_since_prev && is_es_1_to_9(&tok.word);
+        // Keep "<num> y medio/media" or "<num> y un cuarto" together
+        let is_mixed_fraction = saw_y_since_prev
+            && (is_es_fraction_word(&tok.word)
+                || (matches!(tok.word.as_str(), "un" | "una" | "tres" | "dos")
+                    && toks
+                        .get(idx + 1)
+                        .is_some_and(|next| is_es_fraction_word(&next.word))));
+
+        let mut should_split = is_negative
+            || (saw_y_since_prev && !is_tens_y_unit && !is_mixed_fraction)
+            || (prev_word_rank == 1
+                && (tok.rank == 1 || tok.rank == 2)
+                && !is_es_fraction_word(&tok.word))
+            || (prev_word_rank == 2 && tok.rank == 2)
+            || (prev_word_rank == 3 && tok.rank == 3);
+        if !should_split && tok.rank >= 4 && tok.rank == prev_scale {
+            should_split = true;
+            prev_scale = tok.rank;
+        }
+
+        if should_split && last_number_end_b > last_span_start_b {
+            out.push((
+                seq_text[last_span_start_b..last_number_end_b].to_string(),
+                (
+                    last_span_start_c + start_char_offset,
+                    last_number_end_c + start_char_offset,
+                ),
+            ));
+            last_span_start_b = tok.start_b;
+            last_span_start_c = tok.start_c;
+        }
+
+        if tok.rank >= 4 {
+            prev_scale = tok.rank;
+        }
+        if tok.word != "y" {
+            prev_word_rank = if tok.is_fraction || is_es_fraction_word(&tok.word) {
+                1
+            } else {
+                tok.rank
+            };
+            last_number_end_b = tok.end_b;
+            last_number_end_c = tok.end_c;
+            saw_y_since_prev = false;
+        } else {
+            saw_y_since_prev = true;
+        }
+    }
+
+    let total_c = seq_text.chars().count();
+    out.push((
+        seq_text[last_span_start_b..].to_string(),
+        (
+            last_span_start_c + start_char_offset,
+            total_c + start_char_offset,
+        ),
+    ));
+    out
+}
+
+fn lookup_es_digit_word(w: &str) -> Option<char> {
+    match w {
+        "cero" => Some('0'),
+        "uno" => Some('1'),
+        "dos" => Some('2'),
+        "tres" => Some('3'),
+        "cuatro" => Some('4'),
+        "cinco" => Some('5'),
+        "seis" => Some('6'),
+        "siete" => Some('7'),
+        "ocho" => Some('8'),
+        "nueve" => Some('9'),
+        _ => None,
+    }
+}
+
+fn extract_spellout_values_es(cleaned_text: &str) -> Vec<SpelloutReplacement> {
+    let mut values = Vec::new();
+    let mut candidates = Vec::new();
+
+    let mut prev_b = 0usize;
+    let mut prev_c = 0usize;
+
+    for caps in SPELLOUT_TEXT_REGEX_ES.captures_iter(cleaned_text) {
+        let full = caps.get(0).unwrap();
+        let mut match_start_b = full.start();
+        let match_end_b = full.end();
+
+        if caps.name("prefix_num").is_some() && match_start_b > 0 {
+            if cleaned_text[match_start_b..].starts_with('-')
+                && cleaned_text[..match_start_b]
+                    .chars()
+                    .next_back()
+                    .is_some_and(|c| c.is_ascii_digit())
+            {
+                match_start_b += 1;
+            } else if let Some(prev) = cleaned_text[..match_start_b].chars().next_back() {
+                if is_disallowed_prefix_char(prev)
+                    || matches!(prev, '^' | '×' | '·' | '/' | '⁻' | '⁺')
+                {
+                    continue;
+                }
+            }
+        }
+        let matched_slice = &cleaned_text[match_start_b..match_end_b];
+        let trimmed_lead = matched_slice.trim_start_matches([' ', ',']);
+        match_start_b += matched_slice.len() - trimmed_lead.len();
+        if match_start_b >= match_end_b {
+            continue;
+        }
+
+        let trailing = &cleaned_text[match_end_b..];
+        let after_ws = trailing.trim_start_matches(' ');
+        if after_ws.starts_with(|c: char| c.is_ascii_digit() || unicode_fraction_value(c).is_some())
+        {
+            continue;
+        }
+
+        prev_c += cleaned_text[prev_b..match_start_b].chars().count();
+        prev_b = match_start_b;
+        let start_c = prev_c;
+        for (seq, span) in
+            split_spellout_sequence_es(&cleaned_text[match_start_b..match_end_b], start_c)
+        {
+            candidates.push((seq, span, match_start_b));
+        }
+    }
+
+    for (seq, span, approx_byte_pos) in candidates {
+        let trimmed_seq = seq.trim().to_lowercase();
+        // Skip standalone conjunction "y" or "coma"/"punto"
+        if matches!(trimmed_seq.as_str(), "y" | "coma" | "punto") {
+            continue;
+        }
+        // Skip "un"/"una" when part of vague phrase "un par de" or "unos cuantos"
+        if matches!(trimmed_seq.as_str(), "un" | "una") {
+            let after_end_b = approx_byte_pos
+                .saturating_add(seq.len())
+                .min(cleaned_text.len());
+            // Find exact slice in cleaned_text around span
+            let after_lower = cleaned_text
+                .chars()
+                .skip(span.1)
+                .take(20)
+                .collect::<String>()
+                .to_lowercase();
+            let after_trimmed = after_lower.trim_start();
+            if after_trimmed.starts_with("par de ") || after_trimmed.starts_with("par\t") {
+                continue;
+            }
+            let _ = after_end_b;
+        }
+        let prev_words = words_before_byte_pos(cleaned_text, approx_byte_pos, 3);
+        if prev_words
+            .iter()
+            .any(|w| matches!(w.as_str(), "varios" | "varias" | "par"))
+        {
+            continue;
+        }
+
+        let Some((surface, clean_span)) = clean_spellout_surface(&seq, span) else {
+            continue;
+        };
+
+        // Also skip if clean_surface is just "y", "coma", "punto"
+        let lower_clean = surface.trim().to_lowercase();
+        if matches!(lower_clean.as_str(), "y" | "coma" | "punto") {
+            continue;
+        }
+
+        let mut is_negative = false;
+        let mut curr = ExactOrFloat::from_int(0);
+        let mut result = ExactOrFloat::from_int(0);
+        let mut first_number = true;
+        let mut parse_ok = true;
+
+        let lower = surface.to_lowercase();
+        for caps in TOKEN_OR_POINT_REGEX_ES.captures_iter(&lower) {
+            let word = caps.get(0).unwrap().as_str();
+
+            if caps.name("fraction").is_some() {
+                let mut num: i128 = 0;
+                let mut den: i128 = 1;
+                for w in word.split_whitespace().skip(1) {
+                    if let Some(d) = lookup_es_digit_word(w) {
+                        if let (Some(n), Some(dn)) = (
+                            num.checked_mul(10)
+                                .and_then(|v| v.checked_add((d as u8 - b'0') as i128)),
+                            den.checked_mul(10),
+                        ) {
+                            num = n;
+                            den = dn;
+                        } else {
+                            parse_ok = false;
+                            break;
+                        }
+                    }
+                }
+                if !parse_ok {
+                    break;
+                }
+                curr = curr.add(ExactOrFloat::from_rational(num, den));
+                continue;
+            }
+
+            let stripped_num = word.trim_end_matches('-').replace([',', ' '], "");
+            let (mut scale, mut increment) = if let Ok(v) = stripped_num.parse::<i128>() {
+                (ExactOrFloat::from_int(1), ExactOrFloat::from_int(v))
+            } else if let Ok(v) = stripped_num.parse::<f64>() {
+                if !v.is_finite() {
+                    parse_ok = false;
+                    break;
+                }
+                (ExactOrFloat::from_int(1), ExactOrFloat::Float(v))
+            } else if let Some(pair) = lookup_numberword_es(&stripped_num) {
+                pair
+            } else {
+                parse_ok = false;
+                break;
+            };
+
+            let scale_f = scale.to_f64();
+            let inc_f = increment.to_f64();
+            if scale_f < 0.0 {
+                is_negative = true;
+                continue;
+            }
+            if first_number && scale_f > 0.0 && scale_f != 1.0 && inc_f == 0.0 {
+                increment = scale;
+                scale = ExactOrFloat::from_int(0);
+            } else if scale_f > 0.0 && scale_f < 1.0 && inc_f == 0.0 && curr.to_f64() == 0.0 {
+                // e.g. "dos y medio": "y" flushed curr=2 to result, so curr is 0 before "medio" (1/2)
+                increment = scale;
+                scale = ExactOrFloat::from_int(0);
+            }
+            first_number = false;
+            let res_f = result.to_f64();
+            if scale_f > res_f && res_f > 0.0 {
+                curr = curr.add(result);
+                result = ExactOrFloat::from_int(0);
+            }
+            curr = curr.mul(scale).add(increment);
+            if scale_f > 100.0 || word == "y" {
+                result = result.add(curr);
+                curr = ExactOrFloat::from_int(0);
+            }
+        }
+
+        if !parse_ok {
+            continue;
+        }
+        let mut value = result.add(curr).to_f64();
+        if is_negative {
+            value = -value;
+        }
+        if !value.is_finite() || (value == 0.0 && !lower.contains("cero") && !lower.contains('0')) {
+            continue;
+        }
+
+        values.push(SpelloutReplacement {
+            old_surface: surface,
+            old_span: clean_span,
+            new_surface: format_python_float(value),
+            value,
+        });
+    }
+
+    values.sort_by_key(|v| v.old_span.0);
+    values
 }
 
 /// Extracts spelled-out English numbers from `cleaned_text` (analogous to
@@ -918,11 +1524,26 @@ pub(crate) fn extract_numeric_candidates_with_offsets(
     orig_text: &str,
     offset_map: &OffsetMap,
 ) -> Vec<NumericHit> {
+    extract_numeric_candidates_with_offsets_for_lang(sub_text, orig_text, offset_map, "en_US")
+}
+
+pub(crate) fn extract_numeric_candidates_with_offsets_for_lang(
+    sub_text: &str,
+    orig_text: &str,
+    offset_map: &OffsetMap,
+    lang: &str,
+) -> Vec<NumericHit> {
+    let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
+    let range_regex = if is_es {
+        &*NUM_RANGE_REGEX_ES
+    } else {
+        &*NUM_RANGE_REGEX
+    };
     let mut out = Vec::new();
     let mut search_start = 0usize;
 
     while search_start < sub_text.len() {
-        let Some(caps) = NUM_RANGE_REGEX.captures_at(sub_text, search_start) else {
+        let Some(caps) = range_regex.captures_at(sub_text, search_start) else {
             break;
         };
         let full = caps.get(0).unwrap();
@@ -946,14 +1567,20 @@ pub(crate) fn extract_numeric_candidates_with_offsets(
         }
 
         let first_str = caps.name("first").unwrap().as_str();
-        let parsed = if let (Some(sep_m), Some(sec_m)) = (caps.name("sep"), caps.name("second")) {
-            let sep = sep_m.as_str().trim().to_ascii_lowercase();
+        let sep_opt = caps.name("sep").or_else(|| caps.name("word_sep"));
+        let sec_opt = caps.name("second").or_else(|| caps.name("word_second"));
+        let parsed = if let (Some(sep_m), Some(sec_m)) = (sep_opt, sec_opt) {
+            let sep = sep_m.as_str().trim().to_lowercase();
             let second_str = sec_m.as_str();
             if let (Some(v1), Some(v2)) = (
                 parse_single_number(first_str),
                 parse_single_number(second_str),
             ) {
-                let is_uncertainty = sep == "+/-" || sep == "±" || sep.starts_with("plus");
+                let is_uncertainty = sep == "+/-"
+                    || sep == "±"
+                    || sep.starts_with("plus")
+                    || sep.starts_with("más")
+                    || sep.starts_with("mas");
                 if is_uncertainty {
                     Some((v1, Some(v2.abs())))
                 } else {
@@ -969,8 +1596,9 @@ pub(crate) fn extract_numeric_candidates_with_offsets(
                             offset_map.slice_orig(orig_text, orig_f),
                             offset_map.slice_orig(orig_text, orig_s),
                         ) {
-                            if eff_v1 >= 0.0 && !has_explicit_scale_or_exp(sf) {
-                                if let Some(scale) = extract_trailing_scale_word(ss) {
+                            if eff_v1 >= 0.0 && !has_explicit_scale_or_exp_for_lang(sf, lang) {
+                                if let Some(scale) = extract_trailing_scale_word_for_lang(ss, lang)
+                                {
                                     let scaled = eff_v1 * scale;
                                     if scaled.is_finite() && v2 >= scaled {
                                         eff_v1 = scaled;

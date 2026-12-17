@@ -134,6 +134,13 @@ static VAGUE_RE: LazyLock<Regex> = LazyLock::new(|| {
     .expect("VAGUE_RE valid")
 });
 
+static VAGUE_RE_ES: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\b(?P<expr>(?:un\s+par\s+de|unos\s+cuantos|unas\s+cuantas|varios|varias)\s*(?:docenas?\s+de|cientos?\s+de|miles\s+de|millones\s+de)?|(?:decenas|cientos|centenares|miles|millones|billones)\s+de)\s*(?P<tail>[\p{L}][\p{L}\-]*)\b",
+    )
+    .expect("VAGUE_RE_ES valid")
+});
+
 fn slice_chars(text: &str, span: (usize, usize)) -> Option<&str> {
     let mut iter = text.char_indices();
     let b_start = if span.0 == 0 {
@@ -160,12 +167,14 @@ fn byte_to_char_offset(text: &str, byte_idx: usize) -> usize {
     text[..byte_idx].chars().count()
 }
 
-fn is_range_connector(s: &str) -> bool {
+fn is_range_connector_for_lang(s: &str, lang: &str) -> bool {
     let t = s.trim();
     t.eq_ignore_ascii_case("to")
         || t.eq_ignore_ascii_case("through")
         || t.eq_ignore_ascii_case("until")
         || matches!(t, "-" | "–" | "—")
+        || (matches!(lang, "es_ES" | "es-ES" | "es")
+            && (t.eq_ignore_ascii_case("a") || t.eq_ignore_ascii_case("hasta")))
 }
 
 fn units_compatible_same_entity(u1: &Unit, u2: &Unit) -> bool {
@@ -182,9 +191,10 @@ fn units_compatible_same_entity(u1: &Unit, u2: &Unit) -> bool {
         && u1.entity.name == u2.entity.name
 }
 
-pub(crate) fn extract_equivalent_ranges(
+pub(crate) fn extract_equivalent_ranges_for_lang(
     text: &str,
     quantities: &[AnnotatedQuantity],
+    lang: &str,
 ) -> Vec<EquivalentRange> {
     let mut out = Vec::new();
     let mut i = 0usize;
@@ -223,7 +233,7 @@ pub(crate) fn extract_equivalent_ranges(
             && b12
                 .trim_start()
                 .strip_prefix(')')
-                .is_some_and(is_range_connector);
+                .is_some_and(|rest| is_range_connector_for_lang(rest, lang));
 
         if valid_parens
             && units_compatible_same_entity(&q0.unit, &q2.unit)
@@ -265,7 +275,13 @@ fn vague_scale_multiplier(word: &str) -> Option<f64> {
     }
 }
 
-pub(crate) fn extract_vague_quantities(text: &str, registry: &Registry) -> Vec<VagueQuantity> {
+pub(crate) fn extract_vague_quantities_for_lang(
+    text: &str,
+    registry: &Registry,
+    lang: &str,
+) -> Vec<VagueQuantity> {
+    let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
+    let vague_re = if is_es { &*VAGUE_RE_ES } else { &*VAGUE_RE };
     let mut out = Vec::new();
     let dimless = registry
         .units
@@ -273,7 +289,7 @@ pub(crate) fn extract_vague_quantities(text: &str, registry: &Registry) -> Vec<V
         .map(|u| (**u).clone())
         .unwrap_or_else(|| Unit::new("dimensionless", Entity::new("dimensionless", vec![], None)));
 
-    for caps in VAGUE_RE.captures_iter(text) {
+    for caps in vague_re.captures_iter(text) {
         let Some(full) = caps.get(0) else { continue };
         let Some(expr_m) = caps.name("expr") else {
             continue;
@@ -289,9 +305,25 @@ pub(crate) fn extract_vague_quantities(text: &str, registry: &Registry) -> Vec<V
             continue;
         }
 
-        let last_scale = tokens.last().and_then(|w| vague_scale_multiplier(w));
-        let is_couple = tokens.iter().any(|w| w.eq_ignore_ascii_case("couple"));
-        let precision = if is_couple || tokens.iter().any(|w| w.eq_ignore_ascii_case("few")) {
+        let last_scale = tokens.last().and_then(|w| {
+            vague_scale_multiplier(w).or_else(|| match w.to_lowercase().as_str() {
+                "docena" | "docenas" => Some(12.0),
+                "decena" | "decenas" => Some(10.0),
+                "ciento" | "cientos" | "centenar" | "centenares" => Some(100.0),
+                "mil" | "miles" => Some(1_000.0),
+                "millón" | "millon" | "millones" => Some(1_000_000.0),
+                "billón" | "billon" | "billones" => Some(1_000_000_000_000.0),
+                _ => None,
+            })
+        });
+        let is_couple = tokens
+            .iter()
+            .any(|w| w.eq_ignore_ascii_case("couple") || (is_es && w.eq_ignore_ascii_case("par")));
+        let precision = if is_couple
+            || tokens.iter().any(|w| {
+                w.eq_ignore_ascii_case("few")
+                    || (is_es && matches!(w.to_lowercase().as_str(), "cuantos" | "cuantas"))
+            }) {
             VaguePrecision::Approximate
         } else {
             VaguePrecision::Indeterminate
@@ -339,12 +371,14 @@ pub(crate) fn extract_vague_quantities(text: &str, registry: &Registry) -> Vec<V
     out
 }
 
-fn is_geometric_separator(between: &str) -> bool {
+fn is_geometric_separator_for_lang(between: &str, lang: &str) -> bool {
     let t = between.trim();
     t == "×"
         || t.eq_ignore_ascii_case("x")
         || t == "*"
-        || (between.contains(' ') && t.eq_ignore_ascii_case("by"))
+        || (between.contains(' ')
+            && (t.eq_ignore_ascii_case("by")
+                || (matches!(lang, "es_ES" | "es-ES" | "es") && t.eq_ignore_ascii_case("por"))))
 }
 
 fn is_length_unit(u: &Unit) -> bool {
@@ -352,10 +386,11 @@ fn is_length_unit(u: &Unit) -> bool {
         || u.entity.name == "length"
 }
 
-pub(crate) fn extract_geometric_dimensions(
+pub(crate) fn extract_geometric_dimensions_for_lang(
     text: &str,
     quantities: &[AnnotatedQuantity],
     registry: &Registry,
+    lang: &str,
 ) -> Result<Vec<GeometricDimension>, QuantulumError> {
     // Reconstruct raw numeric candidates if needed? Use `quantities` directly, plus
     // handle `"16 by 18 inches"` where `"16 by"` was mis-scanned as `barn year` in non-strict mode!
@@ -406,7 +441,7 @@ pub(crate) fn extract_geometric_dimensions(
             let Some(between) = slice_chars(text, (prev.2.1, next.2.0)) else {
                 break;
             };
-            if !is_geometric_separator(between) {
+            if !is_geometric_separator_for_lang(between, lang) {
                 break;
             }
             group.push(next.clone());
@@ -461,6 +496,13 @@ static BARE_CONTEXT_RE: LazyLock<Regex> = LazyLock::new(|| {
     .expect("BARE_CONTEXT_RE valid")
 });
 
+static BARE_CONTEXT_RE_ES: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\b(?:(?:medid[oa]|expresad[oa]|registrad[oa]|dad[oa]|especificad[oa]|calibrad[oa]|calculad[oa]|estimad[oa]|almacenad[oa]|vendid[oa]|definid[oa]|convertid[oa]|mide|miden|expresa|expresan)\s+en|(?:temperatura|capacidad|distancia|presi[oó]n|masa|peso|longitud|anchura|altura|profundidad|volumen|[áa]rea|superficie|velocidad|aceleraci[oó]n|energ[ií]a|potencia|voltaje|tensi[oó]n|corriente|resistencia|frecuencia|fuerza|densidad|concentraci[oó]n|duraci[oó]n|tiempo|tama[ñn]o|costo|coste|precio|valor|unidades)\s+(?:es\s+|son\s+|fue\s+|fueron\s+|est[áa]\s+)?en|unidades?\s*:)\s+",
+    )
+    .expect("BARE_CONTEXT_RE_ES valid")
+});
+
 static BARE_PAREN_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\(([^()\n]{2,48})\)").expect("BARE_PAREN_RE valid"));
 
@@ -471,9 +513,21 @@ static BARE_HEADING_PAREN_RE: LazyLock<Regex> = LazyLock::new(|| {
     .expect("BARE_HEADING_PAREN_RE valid")
 });
 
+static BARE_HEADING_PAREN_RE_ES: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\b(?:temperatura|capacidad|distancia|presi[oó]n|masa|peso|longitud|anchura|altura|profundidad|volumen|[áa]rea|superficie|velocidad|aceleraci[oó]n|energ[ií]a|potencia|voltaje|tensi[oó]n|corriente|resistencia|frecuencia|fuerza|densidad|concentraci[oó]n|duraci[oó]n|tiempo|unidades?)\s*\(([^()\n]{1,48})\)",
+    )
+    .expect("BARE_HEADING_PAREN_RE_ES valid")
+});
+
 static PRECEDING_TEMPORAL_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b(?P<unit>second|minute|hour|day|week|month|year|decade|century)[ \t]+(?P<num>[1-9]\d{0,5})\b")
         .expect("PRECEDING_TEMPORAL_RE valid")
+});
+
+static PRECEDING_TEMPORAL_RE_ES: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b(?P<unit>segundo|minuto|hora|d[ií]a|semana|mes|a[ñn]o|d[eé]cada|siglo)[ \t]+(?P<num>[1-9]\d{0,5})\b")
+        .expect("PRECEDING_TEMPORAL_RE_ES valid")
 });
 
 fn spans_overlap(a: (usize, usize), b: (usize, usize)) -> bool {
@@ -647,18 +701,30 @@ fn resolve_bare_unit_at(
     }))
 }
 
-pub(crate) fn extract_bare_units(
+pub(crate) fn extract_bare_units_for_lang(
     text: &str,
     quantities: &[AnnotatedQuantity],
     scanner: &UnitScanner,
     registry: &Registry,
     disambiguator: &dyn Disambiguator,
     strict_compound_delimiters: bool,
+    lang: &str,
 ) -> Result<Vec<BareUnit>, QuantulumError> {
+    let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
+    let bare_ctx_re = if is_es {
+        &*BARE_CONTEXT_RE_ES
+    } else {
+        &*BARE_CONTEXT_RE
+    };
+    let bare_heading_re = if is_es {
+        &*BARE_HEADING_PAREN_RE_ES
+    } else {
+        &*BARE_HEADING_PAREN_RE
+    };
     let mut out: Vec<BareUnit> = Vec::new();
     let mut dt: Option<DocumentTokens> = None;
 
-    for m in BARE_CONTEXT_RE.find_iter(text) {
+    for m in bare_ctx_re.find_iter(text) {
         let unit_start_b = m.end();
         let sub = &text[unit_start_b..];
         if dt.is_none() {
@@ -692,7 +758,8 @@ pub(crate) fn extract_bare_units(
             || inner_str.contains('^')
             || inner_str.contains('²')
             || inner_str.contains('³')
-            || inner_str.to_ascii_lowercase().contains(" per "))
+            || inner_str.to_ascii_lowercase().contains(" per ")
+            || (is_es && inner_str.to_ascii_lowercase().contains(" por ")))
         {
             continue;
         }
@@ -718,8 +785,8 @@ pub(crate) fn extract_bare_units(
         }
     }
 
-    // Measurement heading / table-label parenthesized units such as `"Temperature (°C)"`, `"Mass (kg)"`.
-    for caps in BARE_HEADING_PAREN_RE.captures_iter(text) {
+    // Measurement heading / table-label parenthesized units such as `"Temperature (°C)"`, `"Mass (kg)"`, `"Masa (kg)"`.
+    for caps in bare_heading_re.captures_iter(text) {
         let Some(inner) = caps.get(1) else {
             continue;
         };
@@ -750,15 +817,41 @@ pub(crate) fn extract_bare_units(
     Ok(out)
 }
 
-pub(crate) fn extract_preceding_units(
+fn canonical_preceding_temporal_unit(raw: &str, is_es: bool) -> String {
+    let lower = raw.to_lowercase();
+    if !is_es {
+        return lower;
+    }
+    match lower.as_str() {
+        "segundo" => "second".to_string(),
+        "minuto" => "minute".to_string(),
+        "hora" => "hour".to_string(),
+        "día" | "dia" => "day".to_string(),
+        "semana" => "week".to_string(),
+        "mes" => "month".to_string(),
+        "año" | "ano" => "year".to_string(),
+        "década" | "decada" => "decade".to_string(),
+        "siglo" => "century".to_string(),
+        _ => lower,
+    }
+}
+
+pub(crate) fn extract_preceding_units_for_lang(
     text: &str,
     quantities: &[AnnotatedQuantity],
     scanner: &UnitScanner,
     registry: &Registry,
     strict_compound_delimiters: bool,
+    lang: &str,
 ) -> Vec<PrecedingUnit> {
+    let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
+    let temp_re = if is_es {
+        &*PRECEDING_TEMPORAL_RE_ES
+    } else {
+        &*PRECEDING_TEMPORAL_RE
+    };
     let mut out = Vec::new();
-    for caps in PRECEDING_TEMPORAL_RE.captures_iter(text) {
+    for caps in temp_re.captures_iter(text) {
         let (Some(full), Some(u_m), Some(n_m)) = (caps.get(0), caps.name("unit"), caps.name("num"))
         else {
             continue;
@@ -818,7 +911,7 @@ pub(crate) fn extract_preceding_units(
             continue;
         }
 
-        let unit_canon = u_m.as_str().to_ascii_lowercase();
+        let unit_canon = canonical_preceding_temporal_unit(u_m.as_str(), is_es);
         let Some(unit) = registry.units.get(&unit_canon).map(|u| (**u).clone()) else {
             continue;
         };
@@ -1110,7 +1203,39 @@ fn is_non_modifier_word(w: &str) -> bool {
         )
 }
 
-pub(crate) fn extract_counted_entities(
+fn is_non_entity_word_es(w: &str) -> bool {
+    matches!(
+        w,
+        "de" | "del"
+            | "la"
+            | "el"
+            | "los"
+            | "las"
+            | "un"
+            | "una"
+            | "unos"
+            | "unas"
+            | "y"
+            | "o"
+            | "en"
+            | "por"
+            | "para"
+            | "con"
+            | "sin"
+            | "que"
+            | "es"
+            | "son"
+            | "fue"
+            | "han"
+            | "más"
+            | "menos"
+            | "muy"
+            | "veces"
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn extract_counted_entities_for_lang(
     text: &str,
     quantities: &[AnnotatedQuantity],
     registry: &Registry,
@@ -1118,7 +1243,9 @@ pub(crate) fn extract_counted_entities(
     bare_units: &[BareUnit],
     equivalent_ranges: &[EquivalentRange],
     geometric_dimensions: &[GeometricDimension],
+    lang: &str,
 ) -> Vec<CountedEntity> {
+    let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
     let mut out = Vec::new();
     for aq in quantities {
         let q = &aq.quantity;
@@ -1158,14 +1285,20 @@ pub(crate) fn extract_counted_entities(
             continue;
         }
 
-        // Collect up to 3 lowercase ASCII words (up to 2 modifiers + 1 head noun).
+        // Collect up to 3 lowercase words (modifiers + head noun).
         let mut words: Vec<(&str, usize, usize)> = Vec::with_capacity(3);
         let mut cursor = ws_len;
         while words.len() < 3 && cursor < rest.len() {
             let sub = &rest[cursor..];
             let w_end = sub
                 .char_indices()
-                .take_while(|&(_, c)| c.is_ascii_lowercase())
+                .take_while(|&(_, c)| {
+                    if is_es {
+                        c.is_lowercase()
+                    } else {
+                        c.is_ascii_lowercase()
+                    }
+                })
                 .last()
                 .map_or(0, |(idx, c)| idx + c.len_utf8());
             if !(2..=32).contains(&w_end) {
@@ -1202,40 +1335,69 @@ pub(crate) fn extract_counted_entities(
 
         let is_singular_one = (q.value - 1.0).abs() < 1e-12;
         let is_valid_head = |w: &str| -> bool {
-            if is_non_entity_word(w) {
-                return false;
-            }
-            if is_singular_one {
-                is_curated_singular_countable(w)
+            if is_es {
+                if is_non_entity_word_es(w) {
+                    return false;
+                }
+                if is_singular_one {
+                    w.chars().count() >= 3
+                } else {
+                    w.chars().count() >= 3 && w.ends_with('s') && !w.ends_with("ss")
+                }
             } else {
-                is_irregular_countable_plural(w)
-                    || (w.len() >= 3
-                        && w.ends_with('s')
-                        && !w.ends_with("ss")
-                        && !w.ends_with("us")
-                        && !w.ends_with("is")
-                        && !w.ends_with("ous")
-                        && !w.ends_with("ics")
-                        && !w.ends_with("ness")
-                        && !w.ends_with("less")
-                        && !w.ends_with("ings"))
+                if is_non_entity_word(w) {
+                    return false;
+                }
+                if is_singular_one {
+                    is_curated_singular_countable(w)
+                } else {
+                    is_irregular_countable_plural(w)
+                        || (w.len() >= 3
+                            && w.ends_with('s')
+                            && !w.ends_with("ss")
+                            && !w.ends_with("us")
+                            && !w.ends_with("is")
+                            && !w.ends_with("ous")
+                            && !w.ends_with("ics")
+                            && !w.ends_with("ness")
+                            && !w.ends_with("less")
+                            && !w.ends_with("ings"))
+                }
             }
         };
 
-        // Pick the longest valid noun phrase (1..=3 words) where preceding words are valid modifiers
-        // and the final word is a valid countable head noun.
+        // Pick the longest valid noun phrase (1..=3 words).
+        // In Spanish, adjectives are commonly post-nominal ("50 coches eléctricos", "12 libros grandes"),
+        // so we also match `[head, post_mod...]` when `words[0]` is a valid countable head.
         let mut matched_end_b = None;
-        for take_n in (1..=words.len()).rev() {
-            let (head, _, head_end) = words[take_n - 1];
-            if !is_valid_head(head) {
-                continue;
+        if is_es && is_valid_head(words[0].0) {
+            for take_n in (1..=words.len()).rev() {
+                let post_ok = words[1..take_n]
+                    .iter()
+                    .all(|&(m, _, _)| !is_non_entity_word_es(m) && m.chars().count() <= 24);
+                if post_ok {
+                    matched_end_b = Some(words[take_n - 1].2);
+                    break;
+                }
             }
-            let modifiers_ok = words[..take_n - 1]
-                .iter()
-                .all(|&(m, _, _)| !is_non_modifier_word(m) && m.len() <= 24);
-            if modifiers_ok {
-                matched_end_b = Some(head_end);
-                break;
+        }
+        if matched_end_b.is_none() {
+            for take_n in (1..=words.len()).rev() {
+                let (head, _, head_end) = words[take_n - 1];
+                if !is_valid_head(head) {
+                    continue;
+                }
+                let modifiers_ok = words[..take_n - 1].iter().all(|&(m, _, _)| {
+                    if is_es {
+                        !is_non_entity_word_es(m) && m.chars().count() <= 24
+                    } else {
+                        !is_non_modifier_word(m) && m.len() <= 24
+                    }
+                });
+                if modifiers_ok {
+                    matched_end_b = Some(head_end);
+                    break;
+                }
             }
         }
         let Some(phrase_rel_end) = matched_end_b else {

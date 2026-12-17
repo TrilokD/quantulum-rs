@@ -1086,7 +1086,7 @@ def test_stage27_3_disambiguation_and_diagnostics():
 def test_stage28_1_language_and_locale_architecture():
     from quantulum_rs import QuantulumParser, parse, supported_languages
 
-    assert supported_languages() == ["en_US"]
+    assert supported_languages() == ["en_US", "es_ES"]
 
     p_default = QuantulumParser()
     assert p_default.language == "en_US"
@@ -1095,9 +1095,9 @@ def test_stage28_1_language_and_locale_architecture():
     assert parse("12.5 km")[0].lang == "en_US"
 
     with pytest.raises(ValueError):
-        QuantulumParser(lang="es_ES")
-    with pytest.raises(ValueError):
         QuantulumParser(lang="ru_RU")
+    with pytest.raises(ValueError):
+        QuantulumParser(lang="fr_FR")
     with pytest.raises(ValueError):
         QuantulumParser(decimal_separator=".", grouping_separator=".")
 
@@ -1109,3 +1109,73 @@ def test_stage28_1_language_and_locale_architecture():
     assert abs(qs[0].value - 1234.56) < 1e-12
     assert qs[0].surface == "1.234,56 km"
     assert qs[0].span == (2, 13)
+
+
+def test_stage28_2_spanish_support():
+    from quantulum_rs import (
+        QuantulumParser,
+        convert_quantity,
+        parse,
+        parse_many,
+        parse_structured,
+        parse_with_diagnostics,
+        parse_with_metadata,
+        supported_languages,
+    )
+
+    assert "es_ES" in supported_languages()
+
+    p = QuantulumParser(lang="es_ES", aggregate_compounds=True)
+    assert p.language == "es_ES"
+    assert p.decimal_separator == ","
+    assert p.grouping_separator == "."
+
+    # Alias canonicalization
+    assert QuantulumParser(lang="es").language == "es_ES"
+    assert QuantulumParser(lang="es-ES").language == "es_ES"
+
+    # Module-level parse, parse_many, parse_with_metadata, parse_with_diagnostics
+    qs = parse("La distancia es de 1.234,56 kilómetros.", lang="es_ES")
+    assert len(qs) == 1
+    assert abs(qs[0].value - 1234.56) < 1e-9
+    assert qs[0].unit.name == "kilometre"
+    assert qs[0].lang == "es_ES"
+    assert qs[0].surface == "1.234,56 kilómetros"
+
+    batch = parse_many(["5 metros", "treinta y cinco años"], lang="es_ES")
+    assert len(batch) == 2
+    assert batch[0][0].unit.name == "metre"
+    assert abs(batch[1][0].value - 35.0) < 1e-9
+    assert batch[1][0].unit.name == "year"
+
+    meta_qs = parse_with_metadata("🚀 12,5 metros", lang="es_ES")
+    assert len(meta_qs) == 1
+    assert meta_qs[0].span == (2, 13)
+    assert meta_qs[0].numeric_span == (2, 6)
+    assert meta_qs[0].unit_span == (7, 13)
+
+    diag_qs, diags = parse_with_diagnostics("El horno alcanza 350 F.", lang="es_ES")
+    assert len(diag_qs) == 1
+    assert diag_qs[0].unit.name == "degree fahrenheit"
+    assert len(diags) == 1
+
+    # Aggregation & structured extraction
+    agg = p.parse("La película dura una hora y treinta minutos.")
+    assert len(agg) == 1
+    assert abs(agg[0].value - 1.5) < 1e-9
+    assert agg[0].unit.name == "hour"
+
+    st = parse_structured(
+        "Masa (kg). Vendieron 50 coches eléctricos. La caja mide 16 por 18 centímetros.",
+        lang="es_ES",
+    )
+    assert len(st.bare_units) == 1
+    assert st.bare_units[0].unit.name == "kilogram"
+    assert len(st.counted_entities) == 1
+    assert st.counted_entities[0].noun == "coches eléctricos"
+    assert len(st.geometric_dimensions) == 1
+    assert len(st.geometric_dimensions[0].axes) == 2
+
+    # Conversion compatibility
+    out = convert_quantity(qs[0], "metre")
+    assert abs(out.value - 1234560.0) < 1e-6

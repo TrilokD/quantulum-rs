@@ -11,9 +11,9 @@
 
 2. **Language Resource Layer (`LanguagePack`, `src/lang.rs`)**:
    - Immutable, thread-safe (`Send + Sync`), `Arc`-shared resource bundle containing:
-     - `id`: canonical language identifier (`"en_US"`, or custom/synthetic `"xx_TEST"`)
+     - `id`: canonical language identifier (`"en_US"`, `"es_ES"`, or custom/synthetic `"xx_TEST"`)
      - `default_locale`: `LocaleFormat`
-     - `inflection_mode`: `InflectionMode::{English, Identity, Custom}`
+     - `inflection_mode`: `InflectionMode::{English, Spanish, Identity, Custom}`
      - `genitive_suffixes`, `number_words`, `magnitude_words`, `fraction_words`
      - `range_connectors`, `aggregation_connectors`, `compound_delimiters_mul`, `compound_delimiters_div`
      - `ordinal_suffixes`, `vague_prefixes`, `bare_unit_anchors`, `contextual_cues`

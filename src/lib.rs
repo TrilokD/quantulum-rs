@@ -58,7 +58,9 @@ pub use numbers::{
 };
 pub use parser::{
     QuantulumParser, QuantulumParserBuilder, inline_parse, inline_parse_and_expand,
-    inline_parse_and_replace, parse, parse_structured, parse_with_diagnostics, parse_with_metadata,
+    inline_parse_and_replace, parse, parse_structured, parse_structured_for_language,
+    parse_with_diagnostics, parse_with_diagnostics_for_language, parse_with_language,
+    parse_with_metadata, parse_with_metadata_for_language,
 };
 pub use postprocess::{
     CommonWords, CommonWordsLimits, parse_candidates, postprocess_measurements,
@@ -67,7 +69,7 @@ pub use postprocess::{
 pub use quantity::{AnnotatedQuantity, Quantity, SourceMetadata};
 pub use registry::{
     BINARY_PREFIXES, EntityRegistry, METRIC_PREFIXES, Registry, RegistryBuilder, RegistryLimits,
-    SI_PREFIXES, UnitRegistry, pluralize_en_us,
+    SI_PREFIXES, UnitRegistry, pluralize_en_us, pluralize_es_es,
 };
 pub use span::{byte_span_to_char_span, char_span_to_byte_span, slice_char_span};
 pub use speak::number_to_words_en;

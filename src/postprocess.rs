@@ -13,11 +13,12 @@ use crate::convert::{convert_within_family, unit_family_factor};
 use crate::entity::Entity;
 use crate::error::QuantulumError;
 use crate::measurement::{
-    MeasurementCandidate, extract_measurements_with_scanner_and_full_options,
+    MeasurementCandidate, extract_measurements_with_scanner_and_lang,
     reconcile_unit_from_dimensions,
 };
 use crate::numbers::{
-    extract_trailing_scale_word, has_explicit_scale_or_exp, midpoint_and_halfwidth,
+    extract_trailing_scale_word_for_lang, has_explicit_scale_or_exp_for_lang,
+    midpoint_and_halfwidth,
 };
 use crate::quantity::SourceMetadata;
 use crate::registry::Registry;
@@ -201,6 +202,29 @@ static BETWEEN_TAIL_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\bbetween\s+(?:(?:[^\W\d_]+|approx\.|ca\.)\s+){0,2}$")
         .expect("BETWEEN_TAIL_RE valid")
 });
+static BETWEEN_TAIL_RE_ES: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\bentre\s+(?:(?:[^\W\d_]+|aprox\.|ca\.)\s+){0,2}$")
+        .expect("BETWEEN_TAIL_RE_ES valid")
+});
+
+fn is_spanish_ordinal_surface(surface: &str) -> bool {
+    let s = surface.trim();
+    let unsigned = s.strip_prefix(['+', '-', '−']).unwrap_or(s);
+    if let Some(prefix) = unsigned.strip_suffix(['º', 'ª']) {
+        let digits = prefix.strip_suffix('.').unwrap_or(prefix);
+        return !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit());
+    }
+    if unsigned.len() >= 3 && unsigned.is_ascii() {
+        let (digits, suffix) = unsigned.split_at(unsigned.len() - 2);
+        if digits.bytes().all(|b| b.is_ascii_digit()) {
+            return matches!(
+                suffix.to_ascii_lowercase().as_str(),
+                "ro" | "do" | "to" | "mo" | "vo" | "no"
+            );
+        }
+    }
+    false
+}
 
 fn has_context_word(char_idx: &CharIndex<'_>, span: (usize, usize), words: &[&str]) -> bool {
     let before_start = span.0.saturating_sub(64);
@@ -480,22 +504,25 @@ pub fn postprocess_measurements(
     registry: &Registry,
     common_words: &CommonWords,
 ) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
-    postprocess_measurements_with_index(
+    postprocess_measurements_with_index_and_lang(
         orig_text,
         candidates,
         registry,
         common_words,
         &CharIndex::new(orig_text),
+        "en_US",
     )
 }
 
-fn postprocess_measurements_with_index(
+fn postprocess_measurements_with_index_and_lang(
     orig_text: &str,
     candidates: Vec<MeasurementCandidate>,
     registry: &Registry,
     common_words: &CommonWords,
     char_idx: &CharIndex<'_>,
+    lang: &str,
 ) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
+    let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
     let quote_char_spans: Vec<(usize, usize)> = if QUOTE_SPAN_RE.is_match(orig_text) {
         let mut out_q = Vec::new();
         let mut prev_b = 0usize;
@@ -857,8 +884,40 @@ fn postprocess_measurements_with_index(
 
         // 10. Discard meaningless quantities (cardinals, ordinals, codes, "a second", "upon a time")
         let lower_surf = m.surface.to_lowercase();
+        let is_ord = if is_es {
+            is_spanish_ordinal_surface(&m.surface)
+                || is_english_ordinal_surface(&m.surface)
+                || (is_dimensionless(&m)
+                    && char_idx
+                        .slice((m.span.1, (m.span.1 + 2).min(char_idx.char_len())))
+                        .ok()
+                        .is_some_and(|tail| {
+                            tail.starts_with(".º")
+                                || tail.starts_with(".ª")
+                                || tail.starts_with('º')
+                                || tail.starts_with('ª')
+                        }))
+        } else {
+            is_english_ordinal_surface(&m.surface)
+        };
+        let is_es_article =
+            is_es && is_dimensionless(&m) && matches!(lower_surf.as_str(), "un" | "una");
+        let is_es_decade = is_es
+            && is_dimensionless(&m)
+            && ((m.value >= 20.0 && m.value <= 90.0 && (m.value % 10.0) == 0.0)
+                || (m.value >= 1920.0 && m.value <= 2020.0 && (m.value % 10.0) == 0.0))
+            && m.span.0 >= 5
+            && char_idx
+                .slice((m.span.0.saturating_sub(12), m.span.0))
+                .ok()
+                .is_some_and(|pref| {
+                    let lp = pref.to_lowercase();
+                    lp.ends_with("años ") || lp.ends_with("los ")
+                });
         if matches!(lower_surf.as_str(), "a" | "an" | "one")
-            || is_english_ordinal_surface(&m.surface)
+            || is_es_article
+            || is_es_decade
+            || is_ord
             || is_alphanumeric_code(&m.surface)
             || A_SECOND_RE.is_match(&m.surface)
             || (is_dimensionless(&m)
@@ -890,7 +949,9 @@ fn is_ranged(
     q2: &MeasurementCandidate,
     orig_text: &str,
     char_idx: &CharIndex<'_>,
+    lang: &str,
 ) -> Option<((usize, usize), f64)> {
+    let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
     if q1.span.1 > q2.span.0 {
         return None;
     }
@@ -918,7 +979,10 @@ fn is_ranged(
         return Some(((q1.span.0, q2.span.1), -q2.value));
     }
 
-    if connective.eq_ignore_ascii_case("to") {
+    if connective.eq_ignore_ascii_case("to")
+        || (is_es
+            && (connective.eq_ignore_ascii_case("a") || connective.eq_ignore_ascii_case("hasta")))
+    {
         return Some(((q1.span.0, q2.span.1), q2.value));
     }
     if matches!(connective, "-" | "–" | "−")
@@ -927,7 +991,7 @@ fn is_ranged(
     {
         return Some(((q1.span.0, q2.span.1), q2.value));
     }
-    if connective.eq_ignore_ascii_case("and") {
+    if connective.eq_ignore_ascii_case("and") || (is_es && connective.eq_ignore_ascii_case("y")) {
         // Bound regex scan to at most 160 chars before q1.span.0 (O(1) instead of O(N)),
         // leaving 1 char margin before the window so `\bbetween` preserves its word boundary.
         const BETWEEN_LOOKBACK_CHARS: usize = 160;
@@ -938,7 +1002,12 @@ fn is_ranged(
         } else {
             0
         };
-        if let Some(mat) = BETWEEN_TAIL_RE.find(&prefix_slice[search_offset_b..]) {
+        let between_re = if is_es && connective.eq_ignore_ascii_case("y") {
+            &*BETWEEN_TAIL_RE_ES
+        } else {
+            &*BETWEEN_TAIL_RE
+        };
+        if let Some(mat) = between_re.find(&prefix_slice[search_offset_b..]) {
             let mat_start_b = search_offset_b + mat.start();
             let matched = &prefix_slice[mat_start_b..mat_start_b + mat.as_str().len()];
             // Reject clause-internal "between ... is/are/was/were ..."
@@ -984,6 +1053,7 @@ fn is_coordinated(
     q1: &MeasurementCandidate,
     q2: &MeasurementCandidate,
     char_idx: &CharIndex<'_>,
+    lang: &str,
 ) -> bool {
     if q1.span.1 > q2.span.0 {
         return false;
@@ -995,6 +1065,10 @@ fn is_coordinated(
     trimmed.eq_ignore_ascii_case("and")
         || trimmed.eq_ignore_ascii_case("or")
         || trimmed.eq_ignore_ascii_case("but")
+        || (matches!(lang, "es_ES" | "es-ES" | "es")
+            && (trimmed.eq_ignore_ascii_case("y")
+                || trimmed.eq_ignore_ascii_case("o")
+                || trimmed.eq_ignore_ascii_case("pero")))
 }
 
 fn collect_numeric_parts(
@@ -1101,13 +1175,19 @@ pub fn reconcile_consecutive_quantities(
     if quantities.len() <= 1 {
         return quantities;
     }
-    reconcile_consecutive_quantities_with_index(orig_text, quantities, &CharIndex::new(orig_text))
+    reconcile_consecutive_quantities_with_index_and_lang(
+        orig_text,
+        quantities,
+        &CharIndex::new(orig_text),
+        "en_US",
+    )
 }
 
-fn reconcile_consecutive_quantities_with_index(
+fn reconcile_consecutive_quantities_with_index_and_lang(
     _orig_text: &str,
     quantities: Vec<MeasurementCandidate>,
     char_idx: &CharIndex<'_>,
+    lang: &str,
 ) -> Vec<MeasurementCandidate> {
     if quantities.len() <= 1 {
         return quantities;
@@ -1123,8 +1203,8 @@ fn reconcile_consecutive_quantities_with_index(
             let min_start = results
                 .last()
                 .map_or(0, |prev: &MeasurementCandidate| prev.span.1);
-            if let Some((range_span, eff_v2)) =
-                is_ranged(q1, q2, _orig_text, char_idx).filter(|(span, _)| span.0 >= min_start)
+            if let Some((range_span, eff_v2)) = is_ranged(q1, q2, _orig_text, char_idx, lang)
+                .filter(|(span, _)| span.0 >= min_start)
             {
                 let same_unit = q1.unit_candidates.first().map(|u| u.name.as_str())
                     == q2.unit_candidates.first().map(|u| u.name.as_str());
@@ -1143,20 +1223,21 @@ fn reconcile_consecutive_quantities_with_index(
                                 char_idx.slice(q1.span).ok().and_then(|s| s.chars().last()),
                                 Some('k' | 'M' | 'B' | 'T')
                             );
-                            if !q1_has_suffix && !has_explicit_scale_or_exp(n1) {
-                                let rhs_scale = extract_trailing_scale_word(n2).or_else(|| {
-                                    match char_idx
-                                        .slice(q2.span)
-                                        .ok()
-                                        .and_then(|s| s.chars().last())
-                                    {
-                                        Some('k') => Some(1e3),
-                                        Some('M') => Some(1e6),
-                                        Some('B') => Some(1e9),
-                                        Some('T') => Some(1e12),
-                                        _ => None,
-                                    }
-                                });
+                            if !q1_has_suffix && !has_explicit_scale_or_exp_for_lang(n1, lang) {
+                                let rhs_scale = extract_trailing_scale_word_for_lang(n2, lang)
+                                    .or_else(|| {
+                                        match char_idx
+                                            .slice(q2.span)
+                                            .ok()
+                                            .and_then(|s| s.chars().last())
+                                        {
+                                            Some('k') => Some(1e3),
+                                            Some('M') => Some(1e6),
+                                            Some('B') => Some(1e9),
+                                            Some('T') => Some(1e12),
+                                            _ => None,
+                                        }
+                                    });
                                 if let Some(scale) = rhs_scale {
                                     let scaled = eff_v1 * scale;
                                     if scaled.is_finite() && eff_v2 >= scaled {
@@ -1189,7 +1270,7 @@ fn reconcile_consecutive_quantities_with_index(
                         }
                     }
                 }
-            } else if is_coordinated(q1, q2, char_idx) && is_dimensionless(q1) {
+            } else if is_coordinated(q1, q2, char_idx, lang) && is_dimensionless(q1) {
                 let mut updated = q1.clone();
                 updated.unit_candidates = q2.unit_candidates.clone();
                 updated.entity_candidates = q2.entity_candidates.clone();
@@ -1259,13 +1340,37 @@ pub(crate) fn parse_candidates_with_full_options(
     strict_compound_delimiters: bool,
     aggregate_compounds: bool,
 ) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
-    let raw = extract_measurements_with_scanner_and_full_options(
+    parse_candidates_with_full_options_and_lang(
+        text,
+        registry,
+        scanner,
+        common_words,
+        collect_metadata,
+        strict_compound_delimiters,
+        aggregate_compounds,
+        "en_US",
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn parse_candidates_with_full_options_and_lang(
+    text: &str,
+    registry: &Registry,
+    scanner: &UnitScanner,
+    common_words: Option<&CommonWords>,
+    collect_metadata: bool,
+    strict_compound_delimiters: bool,
+    aggregate_compounds: bool,
+    lang: &str,
+) -> Result<Vec<MeasurementCandidate>, QuantulumError> {
+    let raw = extract_measurements_with_scanner_and_lang(
         text,
         registry,
         scanner,
         collect_metadata,
         strict_compound_delimiters,
         aggregate_compounds,
+        lang,
     )?;
     if raw.is_empty() {
         return Ok(Vec::new());
@@ -1273,26 +1378,148 @@ pub(crate) fn parse_candidates_with_full_options(
     let empty_cw = CommonWords::empty();
     let cw = common_words.unwrap_or(&empty_cw);
     let char_idx = CharIndex::new(text);
-    let post = postprocess_measurements_with_index(text, raw, registry, cw, &char_idx)?;
-    let reconciled = reconcile_consecutive_quantities_with_index(text, post, &char_idx);
+    let post =
+        postprocess_measurements_with_index_and_lang(text, raw, registry, cw, &char_idx, lang)?;
+    let reconciled =
+        reconcile_consecutive_quantities_with_index_and_lang(text, post, &char_idx, lang);
+    let reconciled = if matches!(lang, "es_ES" | "es-ES" | "es") {
+        attach_spanish_de_units(
+            text,
+            reconciled,
+            registry,
+            scanner,
+            strict_compound_delimiters,
+            &char_idx,
+        )
+    } else {
+        reconciled
+    };
     if aggregate_compounds {
-        Ok(aggregate_compatible_compounds(reconciled, &char_idx))
+        Ok(aggregate_compatible_compounds_with_lang(
+            reconciled, &char_idx, lang,
+        ))
     } else {
         Ok(reconciled)
     }
 }
 
+fn attach_spanish_de_units(
+    text: &str,
+    mut quantities: Vec<MeasurementCandidate>,
+    registry: &Registry,
+    scanner: &UnitScanner,
+    strict_compound_delimiters: bool,
+    char_idx: &CharIndex<'_>,
+) -> Vec<MeasurementCandidate> {
+    for q in &mut quantities {
+        if !is_dimensionless(q) {
+            continue;
+        }
+        let last_word = q
+            .surface
+            .split(|c: char| !c.is_alphabetic())
+            .rfind(|w| !w.is_empty())
+            .map(str::to_lowercase);
+        let is_scale_or_frac = last_word.as_deref().is_some_and(|w| {
+            matches!(
+                w,
+                "millón"
+                    | "millon"
+                    | "millones"
+                    | "millardo"
+                    | "millardos"
+                    | "billón"
+                    | "billon"
+                    | "billones"
+                    | "trillón"
+                    | "trillon"
+                    | "trillones"
+                    | "cuarto"
+                    | "cuartos"
+                    | "tercio"
+                    | "tercios"
+                    | "medio"
+                    | "media"
+                    | "medios"
+                    | "medias"
+            )
+        });
+        if !is_scale_or_frac {
+            continue;
+        }
+        let Ok(tail) = char_idx.slice((q.span.1, char_idx.char_len())) else {
+            continue;
+        };
+        let Some(after_de) = tail
+            .strip_prefix(" de ")
+            .or_else(|| tail.strip_prefix(" DE "))
+        else {
+            continue;
+        };
+        let de_offset_b = text.len() - after_de.len();
+        let scanned = scanner.scan_after_number_with_full_options(
+            text,
+            de_offset_b,
+            de_offset_b,
+            &registry.units,
+            strict_compound_delimiters,
+            false,
+        );
+        if scanned.parts.is_empty() {
+            continue;
+        }
+        let dims: Vec<crate::dimension::Dimension> = scanned
+            .parts
+            .iter()
+            .filter_map(|p| {
+                p.candidates.first().map(|u| {
+                    crate::dimension::Dimension::with_surface(
+                        u.name.clone(),
+                        p.power,
+                        p.unit_surface.clone(),
+                    )
+                })
+            })
+            .collect();
+        if dims.is_empty() {
+            continue;
+        }
+        let unit_cands = scanned.parts[0].candidates.clone();
+        if let Ok(rec) = reconcile_unit_from_dimensions(&dims, registry) {
+            if !rec.units.is_empty() {
+                q.unit_candidates = rec.units;
+                q.entity_candidates = rec.entities;
+                q.dimensions = q.unit_candidates[0].dimensions.clone();
+                q.original_dimensions = Some(dims);
+                continue;
+            }
+        }
+        if !unit_cands.is_empty() {
+            q.unit_candidates = unit_cands;
+            q.entity_candidates = q
+                .unit_candidates
+                .iter()
+                .map(|u| Arc::new(u.entity.clone()))
+                .collect();
+            q.dimensions = q.unit_candidates[0].dimensions.clone();
+            q.original_dimensions = Some(dims);
+        }
+    }
+    quantities
+}
+
 const MAX_AGGREGATE_COMPONENTS: usize = 4;
 
-fn is_aggregation_delimiter(between: &str) -> bool {
+fn is_aggregation_delimiter(between: &str, lang: &str) -> bool {
     if between.is_empty() || between.chars().all(|c| c == ' ' || c == '\t') {
         return true;
     }
     let trimmed = between.trim();
+    let ws_trimmed = between.trim_matches(|c: char| c == ' ' || c == '\t');
     trimmed.eq_ignore_ascii_case("and")
-        || between
-            .trim_matches(|c: char| c == ' ' || c == '\t')
-            .eq_ignore_ascii_case(", and")
+        || ws_trimmed.eq_ignore_ascii_case(", and")
+        || (matches!(lang, "es_ES" | "es-ES" | "es")
+            && (trimmed.eq_ignore_ascii_case("y") || ws_trimmed.eq_ignore_ascii_case(", y")))
 }
 
 type CompatiblePairMatch = (crate::convert::UnitFamily, Arc<Unit>, f64, Arc<Unit>, f64);
@@ -1399,9 +1626,10 @@ fn merge_aggregation_metadata(
     meta
 }
 
-fn aggregate_compatible_compounds(
+fn aggregate_compatible_compounds_with_lang(
     quantities: Vec<MeasurementCandidate>,
     char_idx: &CharIndex<'_>,
+    lang: &str,
 ) -> Vec<MeasurementCandidate> {
     let mut results = Vec::with_capacity(quantities.len());
     let mut i = 0usize;
@@ -1427,7 +1655,6 @@ fn aggregate_compatible_compounds(
             if next.uncertainty.is_some()
                 || !next.value.is_finite()
                 || next.value < 0.0
-                || is_dimensionless(next)
                 || agg.span.1 > next.span.0
             {
                 break;
@@ -1435,7 +1662,35 @@ fn aggregate_compatible_compounds(
             let Ok(between) = char_idx.slice((agg.span.1, next.span.0)) else {
                 break;
             };
-            if !is_aggregation_delimiter(between) {
+            if !is_aggregation_delimiter(between, lang) {
+                break;
+            }
+            // Spanish fractional continuation: e.g. "un litro y medio", "una hora y media", "un kilo y cuarto"
+            if is_dimensionless(next) {
+                let is_es_frac = matches!(lang, "es_ES" | "es-ES" | "es")
+                    && between.trim().eq_ignore_ascii_case("y")
+                    && next.value > 0.0
+                    && next.value < 1.0
+                    && matches!(
+                        next.surface.trim().to_lowercase().as_str(),
+                        "medio" | "media" | "cuarto" | "un cuarto" | "tres cuartos" | "tercio"
+                    );
+                if is_es_frac {
+                    let sum = agg.value + next.value;
+                    if sum.is_finite() {
+                        agg.value = sum;
+                        agg.span = (agg.span.0, next.span.1);
+                        if let Ok(full_surf) = char_idx.slice(agg.span) {
+                            agg.surface = full_surf.to_string();
+                        }
+                        if agg.source_metadata.is_some() || next.source_metadata.is_some() {
+                            agg.source_metadata =
+                                Some(merge_aggregation_metadata(&agg, next, char_idx));
+                        }
+                        comp_count += 1;
+                        continue;
+                    }
+                }
                 break;
             }
 

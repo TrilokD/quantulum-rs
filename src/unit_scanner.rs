@@ -27,6 +27,12 @@ const MULTIPLICATION_OPERATORS: &[&str] = &[" times ", "*", " ", "·", "x"];
 /// Division operators in upstream `en_US` (`regex.py:172`, `_lang/en_US/regex.py:65`).
 const DIVISION_OPERATORS: &[&str] = &[" per ", " a ", "/"];
 
+/// Multiplication operators in `es_ES`.
+const MULTIPLICATION_OPERATORS_ES: &[&str] = &["*", " ", "·", "x"];
+
+/// Division operators in `es_ES`.
+const DIVISION_OPERATORS_ES: &[&str] = &[" por ", " a ", "/"];
+
 /// Colloquial numeric suffixes (`_lang/en_US/regex.py:61`).
 const SUFFIXES: &[&str] = &["k", "K", "M", "B", "T"];
 
@@ -75,12 +81,20 @@ pub struct UnitScanner {
     currency_codes: HashMap<String, Vec<Arc<Unit>>>,
     /// All operators sorted deterministically by `(Reverse(char_len), op)`.
     all_operators: Vec<(&'static str, bool)>, // (op, is_division)
+    /// Whether Spanish-specific stopword filtering applies.
+    is_es: bool,
 }
 
 impl UnitScanner {
     /// Builds a deterministic [`UnitScanner`] from an immutable [`UnitRegistry`].
     #[must_use]
     pub fn from_registry(registry: &UnitRegistry) -> Self {
+        Self::from_registry_with_language(registry, "en_US")
+    }
+
+    /// Builds a [`UnitScanner`] from the active [`UnitRegistry`] and language identifier.
+    #[must_use]
+    pub fn from_registry_with_language(registry: &UnitRegistry, lang: &str) -> Self {
         let mut keys_set: BTreeSet<String> = BTreeSet::new();
         for k in registry.surfaces_lower.keys() {
             if !k.is_empty() {
@@ -160,11 +174,17 @@ impl UnitScanner {
             currency_codes.insert(code, if explicit.is_empty() { all } else { explicit });
         }
 
+        let is_es = matches!(lang, "es_ES" | "es-ES" | "es");
         let mut ops: Vec<(&'static str, bool)> = Vec::new();
-        for &op in MULTIPLICATION_OPERATORS {
+        let (mul_ops, div_ops) = if is_es {
+            (MULTIPLICATION_OPERATORS_ES, DIVISION_OPERATORS_ES)
+        } else {
+            (MULTIPLICATION_OPERATORS, DIVISION_OPERATORS)
+        };
+        for &op in mul_ops {
             ops.push((op, false));
         }
-        for &op in DIVISION_OPERATORS {
+        for &op in div_ops {
             ops.push((op, true));
         }
         ops.sort_by(|a, b| {
@@ -178,6 +198,7 @@ impl UnitScanner {
             prefix_symbols,
             currency_codes,
             all_operators: ops,
+            is_es,
         }
     }
 
@@ -739,6 +760,22 @@ impl UnitScanner {
             if matches_op {
                 let next_pos = pos + op.len();
                 let rest_after = &text[next_pos..];
+                if self.is_es && op == " por " {
+                    let lower_head: String = rest_after
+                        .chars()
+                        .take(10)
+                        .collect::<String>()
+                        .to_lowercase();
+                    if [
+                        "la ", "el ", "los ", "las ", "un ", "una ", "unos ", "unas ", "eso ",
+                        "esta ", "este ", "lo ", "su ", "mi ", "tu ",
+                    ]
+                    .iter()
+                    .any(|p| lower_head.starts_with(p))
+                    {
+                        continue;
+                    }
+                }
                 if rest_after.starts_with('(') || self.peek_unit_start(rest_after) {
                     return (Some((op, is_div)), next_pos);
                 }
@@ -846,6 +883,17 @@ impl UnitScanner {
             } else {
                 raw_surface.to_string()
             };
+            // In Spanish, never treat lowercase function/conjunction words (`y`, `o`, `la`, `el`, `en`, `de`, `es`, `un`, `por`)
+            // as standalone unit symbols (e.g. `y` = year, `la` = lambert).
+            if self.is_es
+                && exp_len == 0
+                && matches!(
+                    cleaned_surface.as_str(),
+                    "y" | "o" | "e" | "u" | "la" | "el" | "en" | "de" | "es" | "un" | "por"
+                )
+            {
+                continue;
+            }
             let candidates = Self::lookup_candidates(registry, &cleaned_surface);
             if candidates.is_empty() {
                 continue;

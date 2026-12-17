@@ -1769,17 +1769,13 @@ impl PyQuantulumParser {
     }
 }
 
-/// Extracts `Quantity` objects from English (`en_US`) text, releasing the Python GIL.
+/// Extracts `Quantity` objects from text (`"en_US"` or `"es_ES"`), releasing the Python GIL.
 #[pyfunction]
 #[pyo3(signature = (text, lang="en_US"))]
 fn parse(py: Python<'_>, text: &str, lang: &str) -> PyResult<Vec<PyQuantity>> {
-    if lang != "en_US" {
-        return Err(PyValueError::new_err(format!(
-            "unsupported language {lang:?}; only \"en_US\" is supported"
-        )));
-    }
+    let canon_lang = quantulum_rs::validate_language_id(lang).map_err(map_quantulum_err)?;
     let quantities = py
-        .detach(|| quantulum_rs::parse(text))
+        .detach(|| quantulum_rs::parse_with_language(text, canon_lang))
         .map_err(map_quantulum_err)?;
     Ok(quantities.iter().map(PyQuantity::from).collect())
 }
@@ -1793,11 +1789,7 @@ fn parse_many(
     texts: &Bound<'_, PyAny>,
     lang: &str,
 ) -> PyResult<Vec<Vec<PyQuantity>>> {
-    if lang != "en_US" {
-        return Err(PyValueError::new_err(format!(
-            "unsupported language {lang:?}; only \"en_US\" is supported"
-        )));
-    }
+    let canon_lang = quantulum_rs::validate_language_id(lang).map_err(map_quantulum_err)?;
     let mut arena = String::new();
     let mut spans: Vec<(usize, usize)> = Vec::new();
     for item in texts.try_iter()? {
@@ -1816,7 +1808,10 @@ fn parse_many(
         .detach(|| -> Result<Vec<Vec<RustQuantity>>, QuantulumError> {
             let mut out = Vec::with_capacity(spans.len());
             for &(start, end) in &spans {
-                out.push(quantulum_rs::parse(&arena[start..end])?);
+                out.push(quantulum_rs::parse_with_language(
+                    &arena[start..end],
+                    canon_lang,
+                )?);
             }
             Ok(out)
         })
@@ -1827,17 +1822,13 @@ fn parse_many(
         .collect())
 }
 
-/// Extracts `Quantity` objects with granular `SourceMetadata` from English (`en_US`) text.
+/// Extracts `Quantity` objects with granular `SourceMetadata` from text (`"en_US"` or `"es_ES"`).
 #[pyfunction]
 #[pyo3(signature = (text, lang="en_US"))]
 fn parse_with_metadata(py: Python<'_>, text: &str, lang: &str) -> PyResult<Vec<PyQuantity>> {
-    if lang != "en_US" {
-        return Err(PyValueError::new_err(format!(
-            "unsupported language {lang:?}; only \"en_US\" is supported"
-        )));
-    }
+    let canon_lang = quantulum_rs::validate_language_id(lang).map_err(map_quantulum_err)?;
     let quantities = py
-        .detach(|| quantulum_rs::parse_with_metadata(text))
+        .detach(|| quantulum_rs::parse_with_metadata_for_language(text, canon_lang))
         .map_err(map_quantulum_err)?;
     Ok(quantities.iter().map(PyQuantity::from).collect())
 }
@@ -1850,11 +1841,7 @@ fn parse_many_with_metadata(
     texts: &Bound<'_, PyAny>,
     lang: &str,
 ) -> PyResult<Vec<Vec<PyQuantity>>> {
-    if lang != "en_US" {
-        return Err(PyValueError::new_err(format!(
-            "unsupported language {lang:?}; only \"en_US\" is supported"
-        )));
-    }
+    let canon_lang = quantulum_rs::validate_language_id(lang).map_err(map_quantulum_err)?;
     let mut arena = String::new();
     let mut spans: Vec<(usize, usize)> = Vec::new();
     for item in texts.try_iter()? {
@@ -1874,7 +1861,10 @@ fn parse_many_with_metadata(
             || -> Result<Vec<Vec<RustAnnotatedQuantity>>, QuantulumError> {
                 let mut out = Vec::with_capacity(spans.len());
                 for &(start, end) in &spans {
-                    out.push(quantulum_rs::parse_with_metadata(&arena[start..end])?);
+                    out.push(quantulum_rs::parse_with_metadata_for_language(
+                        &arena[start..end],
+                        canon_lang,
+                    )?);
                 }
                 Ok(out)
             },
@@ -2339,13 +2329,9 @@ impl PyStructuredExtraction {
 #[pyfunction]
 #[pyo3(signature = (text, lang="en_US"))]
 fn parse_structured(py: Python<'_>, text: &str, lang: &str) -> PyResult<PyStructuredExtraction> {
-    if lang != "en_US" {
-        return Err(PyValueError::new_err(format!(
-            "unsupported language {lang:?}; only \"en_US\" is supported"
-        )));
-    }
+    let canon_lang = quantulum_rs::validate_language_id(lang).map_err(map_quantulum_err)?;
     let extraction = py
-        .detach(|| quantulum_rs::parse_structured(text))
+        .detach(|| quantulum_rs::parse_structured_for_language(text, canon_lang))
         .map_err(map_quantulum_err)?;
     Ok(PyStructuredExtraction::from(&extraction))
 }
@@ -2443,7 +2429,7 @@ impl PyDisambiguationDiagnostic {
     }
 }
 
-/// Parses `text` and returns `(quantities, diagnostics)` using the shared `en_US` registry.
+/// Parses `text` and returns `(quantities, diagnostics)` using the shared registry for `lang`.
 #[pyfunction]
 #[pyo3(signature = (text, lang="en_US"))]
 fn parse_with_diagnostics(
@@ -2451,13 +2437,9 @@ fn parse_with_diagnostics(
     text: &str,
     lang: &str,
 ) -> PyResult<(Vec<PyQuantity>, Vec<PyDisambiguationDiagnostic>)> {
-    if lang != "en_US" {
-        return Err(PyValueError::new_err(format!(
-            "unsupported language {lang:?}; only \"en_US\" is supported"
-        )));
-    }
+    let canon_lang = quantulum_rs::validate_language_id(lang).map_err(map_quantulum_err)?;
     let (quantities, diagnostics) = py
-        .detach(|| quantulum_rs::parse_with_diagnostics(text))
+        .detach(|| quantulum_rs::parse_with_diagnostics_for_language(text, canon_lang))
         .map_err(map_quantulum_err)?;
     Ok((
         quantities.iter().map(PyQuantity::from).collect(),
