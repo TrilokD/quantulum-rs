@@ -169,3 +169,32 @@ def test_cli_smoke_workflow(tmp_path: Path) -> None:
     )
     assert cli_main(["validate-bundle", str(bundle_dir)]) == 0
     assert cli_main(["evaluate", str(bundle_dir), str(splits_dir / "test.jsonl")]) == 0
+
+
+def test_training_security_malformed_inputs_and_checksums(tmp_path: Path) -> None:
+    from quantulum_training.validate import BundleValidationError
+
+    # Reject unexpected JSON types (string/list of ints)
+    bad_json = tmp_path / "bad.json"
+    bad_json.write_text('{"text": 123}', encoding="utf-8")
+    with pytest.raises(DatasetValidationError):
+        validate_dataset_file(bad_json)
+
+    bad_list = tmp_path / "bad_list.json"
+    bad_list.write_text("[1, 2, 3]", encoding="utf-8")
+    with pytest.raises(DatasetValidationError):
+        validate_dataset_file(bad_list)
+
+    # Reject invalid split ratios
+    examples, _ = validate_dataset_file(FIXTURE_PATH)
+    with pytest.raises(ValueError, match="equal 1.0"):
+        prepare_splits(examples, train_ratio=0.5, val_ratio=0.1, test_ratio=0.1)
+
+    # Reject tampered/invalid bundle config
+    bad_bundle = tmp_path / "bad_bundle"
+    bad_bundle.mkdir()
+    for fname in ("model.onnx", "tokenizer.json", "labels.json"):
+        (bad_bundle / fname).write_bytes(b"x")
+    (bad_bundle / "config.json").write_text('{"text_mode": "cleaned"}', encoding="utf-8")
+    with pytest.raises(BundleValidationError, match="text_mode"):
+        validate_bundle(bad_bundle)

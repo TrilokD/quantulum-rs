@@ -1,0 +1,1 @@
+{"cyc_a":{"entity":"length","surfaces":["cyca"],"symbols":["ca"],"dimensions":[{"base":"cyc_b","power":1}]}}

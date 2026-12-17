@@ -97,3 +97,26 @@ Executed across all 12 isolated targets on WSL2 (`FedoraLinux-42`, `nightly`, `c
 - **Stage 22 WSL2 Fuzzing (`12` targets × `100,000` runs each = `1,200,000` runs)**: `0` crashes, `0` timeouts, `0` artifacts (`fuzz_common_words` `1s`, `fuzz_context_dataset` `0s`, `fuzz_dimensions` `5s`, `fuzz_inline_parse` `50s`, `fuzz_normalize` `2s`, `fuzz_numbers` `46s`, `fuzz_offset_map_compose` `2s`, `fuzz_quantity_deser` `1s`, `fuzz_spoken` `2s`, `fuzz_unit_scanner` `3s`, `fuzz_registry_loading` `91s`, `fuzz_parse` `551s`).
 - **Stage 22 Coverage (`cargo +stable llvm-cov --locked --summary-only`)**: Regions **`91.27%`** (`4,974/5,450`), Functions **`94.75%`** (`433/457`), Lines **`92.65%`** (`4,877/5,264`).
 - **Stages 20–21 Targeted Mutation Summary**: Stage 20 grouped-compound parser (`75` mutants -> `67` caught, `4` unviable, `2` timeouts, `2` equivalent missed); Stage 21 prefix macros & `significant_digits()` (`81` mutants -> `77` caught, `4` missed: `3` equivalent + `1` fullwidth `'９'/'０'` quotient).
+
+## Stage 29.4 Full-Scale Multilingual Fuzzing & Security Audit
+
+- **Environment & Baseline (`cb77a43`)**:
+  - Rust stable `1.100.0`, MSRV `1.85.0`, WSL2 Fedora Linux 42 nightly `1.102.0-nightly`, `cargo-fuzz 0.13.2` (AddressSanitizer enabled), `cargo-audit 0.23.0` (`RustSec/advisory-db`, `1,654` advisories), `cargo-deny 0.22.3`.
+- **1,000,000-Execution Sequential Multilingual Fuzz Campaign (`-runs=100000 -timeout=10 -max_len=1024`, ASAN)**:
+  - `fuzz_dimensions`: `100,000` runs in `17s` (`0` crashes/timeouts)
+  - `fuzz_convert`: `100,000` runs in `23s` (`0` crashes/timeouts)
+  - `fuzz_unit_scanner`: `100,000` runs in `15s` (`0` crashes/timeouts)
+  - `fuzz_numbers`: `100,000` runs in `119s` (`0` crashes/timeouts)
+  - `fuzz_numbers_es`: `100,000` runs in `196s` (`0` crashes/timeouts)
+  - `fuzz_numbers_ru`: `100,000` runs in `172s` (`0` crashes/timeouts)
+  - `fuzz_registry_loading`: `100,000` runs in `205s` (`0` crashes/timeouts)
+  - `fuzz_parse`: `100,000` runs in `1,981s` (`0` crashes/timeouts)
+  - `fuzz_parse_es`: `100,000` runs in `738s` (`0` crashes/timeouts)
+  - `fuzz_parse_ru`: `100,000` runs in `517s` (`0` crashes/timeouts)
+  - **Total**: **`1,000,000` new executions**, **`0` crashes, `0` panics, `0` ASAN violations, `0` timeouts**.
+- **Dependency, License & Unsafe Audit**:
+  - `cargo audit --no-yanked` (root `50` deps): `0` vulnerabilities, `0` warnings.
+  - `cargo audit --file crates/quantulum-potion/Cargo.lock` (`108` deps) & `python/Cargo.lock` (`116` deps): `0` vulnerabilities, `1` unmaintained warning (`paste 1.0.15`, `RUSTSEC-2024-0436`, transitive via `ort`/`pyo3`, no fixed upgrade).
+  - `cargo deny --locked check`: `advisories ok, bans ok, licenses ok, sources ok`.
+  - `#![forbid(unsafe_code)]` enforced in `src/lib.rs`, `crates/quantulum-potion/src/lib.rs`, and `python/src/lib.rs`. External native boundaries (user-supplied `onnxruntime` C++ shared library and CPython C-API/PyO3 FFI) are outside Rust's `#![forbid(unsafe_code)]` guarantee; external ONNX models and runtime DLLs must come from trusted sources.
+- **Conversion, RationalPower & Resource Safety**: Verified `MAX_CONVERSION_DEPTH` (`4` succeeds, `5` returns `UnsupportedUnit`), custom canonical overrides, `RationalPower` bounds (`120_000` / `10_000`) & malformed JSON rejection, and bounded execution on pathological stress inputs (`tests/stage29_4_security_tests.rs`).

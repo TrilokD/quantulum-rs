@@ -1,0 +1,1 @@
+{"foot":{"entity":"length","surfaces":["foot"],"symbols":["ft"],"dimensions":[{"base":"inch","power":2}]}}
