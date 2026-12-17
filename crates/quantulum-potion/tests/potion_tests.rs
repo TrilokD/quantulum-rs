@@ -195,3 +195,69 @@ fn potion_disambiguator_inference_and_thread_safety_if_model_present() {
         "degree fahrenheit"
     );
 }
+
+#[test]
+fn controlled_bundle_overrides_heuristic_and_featurizes_identically_if_present() {
+    let Ok(ctrl_dir) = std::env::var("QUANTULUM_CTRL_POTION_DIR") else {
+        return;
+    };
+    let ctrl_path = Path::new(&ctrl_dir);
+    if !ctrl_path.join("model.onnx").is_file() {
+        return;
+    }
+
+    let potion = Arc::new(
+        PotionDisambiguator::from_dir(ctrl_path).expect("controlled potion bundle loads"),
+    );
+    let neural_parser = QuantulumParser::builder()
+        .disambiguator(Arc::clone(&potion) as Arc<dyn quantulum_rs::Disambiguator>)
+        .build()
+        .unwrap();
+    let heur_parser = QuantulumParser::new().unwrap();
+
+    // Heuristic falls back to "degree fahrenheit" on "Value: 20 F".
+    let (h_qs, h_diags) = heur_parser.parse_with_diagnostics("Value: 20 F").unwrap();
+    assert_eq!(h_qs[0].unit.name, "degree fahrenheit");
+    assert!(h_diags[0].used_fallback);
+
+    // Controlled ONNX model overrides heuristic -> "farad" with backend == "potion" and used_fallback == false.
+    let (n_qs, n_diags) = neural_parser.parse_with_diagnostics("Value: 20 F").unwrap();
+    assert_eq!(n_qs[0].unit.name, "farad");
+    assert_eq!(n_diags[0].backend, "potion");
+    assert!(!n_diags[0].used_fallback);
+
+    // Verify featurization against Python expected vector if QUANTULUM_EXPECTED_FEAT_JSON is provided.
+    if let Ok(feat_json) = std::env::var("QUANTULUM_EXPECTED_FEAT_JSON") {
+        let v: serde_json::Value = serde_json::from_str(&feat_json).unwrap();
+        let tok = tokenizers::Tokenizer::from_file(ctrl_path.join("tokenizer.json")).unwrap();
+        let feat = featurize(&tok, "Value: 20 F", Some((7, 11)), true, MAX_CHARS).unwrap();
+        let exp_ids: Vec<i64> = v["ids"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_i64().unwrap())
+            .collect();
+        let exp_flags: Vec<i64> = v["flags"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_i64().unwrap())
+            .collect();
+        let exp_rel: Vec<i64> = v["rel"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_i64().unwrap())
+            .collect();
+        let exp_case: Vec<i64> = v["case"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_i64().unwrap())
+            .collect();
+        assert_eq!(feat.ids, exp_ids);
+        assert_eq!(feat.flags, exp_flags);
+        assert_eq!(feat.rel, exp_rel);
+        assert_eq!(feat.case.unwrap(), exp_case);
+    }
+}

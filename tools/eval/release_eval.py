@@ -26,8 +26,6 @@ SEMANTIC_UNIT_EQUIVALENTS: dict[str, frozenset[str]] = {
     "milliampere hour": frozenset({"milliampere-hour", "milliampere hour"}),
     "ton": frozenset({"ton", "short ton"}),
     "short ton": frozenset({"ton", "short ton"}),
-    "standard litre per minute": frozenset({"standard litre per minute", "litre per minute"}),
-    "litre per minute": frozenset({"standard litre per minute", "litre per minute"}),
 }
 
 SEMANTIC_ENTITY_EQUIVALENTS: dict[str, frozenset[str]] = {

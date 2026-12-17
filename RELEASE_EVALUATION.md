@@ -10,9 +10,9 @@
 - **Extraction matching**: Predictions match expected quantities by `(surface == exp_surface and value_close)` or `(span_overlaps and value_close)` or `(value_close)` when surface/span are omitted, with `abs(pred - exp) <= 1e-6 * max(1.0, abs(exp))`. Unmatched predictions count as `FP`; missing expected items count as `FN`.
 - **Raw vs. Semantic-Equivalence Accuracy**:
   - **Raw exact match**: `pred.unit.name in allowed_units` (`entity` checked identically).
-  - **Semantic-equivalence match**: Allows only explicit documented pairs (`millilitre <-> cubic centimetre`, `millimetre of mercury <-> millimeter of mercury`, `milliampere-hour <-> milliampere hour`, `ton <-> short ton`, `standard litre per minute <-> litre per minute` for Stage 29.1 `CD-01` comparison, and `current <-> electric current`), never arbitrary dimensional equality.
+  - **Semantic-equivalence match**: Allows only explicit documented pairs (`millilitre <-> cubic centimetre`, `millimetre of mercury <-> millimeter of mercury`, `milliampere-hour <-> milliampere hour`, `ton <-> short ton`, and `current <-> electric current`), never arbitrary dimensional equality (and Stage 29.3 removed `standard litre per minute <-> litre per minute` from semantic equivalence; the `11` `L/min` items in `expanded_eval_corpus.json` are tracked separately as corrected labels).
 - **Span & Uncertainty**: Exact Unicode code-point half-open interval `(start, end)` and `1e-6` relative uncertainty tolerance.
-- **Corpus Classification**: All 9 pre-existing corpora are classified as **regression / development datasets** (previously inspected during Stages 6–28). The new 300-case `tests/fixtures/release_eval/` suite is a **fresh frozen release evaluation corpus** (clean-room authored, frozen prior to evaluation, not independently human-validated or native-speaker-validated).
+- **Corpus Classification**: All 9 pre-existing corpora are classified as **regression / development datasets** (previously inspected during Stages 6–28). In `tests/fixtures/release_eval/`, `en_release_eval.json` is reclassified as **development-influenced** following the Stage 29.3 `CD-12` (`"a unit"`) fix, while `es_release_eval.json` and `ru_release_eval.json` remain clean frozen release corpora (all frozen labels untouched).
 
 ## 2. Existing Regression / Development Corpora
 
