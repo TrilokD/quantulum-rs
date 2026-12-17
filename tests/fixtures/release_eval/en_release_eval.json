@@ -1,0 +1,2157 @@
+{
+  "description": "Stage 29.2 fresh frozen release evaluation corpus (en_US, clean-room authored, not independently human-validated)",
+  "provenance": "stage29_2-clean-room",
+  "license": "MIT",
+  "lang": "en_US",
+  "cases": [
+    {
+      "category": "scientific",
+      "text": "Local gravitational acceleration is 9.81 m/s².",
+      "expected": [
+        {
+          "value": 9.81,
+          "unit": "metre per second squared",
+          "entity": "acceleration",
+          "surface": "9.81 m/s²",
+          "span": [
+            36,
+            45
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Standard sea-level barometric reading is 101.325 kPa.",
+      "expected": [
+        {
+          "value": 101.325,
+          "unit": "kilopascal",
+          "entity": "pressure",
+          "surface": "101.325 kPa",
+          "span": [
+            41,
+            52
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Sample mass on the microbalance was 2.5E-4 kg.",
+      "expected": [
+        {
+          "value": 0.00025,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "2.5E-4 kg",
+          "span": [
+            36,
+            45
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "The laptop battery stores 65 Wh.",
+      "expected": [
+        {
+          "value": 65.0,
+          "unit": "watt hour",
+          "entity": "energy",
+          "surface": "65 Wh",
+          "span": [
+            26,
+            31
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Specific heat capacity benchmark is 4.184 J/g.",
+      "expected": [
+        {
+          "value": 4.184,
+          "unit": "joule per gram",
+          "entity": "unknown",
+          "surface": "4.184 J/g",
+          "span": [
+            36,
+            45
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Measured radiation absorbed dose reached 4.184 J/g.",
+      "expected": [
+        {
+          "value": 4.184,
+          "unit": "joule per gram",
+          "entity": "radiation absorbed dose",
+          "surface": "4.184 J/g",
+          "span": [
+            41,
+            50
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Coolant pump delivered 20 litres/minute.",
+      "expected": [
+        {
+          "value": 20.0,
+          "unit": "litre per minute",
+          "entity": "volumetric flow",
+          "surface": "20 litres/minute",
+          "span": [
+            23,
+            39
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Mass flow controller set to 20 SLM.",
+      "expected": [
+        {
+          "value": 20.0,
+          "unit": "standard litre per minute",
+          "entity": "volumetric flow",
+          "surface": "20 SLM",
+          "span": [
+            28,
+            34
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Municipal intake averaged 15 Mlitre/day.",
+      "expected": [
+        {
+          "value": 15.0,
+          "unit": "megalitre per day",
+          "entity": "volumetric flow",
+          "surface": "15 Mlitre/day",
+          "span": [
+            26,
+            39
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Solar array covers 12.5 hectares.",
+      "expected": [
+        {
+          "value": 12.5,
+          "unit": "hectare",
+          "entity": "area",
+          "surface": "12.5 hectares",
+          "span": [
+            19,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Turbine shaft output stabilized at 1.5 kW during testing.",
+      "expected": [
+        {
+          "value": 1.5,
+          "unit": "kilowatt",
+          "entity": "power",
+          "surface": "1.5 kW",
+          "span": [
+            35,
+            41
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Turbine shaft output stabilized at 2.25 kW during testing.",
+      "expected": [
+        {
+          "value": 2.25,
+          "unit": "kilowatt",
+          "entity": "power",
+          "surface": "2.25 kW",
+          "span": [
+            35,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Turbine shaft output stabilized at 3.0 kW during testing.",
+      "expected": [
+        {
+          "value": 3.0,
+          "unit": "kilowatt",
+          "entity": "power",
+          "surface": "3.0 kW",
+          "span": [
+            35,
+            41
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Turbine shaft output stabilized at 3.75 kW during testing.",
+      "expected": [
+        {
+          "value": 3.75,
+          "unit": "kilowatt",
+          "entity": "power",
+          "surface": "3.75 kW",
+          "span": [
+            35,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Turbine shaft output stabilized at 4.5 kW during testing.",
+      "expected": [
+        {
+          "value": 4.5,
+          "unit": "kilowatt",
+          "entity": "power",
+          "surface": "4.5 kW",
+          "span": [
+            35,
+            41
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Turbine shaft output stabilized at 5.25 kW during testing.",
+      "expected": [
+        {
+          "value": 5.25,
+          "unit": "kilowatt",
+          "entity": "power",
+          "surface": "5.25 kW",
+          "span": [
+            35,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Turbine shaft output stabilized at 6.0 kW during testing.",
+      "expected": [
+        {
+          "value": 6.0,
+          "unit": "kilowatt",
+          "entity": "power",
+          "surface": "6.0 kW",
+          "span": [
+            35,
+            41
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Turbine shaft output stabilized at 6.75 kW during testing.",
+      "expected": [
+        {
+          "value": 6.75,
+          "unit": "kilowatt",
+          "entity": "power",
+          "surface": "6.75 kW",
+          "span": [
+            35,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Turbine shaft output stabilized at 7.5 kW during testing.",
+      "expected": [
+        {
+          "value": 7.5,
+          "unit": "kilowatt",
+          "entity": "power",
+          "surface": "7.5 kW",
+          "span": [
+            35,
+            41
+          ]
+        }
+      ]
+    },
+    {
+      "category": "scientific",
+      "text": "Turbine shaft output stabilized at 8.25 kW during testing.",
+      "expected": [
+        {
+          "value": 8.25,
+          "unit": "kilowatt",
+          "entity": "power",
+          "surface": "8.25 kW",
+          "span": [
+            35,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Invoice balance is USD 100.",
+      "expected": [
+        {
+          "value": 100.0,
+          "unit": "united states dollar",
+          "entity": "currency",
+          "surface": "USD 100",
+          "span": [
+            19,
+            26
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Refund issued for EUR 50.25.",
+      "expected": [
+        {
+          "value": 50.25,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "EUR 50.25",
+          "span": [
+            18,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Deposit received: INR 5,000.",
+      "expected": [
+        {
+          "value": 5000.0,
+          "unit": "indian rupee",
+          "entity": "currency",
+          "surface": "INR 5,000",
+          "span": [
+            18,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Annual membership costs £250.",
+      "expected": [
+        {
+          "value": 250.0,
+          "unit": "pound sterling",
+          "entity": "currency",
+          "surface": "£250",
+          "span": [
+            24,
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Quarterly revenue reached $1.85B.",
+      "expected": [
+        {
+          "value": 1850000000.0,
+          "unit": "dollar",
+          "entity": "currency",
+          "surface": "$1.85B",
+          "span": [
+            26,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Net adjustment recorded as ($99.99).",
+      "expected": [
+        {
+          "value": -99.99,
+          "unit": "dollar",
+          "entity": "currency",
+          "surface": "($99.99)",
+          "span": [
+            27,
+            35
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Travel stipend is JPY 10000.",
+      "expected": [
+        {
+          "value": 10000.0,
+          "unit": "japanese yen",
+          "entity": "currency",
+          "surface": "JPY 10000",
+          "span": [
+            18,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Equipment grant totalled €1,500.",
+      "expected": [
+        {
+          "value": 1500.0,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "€1,500",
+          "span": [
+            25,
+            31
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Swiss customs fee equals CHF 100.",
+      "expected": [
+        {
+          "value": 100.0,
+          "unit": "swiss franc",
+          "entity": "currency",
+          "surface": "CHF 100",
+          "span": [
+            25,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Swiss customs fee equals CHF 125.",
+      "expected": [
+        {
+          "value": 125.0,
+          "unit": "swiss franc",
+          "entity": "currency",
+          "surface": "CHF 125",
+          "span": [
+            25,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Swiss customs fee equals CHF 150.",
+      "expected": [
+        {
+          "value": 150.0,
+          "unit": "swiss franc",
+          "entity": "currency",
+          "surface": "CHF 150",
+          "span": [
+            25,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Swiss customs fee equals CHF 175.",
+      "expected": [
+        {
+          "value": 175.0,
+          "unit": "swiss franc",
+          "entity": "currency",
+          "surface": "CHF 175",
+          "span": [
+            25,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Swiss customs fee equals CHF 200.",
+      "expected": [
+        {
+          "value": 200.0,
+          "unit": "swiss franc",
+          "entity": "currency",
+          "surface": "CHF 200",
+          "span": [
+            25,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Swiss customs fee equals CHF 225.",
+      "expected": [
+        {
+          "value": 225.0,
+          "unit": "swiss franc",
+          "entity": "currency",
+          "surface": "CHF 225",
+          "span": [
+            25,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Swiss customs fee equals CHF 250.",
+      "expected": [
+        {
+          "value": 250.0,
+          "unit": "swiss franc",
+          "entity": "currency",
+          "surface": "CHF 250",
+          "span": [
+            25,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal",
+      "text": "Meet me at 10 AM sharp.",
+      "expected": []
+    },
+    {
+      "category": "informal",
+      "text": "The train leaves at 6 p.m. daily.",
+      "expected": []
+    },
+    {
+      "category": "informal",
+      "text": "In the 1990s dial-up modems were common.",
+      "expected": [
+        {
+          "value": 1990.0,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "1990s",
+          "span": [
+            7,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal",
+      "text": "There was a time when it took 5 minutes.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": "minute",
+          "entity": "time",
+          "surface": "5 minutes",
+          "span": [
+            30,
+            39
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal",
+      "text": "He scored nine at halftime.",
+      "expected": []
+    },
+    {
+      "category": "informal",
+      "text": "Title 21 U.S.C. section 301 applies.",
+      "expected": [
+        {
+          "value": 21.0,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "21",
+          "span": [
+            6,
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal",
+      "text": "Finished in 5th place overall.",
+      "expected": []
+    },
+    {
+      "category": "informal",
+      "text": "The wrestler weighed 11st at weigh-in.",
+      "expected": [
+        {
+          "value": 11.0,
+          "unit": "stere",
+          "entity": "volume",
+          "surface": "11st",
+          "span": [
+            21,
+            25
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal",
+      "text": "100 try is not a unit.",
+      "expected": [
+        {
+          "value": 100.0,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "100",
+          "span": [
+            0,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal",
+      "text": "100 try in the script.",
+      "expected": [
+        {
+          "value": 100.0,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "100",
+          "span": [
+            0,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal",
+      "text": "Section 1 explains the protocol.",
+      "expected": [
+        {
+          "value": 1.0,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "1",
+          "span": [
+            8,
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal",
+      "text": "Section 2 explains the protocol.",
+      "expected": [
+        {
+          "value": 2.0,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "2",
+          "span": [
+            8,
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal",
+      "text": "Section 3 explains the protocol.",
+      "expected": [
+        {
+          "value": 3.0,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "3",
+          "span": [
+            8,
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal",
+      "text": "Section 4 explains the protocol.",
+      "expected": [
+        {
+          "value": 4.0,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "4",
+          "span": [
+            8,
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "category": "informal",
+      "text": "Section 5 explains the protocol.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "5",
+          "span": [
+            8,
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Track length is 1E3 m.",
+      "expected": [
+        {
+          "value": 1000.0,
+          "unit": "metre",
+          "entity": "length",
+          "surface": "1E3 m",
+          "span": [
+            16,
+            21
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Cut one and one-half meters of rope.",
+      "expected": [
+        {
+          "value": 1.5,
+          "unit": "metre",
+          "entity": "length",
+          "surface": "one and one-half meters",
+          "span": [
+            4,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Scale factor is 10^6.",
+      "expected": [
+        {
+          "value": 1000000.0,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "10^6",
+          "span": [
+            16,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Leakage current was 1.2×10⁻³ A.",
+      "expected": [
+        {
+          "value": 0.0012,
+          "unit": "ampere",
+          "entity": "current",
+          "surface": "1.2×10⁻³ A",
+          "span": [
+            20,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Room ambient temperature was 23 C.",
+      "expected": [
+        {
+          "value": 23.0,
+          "unit": "degree Celsius",
+          "entity": "temperature",
+          "surface": "23 C",
+          "span": [
+            29,
+            33
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Supply runs at two hundred forty volts.",
+      "expected": [
+        {
+          "value": 240.0,
+          "unit": "volt",
+          "entity": "electric potential",
+          "surface": "two hundred forty volts",
+          "span": [
+            15,
+            38
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Probability is 0.25.",
+      "expected": [
+        {
+          "value": 0.25,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "0.25",
+          "span": [
+            15,
+            19
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Sample size was 3.5k.",
+      "expected": [
+        {
+          "value": 3500.0,
+          "unit": "dimensionless",
+          "entity": "dimensionless",
+          "surface": "3.5k",
+          "span": [
+            16,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Humidity held at 10% overnight.",
+      "expected": [
+        {
+          "value": 10.0,
+          "unit": "percentage",
+          "entity": "dimensionless",
+          "surface": "10%",
+          "span": [
+            17,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Humidity held at 11% overnight.",
+      "expected": [
+        {
+          "value": 11.0,
+          "unit": "percentage",
+          "entity": "dimensionless",
+          "surface": "11%",
+          "span": [
+            17,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Humidity held at 12% overnight.",
+      "expected": [
+        {
+          "value": 12.0,
+          "unit": "percentage",
+          "entity": "dimensionless",
+          "surface": "12%",
+          "span": [
+            17,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Humidity held at 13% overnight.",
+      "expected": [
+        {
+          "value": 13.0,
+          "unit": "percentage",
+          "entity": "dimensionless",
+          "surface": "13%",
+          "span": [
+            17,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Humidity held at 14% overnight.",
+      "expected": [
+        {
+          "value": 14.0,
+          "unit": "percentage",
+          "entity": "dimensionless",
+          "surface": "14%",
+          "span": [
+            17,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Humidity held at 15% overnight.",
+      "expected": [
+        {
+          "value": 15.0,
+          "unit": "percentage",
+          "entity": "dimensionless",
+          "surface": "15%",
+          "span": [
+            17,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric_spellout",
+      "text": "Humidity held at 16% overnight.",
+      "expected": [
+        {
+          "value": 16.0,
+          "unit": "percentage",
+          "entity": "dimensionless",
+          "surface": "16%",
+          "span": [
+            17,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Bake the bread at 350 F.",
+      "expected": [
+        {
+          "value": 350.0,
+          "unit": "degree fahrenheit",
+          "entity": "temperature",
+          "surface": "350 F",
+          "span": [
+            18,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Supercapacitor rated at 12.5 F.",
+      "expected": [
+        {
+          "value": 12.5,
+          "unit": "farad",
+          "entity": "capacitance",
+          "surface": "12.5 F",
+          "span": [
+            24,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Motor draws 17.0 A at startup.",
+      "expected": [
+        {
+          "value": 17.0,
+          "unit": "ampere",
+          "entity": "current",
+          "surface": "17.0 A",
+          "span": [
+            12,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "C-C bond length is 1.54 A by X-ray diffraction.",
+      "expected": [
+        {
+          "value": 1.54,
+          "unit": "angstrom",
+          "entity": "length",
+          "surface": "1.54 A",
+          "span": [
+            19,
+            25
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Board width is 18\" at compass bearing 15\" north.",
+      "expected": [
+        {
+          "value": 18.0,
+          "unit": "inch",
+          "entity": "length",
+          "surface": "18\"",
+          "span": [
+            15,
+            18
+          ]
+        },
+        {
+          "value": 15.0,
+          "unit": "second of arc",
+          "entity": "angle",
+          "surface": "15\"",
+          "span": [
+            38,
+            41
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "The coil produces 5 at of magnetomotive force.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": "ampere-turn",
+          "entity": "magnetomotive force",
+          "surface": "5 at",
+          "span": [
+            18,
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "The concert ticket costs 20 pounds.",
+      "expected": [
+        {
+          "value": 20.0,
+          "unit": "pound sterling",
+          "entity": "currency",
+          "surface": "20 pounds",
+          "span": [
+            25,
+            34
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "The dumbbell weighs 20 pounds.",
+      "expected": [
+        {
+          "value": 20.0,
+          "unit": "pound-mass",
+          "entity": "mass",
+          "surface": "20 pounds",
+          "span": [
+            20,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Granite rock density is 5.5 kg/cm³.",
+      "expected": [
+        {
+          "value": 5.5,
+          "unit": "kilogram per cubic centimetre",
+          "entity": "density",
+          "surface": "5.5 kg/cm³",
+          "span": [
+            24,
+            34
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Tilt the mirror by 30°.",
+      "expected": [
+        {
+          "value": 30.0,
+          "unit": "degree",
+          "entity": "angle",
+          "surface": "30°",
+          "span": [
+            19,
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Thermostat alarm triggers at 100 F inside the kiln.",
+      "expected": [
+        {
+          "value": 100.0,
+          "unit": "degree fahrenheit",
+          "entity": "temperature",
+          "surface": "100 F",
+          "span": [
+            29,
+            34
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Filter bank capacitor capacitance is 110 F.",
+      "expected": [
+        {
+          "value": 110.0,
+          "unit": "farad",
+          "entity": "capacitance",
+          "surface": "110 F",
+          "span": [
+            37,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Thermostat alarm triggers at 120 F inside the kiln.",
+      "expected": [
+        {
+          "value": 120.0,
+          "unit": "degree fahrenheit",
+          "entity": "temperature",
+          "surface": "120 F",
+          "span": [
+            29,
+            34
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Filter bank capacitor capacitance is 130 F.",
+      "expected": [
+        {
+          "value": 130.0,
+          "unit": "farad",
+          "entity": "capacitance",
+          "surface": "130 F",
+          "span": [
+            37,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Thermostat alarm triggers at 140 F inside the kiln.",
+      "expected": [
+        {
+          "value": 140.0,
+          "unit": "degree fahrenheit",
+          "entity": "temperature",
+          "surface": "140 F",
+          "span": [
+            29,
+            34
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Filter bank capacitor capacitance is 150 F.",
+      "expected": [
+        {
+          "value": 150.0,
+          "unit": "farad",
+          "entity": "capacitance",
+          "surface": "150 F",
+          "span": [
+            37,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Thermostat alarm triggers at 160 F inside the kiln.",
+      "expected": [
+        {
+          "value": 160.0,
+          "unit": "degree fahrenheit",
+          "entity": "temperature",
+          "surface": "160 F",
+          "span": [
+            29,
+            34
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Filter bank capacitor capacitance is 170 F.",
+      "expected": [
+        {
+          "value": 170.0,
+          "unit": "farad",
+          "entity": "capacitance",
+          "surface": "170 F",
+          "span": [
+            37,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Thermostat alarm triggers at 180 F inside the kiln.",
+      "expected": [
+        {
+          "value": 180.0,
+          "unit": "degree fahrenheit",
+          "entity": "temperature",
+          "surface": "180 F",
+          "span": [
+            29,
+            34
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ambiguous",
+      "text": "Filter bank capacitor capacitance is 190 F.",
+      "expected": [
+        {
+          "value": 190.0,
+          "unit": "farad",
+          "entity": "capacitance",
+          "surface": "190 F",
+          "span": [
+            37,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Stress reached 5 kg/(m*(s^2)).",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": "kilogram per metre per second squared",
+          "surface": "5 kg/(m*(s^2))",
+          "span": [
+            15,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Kinetic term equals 10 (m/s)^2.",
+      "expected": [
+        {
+          "value": 10.0,
+          "unit": "metre squared per second squared",
+          "surface": "10 (m/s)^2",
+          "span": [
+            20,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Scale factor is 5 m^0.5.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": "metre^0.5",
+          "surface": "5 m^0.5",
+          "span": [
+            16,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Diffusion length is 10 m^(1/2).",
+      "expected": [
+        {
+          "value": 10.0,
+          "unit": "metre^1/2",
+          "surface": "10 m^(1/2)",
+          "span": [
+            20,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Attenuation is 3 m^(-1/2).",
+      "expected": [
+        {
+          "value": 3.0,
+          "unit": "metre^-1/2",
+          "surface": "3 m^(-1/2)",
+          "span": [
+            15,
+            25
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Conductivity is 0.25 W/(m*K).",
+      "expected": [
+        {
+          "value": 0.25,
+          "unit": "watt per metre per kelvin",
+          "surface": "0.25 W/(m*K)",
+          "span": [
+            16,
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Monthly usage was 100kWh.",
+      "expected": [
+        {
+          "value": 100.0,
+          "unit": "kilowatt hour",
+          "surface": "100kWh",
+          "span": [
+            18,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Race distance was 10km.",
+      "expected": [
+        {
+          "value": 10.0,
+          "unit": "kilometre",
+          "surface": "10km",
+          "span": [
+            18,
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Bolt tightened to 2 N*m.",
+      "expected": [
+        {
+          "value": 2.0,
+          "unit": "newton metre",
+          "surface": "2 N*m",
+          "span": [
+            18,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Bolt tightened to 3 N*m.",
+      "expected": [
+        {
+          "value": 3.0,
+          "unit": "newton metre",
+          "surface": "3 N*m",
+          "span": [
+            18,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Bolt tightened to 4 N*m.",
+      "expected": [
+        {
+          "value": 4.0,
+          "unit": "newton metre",
+          "surface": "4 N*m",
+          "span": [
+            18,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Bolt tightened to 5 N*m.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": "newton metre",
+          "surface": "5 N*m",
+          "span": [
+            18,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Bolt tightened to 6 N*m.",
+      "expected": [
+        {
+          "value": 6.0,
+          "unit": "newton metre",
+          "surface": "6 N*m",
+          "span": [
+            18,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Bolt tightened to 7 N*m.",
+      "expected": [
+        {
+          "value": 7.0,
+          "unit": "newton metre",
+          "surface": "7 N*m",
+          "span": [
+            18,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "compound_fractional",
+      "text": "Bolt tightened to 8 N*m.",
+      "expected": [
+        {
+          "value": 8.0,
+          "unit": "newton metre",
+          "surface": "8 N*m",
+          "span": [
+            18,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range_uncertainty",
+      "text": "1 to 2 million dollars",
+      "expected": [
+        {
+          "value": 1500000.0,
+          "uncertainty": 500000.0,
+          "unit": "dollar",
+          "surface": "1 to 2 million dollars",
+          "span": [
+            0,
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range_uncertainty",
+      "text": "2in-100in",
+      "expected": [
+        {
+          "value": 51.0,
+          "uncertainty": 49.0,
+          "unit": "inch",
+          "surface": "2in-100in",
+          "span": [
+            0,
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range_uncertainty",
+      "text": "2-3k m",
+      "expected": [
+        {
+          "value": 2500.0,
+          "uncertainty": 500.0,
+          "unit": "metre",
+          "surface": "2-3k m",
+          "span": [
+            0,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range_uncertainty",
+      "text": "25 ± 2 °C",
+      "expected": [
+        {
+          "value": 25.0,
+          "uncertainty": 2.0,
+          "unit": "degree Celsius",
+          "surface": "25 ± 2 °C",
+          "span": [
+            0,
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range_uncertainty",
+      "text": "5 plus or minus 0.5 kg",
+      "expected": [
+        {
+          "value": 5.0,
+          "uncertainty": 0.5,
+          "unit": "kilogram",
+          "surface": "5 plus or minus 0.5 kg",
+          "span": [
+            0,
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "category": "unicode",
+      "text": "🚀 12.5 km",
+      "expected": [
+        {
+          "value": 12.5,
+          "unit": "kilometre",
+          "surface": "12.5 km",
+          "span": [
+            2,
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "category": "unicode",
+      "text": "Café ☕ 300 K",
+      "expected": [
+        {
+          "value": 300.0,
+          "unit": "kelvin",
+          "surface": "300 K",
+          "span": [
+            7,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range_uncertainty",
+      "text": "Tolerance is 10 ± 0.5 mm.",
+      "expected": [
+        {
+          "value": 10.0,
+          "uncertainty": 0.5,
+          "unit": "millimetre",
+          "surface": "10 ± 0.5 mm",
+          "span": [
+            13,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range_uncertainty",
+      "text": "Tolerance is 11 ± 0.5 mm.",
+      "expected": [
+        {
+          "value": 11.0,
+          "uncertainty": 0.5,
+          "unit": "millimetre",
+          "surface": "11 ± 0.5 mm",
+          "span": [
+            13,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range_uncertainty",
+      "text": "Tolerance is 12 ± 0.5 mm.",
+      "expected": [
+        {
+          "value": 12.0,
+          "uncertainty": 0.5,
+          "unit": "millimetre",
+          "surface": "12 ± 0.5 mm",
+          "span": [
+            13,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range_uncertainty",
+      "text": "Tolerance is 13 ± 0.5 mm.",
+      "expected": [
+        {
+          "value": 13.0,
+          "uncertainty": 0.5,
+          "unit": "millimetre",
+          "surface": "13 ± 0.5 mm",
+          "span": [
+            13,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range_uncertainty",
+      "text": "Tolerance is 14 ± 0.5 mm.",
+      "expected": [
+        {
+          "value": 14.0,
+          "uncertainty": 0.5,
+          "unit": "millimetre",
+          "surface": "14 ± 0.5 mm",
+          "span": [
+            13,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range_uncertainty",
+      "text": "Tolerance is 15 ± 0.5 mm.",
+      "expected": [
+        {
+          "value": 15.0,
+          "uncertainty": 0.5,
+          "unit": "millimetre",
+          "surface": "15 ± 0.5 mm",
+          "span": [
+            13,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range_uncertainty",
+      "text": "Tolerance is 16 ± 0.5 mm.",
+      "expected": [
+        {
+          "value": 16.0,
+          "uncertainty": 0.5,
+          "unit": "millimetre",
+          "surface": "16 ± 0.5 mm",
+          "span": [
+            13,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "category": "range_uncertainty",
+      "text": "Tolerance is 17 ± 0.5 mm.",
+      "expected": [
+        {
+          "value": 17.0,
+          "uncertainty": 0.5,
+          "unit": "millimetre",
+          "surface": "17 ± 0.5 mm",
+          "span": [
+            13,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Length (m) of the bridge.",
+      "expected": [],
+      "mode": "structured",
+      "expected_bare": [
+        {
+          "unit": "metre"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Temperature (°C)",
+      "expected": [],
+      "mode": "structured",
+      "expected_bare": [
+        {
+          "unit": "degree Celsius"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Measured in kilograms.",
+      "expected": [],
+      "mode": "structured",
+      "expected_bare": [
+        {
+          "unit": "kilogram"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "On day 5 of the experiment.",
+      "expected": [],
+      "mode": "structured",
+      "expected_preceding": [
+        {
+          "unit": "day",
+          "index": 5.0
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Meeting scheduled for week 3.",
+      "expected": [],
+      "mode": "structured",
+      "expected_preceding": [
+        {
+          "unit": "week",
+          "index": 3.0
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "50 electric cars crossed the bridge.",
+      "expected": [],
+      "mode": "structured",
+      "expected_counted": [
+        {
+          "value": 50.0,
+          "noun": "electric cars"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "12 large books on the shelf.",
+      "expected": [],
+      "mode": "structured",
+      "expected_counted": [
+        {
+          "value": 12.0,
+          "noun": "large books"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Box measures 16 × 18 inches.",
+      "expected": [],
+      "mode": "structured",
+      "expected_geometric": [
+        [
+          {
+            "value": 16.0,
+            "unit": "inch"
+          },
+          {
+            "value": 18.0,
+            "unit": "inch"
+          }
+        ]
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Several hundred kilometres away.",
+      "expected": [],
+      "mode": "structured",
+      "expected_vague": [
+        {
+          "unit": "kilometre",
+          "precision": "indeterminate"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "6ft2in",
+      "expected": [
+        {
+          "value": 6.166666666666667,
+          "unit": "foot",
+          "surface": "6ft2in",
+          "span": [
+            0,
+            6
+          ]
+        }
+      ],
+      "aggregate_compounds": true
+    },
+    {
+      "category": "negative_prose",
+      "text": "No measurements appear in this ordinary English sentence.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Please send the report by Friday.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "The team worked in harmony all week.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "We will try to finish early.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Her phone number is unavailable.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Model A1E3 failed inspection.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Serial 42A12 is archived.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Once upon a time there was a king.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "He was born in May.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Meet me at the station.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Chapter 5 covers safety.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": "dimensionless",
+          "surface": "5",
+          "span": [
+            8,
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "category": "negative_prose",
+      "text": "Room 12 is empty.",
+      "expected": [
+        {
+          "value": 12.0,
+          "unit": "dimensionless",
+          "surface": "12",
+          "span": [
+            5,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "category": "negative_prose",
+      "text": "Version 2 is released.",
+      "expected": [
+        {
+          "value": 2.0,
+          "unit": "dimensionless",
+          "surface": "2",
+          "span": [
+            8,
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "category": "negative_prose",
+      "text": "Day 5/12/2024 was sunny.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": "dimensionless",
+          "surface": "5",
+          "span": [
+            4,
+            5
+          ]
+        },
+        {
+          "value": 12.0,
+          "unit": "dimensionless",
+          "surface": "12",
+          "span": [
+            6,
+            8
+          ]
+        },
+        {
+          "value": 2024.0,
+          "unit": "dimensionless",
+          "surface": "2024",
+          "span": [
+            9,
+            13
+          ]
+        }
+      ]
+    },
+    {
+      "category": "negative_prose",
+      "text": "A couple of things changed.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "50 went home early.",
+      "expected": [
+        {
+          "value": 50.0,
+          "unit": "dimensionless",
+          "surface": "50",
+          "span": [
+            0,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "category": "negative_prose",
+      "text": "12 are ready now.",
+      "expected": [
+        {
+          "value": 12.0,
+          "unit": "dimensionless",
+          "surface": "12",
+          "span": [
+            0,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "category": "malformed",
+      "text": "5 m^(1/0) is invalid.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": "dimensionless",
+          "surface": "5",
+          "span": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "category": "malformed",
+      "text": "5 m^(0/0) is undefined.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": "dimensionless",
+          "surface": "5",
+          "span": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "category": "malformed",
+      "text": "5 m^0.1234567890123",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": "dimensionless",
+          "surface": "5",
+          "span": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "category": "negative_prose",
+      "text": "NaN",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Infinity",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "   ",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "   ---   ",
+      "expected": []
+    }
+  ]
+}

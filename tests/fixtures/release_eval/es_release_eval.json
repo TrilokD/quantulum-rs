@@ -1,0 +1,937 @@
+{
+  "description": "Stage 29.2 fresh frozen release evaluation corpus (es_ES, clean-room authored, not independently human-validated)",
+  "provenance": "stage29_2-clean-room",
+  "license": "MIT",
+  "lang": "es_ES",
+  "cases": [
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 10,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 10.5,
+          "unit": "kilometre",
+          "surface": "10,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 11,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 11.5,
+          "unit": "kilometre",
+          "surface": "11,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 12,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 12.5,
+          "unit": "kilometre",
+          "surface": "12,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 13,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 13.5,
+          "unit": "kilometre",
+          "surface": "13,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 14,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 14.5,
+          "unit": "kilometre",
+          "surface": "14,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 15,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 15.5,
+          "unit": "kilometre",
+          "surface": "15,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 16,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 16.5,
+          "unit": "kilometre",
+          "surface": "16,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 17,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 17.5,
+          "unit": "kilometre",
+          "surface": "17,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 18,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 18.5,
+          "unit": "kilometre",
+          "surface": "18,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 19,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 19.5,
+          "unit": "kilometre",
+          "surface": "19,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 20,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 20.5,
+          "unit": "kilometre",
+          "surface": "20,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 21,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 21.5,
+          "unit": "kilometre",
+          "surface": "21,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 22,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 22.5,
+          "unit": "kilometre",
+          "surface": "22,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 23,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 23.5,
+          "unit": "kilometre",
+          "surface": "23,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "La ruta tiene 24,5 kilómetros de longitud.",
+      "expected": [
+        {
+          "value": 24.5,
+          "unit": "kilometre",
+          "surface": "24,5 kilómetros",
+          "span": [
+            14,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "category": "spanish_core",
+      "text": "El tren circula a 1.234,56 km/h.",
+      "expected": [
+        {
+          "value": 1234.56,
+          "unit": "kilometre per hour",
+          "entity": "speed",
+          "surface": "1.234,56 km/h",
+          "span": [
+            18,
+            31
+          ]
+        }
+      ]
+    },
+    {
+      "category": "spanish_core",
+      "text": "La bomba entrega 20 litros/minuto.",
+      "expected": [
+        {
+          "value": 20.0,
+          "unit": "litre per minute",
+          "entity": "volumetric flow",
+          "surface": "20 litros/minuto",
+          "span": [
+            17,
+            33
+          ]
+        }
+      ]
+    },
+    {
+      "category": "spanish_core",
+      "text": "El recipiente contiene 5 ± 0,2 litros.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": "litre",
+          "entity": "volume",
+          "surface": "5 ± 0,2 litros",
+          "span": [
+            23,
+            37
+          ],
+          "uncertainty": 0.2
+        }
+      ]
+    },
+    {
+      "category": "spanish_core",
+      "text": "Mide entre 10 y 20 metros.",
+      "expected": [
+        {
+          "value": 15.0,
+          "unit": "metre",
+          "entity": "length",
+          "surface": "entre 10 y 20 metros",
+          "span": [
+            5,
+            25
+          ],
+          "uncertainty": 5.0
+        }
+      ]
+    },
+    {
+      "category": "spanish_core",
+      "text": "Hace treinta y cinco grados Celsius.",
+      "expected": [
+        {
+          "value": 35.0,
+          "unit": "degree Celsius",
+          "entity": "temperature",
+          "surface": "treinta y cinco grados Celsius",
+          "span": [
+            5,
+            35
+          ]
+        }
+      ]
+    },
+    {
+      "category": "spanish_core",
+      "text": "El presupuesto es de un millón de euros.",
+      "expected": [
+        {
+          "value": 1000000.0,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "un millón de euros",
+          "span": [
+            21,
+            39
+          ]
+        }
+      ]
+    },
+    {
+      "category": "spanish_core",
+      "text": "Genera un billón de vatios.",
+      "expected": [
+        {
+          "value": 1000000000000.0,
+          "unit": "watt",
+          "entity": "power",
+          "surface": "un billón de vatios",
+          "span": [
+            7,
+            26
+          ]
+        }
+      ]
+    },
+    {
+      "category": "aggregation",
+      "text": "La tabla mide dos metros y medio.",
+      "expected": [
+        {
+          "value": 2.5,
+          "unit": "metre",
+          "surface": "dos metros y medio",
+          "span": [
+            14,
+            32
+          ]
+        }
+      ],
+      "aggregate_compounds": true
+    },
+    {
+      "category": "spanish_core",
+      "text": "Velocidad máxima de 90 kilómetros por hora.",
+      "expected": [
+        {
+          "value": 90.0,
+          "unit": "kilometre per hour",
+          "entity": "speed",
+          "surface": "90 kilómetros por hora",
+          "span": [
+            20,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "category": "spanish_core",
+      "text": "El paquete pesa 1 500 gramos.",
+      "expected": [
+        {
+          "value": 1500.0,
+          "unit": "gram",
+          "entity": "mass",
+          "surface": "1 500 gramos",
+          "span": [
+            16,
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Carga total: 20 kg.",
+      "expected": [
+        {
+          "value": 20.0,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "20 kg",
+          "span": [
+            13,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Carga total: 25 kg.",
+      "expected": [
+        {
+          "value": 25.0,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "25 kg",
+          "span": [
+            13,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Carga total: 30 kg.",
+      "expected": [
+        {
+          "value": 30.0,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "30 kg",
+          "span": [
+            13,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Carga total: 35 kg.",
+      "expected": [
+        {
+          "value": 35.0,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "35 kg",
+          "span": [
+            13,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Carga total: 40 kg.",
+      "expected": [
+        {
+          "value": 40.0,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "40 kg",
+          "span": [
+            13,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Carga total: 45 kg.",
+      "expected": [
+        {
+          "value": 45.0,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "45 kg",
+          "span": [
+            13,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Carga total: 50 kg.",
+      "expected": [
+        {
+          "value": 50.0,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "50 kg",
+          "span": [
+            13,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Carga total: 55 kg.",
+      "expected": [
+        {
+          "value": 55.0,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "55 kg",
+          "span": [
+            13,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Carga total: 60 kg.",
+      "expected": [
+        {
+          "value": 60.0,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "60 kg",
+          "span": [
+            13,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Carga total: 65 kg.",
+      "expected": [
+        {
+          "value": 65.0,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "65 kg",
+          "span": [
+            13,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Factura emitida por EUR 100.",
+      "expected": [
+        {
+          "value": 100.0,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "EUR 100",
+          "span": [
+            20,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Factura emitida por EUR 101.",
+      "expected": [
+        {
+          "value": 101.0,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "EUR 101",
+          "span": [
+            20,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Factura emitida por EUR 102.",
+      "expected": [
+        {
+          "value": 102.0,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "EUR 102",
+          "span": [
+            20,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Factura emitida por EUR 103.",
+      "expected": [
+        {
+          "value": 103.0,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "EUR 103",
+          "span": [
+            20,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Factura emitida por EUR 104.",
+      "expected": [
+        {
+          "value": 104.0,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "EUR 104",
+          "span": [
+            20,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Factura emitida por EUR 105.",
+      "expected": [
+        {
+          "value": 105.0,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "EUR 105",
+          "span": [
+            20,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Factura emitida por EUR 106.",
+      "expected": [
+        {
+          "value": 106.0,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "EUR 106",
+          "span": [
+            20,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Factura emitida por EUR 107.",
+      "expected": [
+        {
+          "value": 107.0,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "EUR 107",
+          "span": [
+            20,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Factura emitida por EUR 108.",
+      "expected": [
+        {
+          "value": 108.0,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "EUR 108",
+          "span": [
+            20,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Factura emitida por EUR 109.",
+      "expected": [
+        {
+          "value": 109.0,
+          "unit": "euro",
+          "entity": "currency",
+          "surface": "EUR 109",
+          "span": [
+            20,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Longitud (m) del puente.",
+      "expected": [],
+      "mode": "structured",
+      "expected_bare": [
+        {
+          "unit": "metre"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Temperatura en grados Celsius.",
+      "expected": [],
+      "mode": "structured",
+      "expected_bare": [
+        {
+          "unit": "degree Celsius"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Masa (kg)",
+      "expected": [],
+      "mode": "structured",
+      "expected_bare": [
+        {
+          "unit": "kilogram"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "En el día 5 del ensayo.",
+      "expected": [],
+      "mode": "structured",
+      "expected_preceding": [
+        {
+          "unit": "day",
+          "index": 5.0
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "50 coches eléctricos nuevos.",
+      "expected": [],
+      "mode": "structured",
+      "expected_counted": [
+        {
+          "value": 50.0,
+          "noun": "coches eléctricos"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Caja de 16 por 18 centímetros.",
+      "expected": [],
+      "mode": "structured",
+      "expected_geometric": [
+        [
+          {
+            "value": 16.0,
+            "unit": "centimetre"
+          },
+          {
+            "value": 18.0,
+            "unit": "centimetre"
+          }
+        ]
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Cientos de kilómetros.",
+      "expected": [],
+      "mode": "structured",
+      "expected_vague": [
+        {
+          "unit": "kilometre"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "1.º lugar en la carrera.",
+      "expected": []
+    },
+    {
+      "category": "structured",
+      "text": "En los años 60 era popular.",
+      "expected": [
+        {
+          "value": 60.0,
+          "unit": "dimensionless",
+          "surface": "60",
+          "span": [
+            12,
+            14
+          ]
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Una hora y treinta minutos.",
+      "expected": [
+        {
+          "value": 1.5,
+          "unit": "hour",
+          "surface": "Una hora y treinta minutos",
+          "span": [
+            0,
+            26
+          ]
+        }
+      ],
+      "aggregate_compounds": true
+    },
+    {
+      "category": "negative_prose",
+      "text": "El gato y el perro corren.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "La casa es muy grande.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "No hay medidas en esta frase.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "En mayo llueve mucho.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Por favor revise el documento.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Un día tranquilo en la ciudad.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "De vez en cuando caminamos.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "La reunión terminó temprano.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Sin valores numéricos aquí.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "El proyecto avanza bien.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Todo está listo para mañana.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Gracias por su atención.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "El libro está sobre la mesa.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "El tren llegó a tiempo.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Hasta luego amigos.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Buenos días a todos.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Buenas tardes señora.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "El cielo está despejado.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Café ☕ sin azúcar.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "",
+      "expected": []
+    }
+  ]
+}

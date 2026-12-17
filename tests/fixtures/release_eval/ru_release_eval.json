@@ -1,0 +1,953 @@
+{
+  "description": "Stage 29.2 fresh frozen release evaluation corpus (ru_RU, clean-room authored, not independently human-validated)",
+  "provenance": "stage29_2-clean-room",
+  "license": "MIT",
+  "lang": "ru_RU",
+  "cases": [
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 12,5 кг.",
+      "expected": [
+        {
+          "value": 12.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "12,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 13,5 кг.",
+      "expected": [
+        {
+          "value": 13.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "13,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 14,5 кг.",
+      "expected": [
+        {
+          "value": 14.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "14,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 15,5 кг.",
+      "expected": [
+        {
+          "value": 15.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "15,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 16,5 кг.",
+      "expected": [
+        {
+          "value": 16.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "16,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 17,5 кг.",
+      "expected": [
+        {
+          "value": 17.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "17,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 18,5 кг.",
+      "expected": [
+        {
+          "value": 18.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "18,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 19,5 кг.",
+      "expected": [
+        {
+          "value": 19.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "19,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 20,5 кг.",
+      "expected": [
+        {
+          "value": 20.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "20,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 21,5 кг.",
+      "expected": [
+        {
+          "value": 21.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "21,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 22,5 кг.",
+      "expected": [
+        {
+          "value": 22.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "22,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 23,5 кг.",
+      "expected": [
+        {
+          "value": 23.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "23,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 24,5 кг.",
+      "expected": [
+        {
+          "value": 24.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "24,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 25,5 кг.",
+      "expected": [
+        {
+          "value": 25.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "25,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "Масса груза составляет 26,5 кг.",
+      "expected": [
+        {
+          "value": 26.5,
+          "unit": "kilogram",
+          "entity": "mass",
+          "surface": "26,5 кг",
+          "span": [
+            23,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "category": "russian_core",
+      "text": "Высота башни 1 234,56 м.",
+      "expected": [
+        {
+          "value": 1234.56,
+          "unit": "metre",
+          "entity": "length",
+          "surface": "1 234,56 м",
+          "span": [
+            13,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "russian_core",
+      "text": "Насос подаёт 20 литров/мин.",
+      "expected": [
+        {
+          "value": 20.0,
+          "unit": "litre per minute",
+          "entity": "volumetric flow",
+          "surface": "20 литров/мин",
+          "span": [
+            13,
+            26
+          ]
+        }
+      ]
+    },
+    {
+      "category": "russian_core",
+      "text": "Скорость машины 90 км/ч.",
+      "expected": [
+        {
+          "value": 90.0,
+          "unit": "kilometre per hour",
+          "entity": "speed",
+          "surface": "90 км/ч",
+          "span": [
+            16,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "russian_core",
+      "text": "Объём равен 5 ± 0,2 литра.",
+      "expected": [
+        {
+          "value": 5.0,
+          "unit": "litre",
+          "entity": "volume",
+          "surface": "5 ± 0,2 литра",
+          "span": [
+            12,
+            25
+          ],
+          "uncertainty": 0.2
+        }
+      ]
+    },
+    {
+      "category": "russian_core",
+      "text": "Длина от 10 до 20 метров.",
+      "expected": [
+        {
+          "value": 15.0,
+          "unit": "metre",
+          "entity": "length",
+          "surface": "от 10 до 20 метров",
+          "span": [
+            6,
+            24
+          ],
+          "uncertainty": 5.0
+        }
+      ]
+    },
+    {
+      "category": "russian_core",
+      "text": "Напряжение в сети 220 В.",
+      "expected": [
+        {
+          "value": 220.0,
+          "unit": "volt",
+          "entity": "electric potential",
+          "surface": "220 В",
+          "span": [
+            18,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "russian_core",
+      "text": "Пройдено двадцать пять километров.",
+      "expected": [
+        {
+          "value": 25.0,
+          "unit": "kilometre",
+          "entity": "length",
+          "surface": "двадцать пять километров",
+          "span": [
+            9,
+            33
+          ]
+        }
+      ]
+    },
+    {
+      "category": "russian_core",
+      "text": "В бутылке полтора литра воды.",
+      "expected": [
+        {
+          "value": 1.5,
+          "unit": "litre",
+          "entity": "volume",
+          "surface": "полтора литра",
+          "span": [
+            10,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "russian_core",
+      "text": "Ускорение равно 9,81 м/с².",
+      "expected": [
+        {
+          "value": 9.81,
+          "unit": "metre per second squared",
+          "entity": "acceleration",
+          "surface": "9,81 м/с²",
+          "span": [
+            16,
+            25
+          ]
+        }
+      ]
+    },
+    {
+      "category": "russian_core",
+      "text": "Бюджет составил 1 000 000 рублей.",
+      "expected": [
+        {
+          "value": 1000000.0,
+          "unit": "russian ruble",
+          "entity": "currency",
+          "surface": "1 000 000 рублей",
+          "span": [
+            16,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "До станции 10 км.",
+      "expected": [
+        {
+          "value": 10.0,
+          "unit": "kilometre",
+          "entity": "length",
+          "surface": "10 км",
+          "span": [
+            11,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "До станции 15 км.",
+      "expected": [
+        {
+          "value": 15.0,
+          "unit": "kilometre",
+          "entity": "length",
+          "surface": "15 км",
+          "span": [
+            11,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "До станции 20 км.",
+      "expected": [
+        {
+          "value": 20.0,
+          "unit": "kilometre",
+          "entity": "length",
+          "surface": "20 км",
+          "span": [
+            11,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "До станции 25 км.",
+      "expected": [
+        {
+          "value": 25.0,
+          "unit": "kilometre",
+          "entity": "length",
+          "surface": "25 км",
+          "span": [
+            11,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "До станции 30 км.",
+      "expected": [
+        {
+          "value": 30.0,
+          "unit": "kilometre",
+          "entity": "length",
+          "surface": "30 км",
+          "span": [
+            11,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "До станции 35 км.",
+      "expected": [
+        {
+          "value": 35.0,
+          "unit": "kilometre",
+          "entity": "length",
+          "surface": "35 км",
+          "span": [
+            11,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "До станции 40 км.",
+      "expected": [
+        {
+          "value": 40.0,
+          "unit": "kilometre",
+          "entity": "length",
+          "surface": "40 км",
+          "span": [
+            11,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "До станции 45 км.",
+      "expected": [
+        {
+          "value": 45.0,
+          "unit": "kilometre",
+          "entity": "length",
+          "surface": "45 км",
+          "span": [
+            11,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "До станции 50 км.",
+      "expected": [
+        {
+          "value": 50.0,
+          "unit": "kilometre",
+          "entity": "length",
+          "surface": "50 км",
+          "span": [
+            11,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "category": "numeric",
+      "text": "До станции 55 км.",
+      "expected": [
+        {
+          "value": 55.0,
+          "unit": "kilometre",
+          "entity": "length",
+          "surface": "55 км",
+          "span": [
+            11,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Стоимость равна RUB 100.",
+      "expected": [
+        {
+          "value": 100.0,
+          "unit": "russian ruble",
+          "entity": "currency",
+          "surface": "RUB 100",
+          "span": [
+            16,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Стоимость равна RUB 101.",
+      "expected": [
+        {
+          "value": 101.0,
+          "unit": "russian ruble",
+          "entity": "currency",
+          "surface": "RUB 101",
+          "span": [
+            16,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Стоимость равна RUB 102.",
+      "expected": [
+        {
+          "value": 102.0,
+          "unit": "russian ruble",
+          "entity": "currency",
+          "surface": "RUB 102",
+          "span": [
+            16,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Стоимость равна RUB 103.",
+      "expected": [
+        {
+          "value": 103.0,
+          "unit": "russian ruble",
+          "entity": "currency",
+          "surface": "RUB 103",
+          "span": [
+            16,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Стоимость равна RUB 104.",
+      "expected": [
+        {
+          "value": 104.0,
+          "unit": "russian ruble",
+          "entity": "currency",
+          "surface": "RUB 104",
+          "span": [
+            16,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Стоимость равна RUB 105.",
+      "expected": [
+        {
+          "value": 105.0,
+          "unit": "russian ruble",
+          "entity": "currency",
+          "surface": "RUB 105",
+          "span": [
+            16,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Стоимость равна RUB 106.",
+      "expected": [
+        {
+          "value": 106.0,
+          "unit": "russian ruble",
+          "entity": "currency",
+          "surface": "RUB 106",
+          "span": [
+            16,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Стоимость равна RUB 107.",
+      "expected": [
+        {
+          "value": 107.0,
+          "unit": "russian ruble",
+          "entity": "currency",
+          "surface": "RUB 107",
+          "span": [
+            16,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Стоимость равна RUB 108.",
+      "expected": [
+        {
+          "value": 108.0,
+          "unit": "russian ruble",
+          "entity": "currency",
+          "surface": "RUB 108",
+          "span": [
+            16,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "text": "Стоимость равна RUB 109.",
+      "expected": [
+        {
+          "value": 109.0,
+          "unit": "russian ruble",
+          "entity": "currency",
+          "surface": "RUB 109",
+          "span": [
+            16,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Длина (м) моста.",
+      "expected": [],
+      "mode": "structured",
+      "expected_bare": [
+        {
+          "unit": "metre"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Давление измеряется в паскалях.",
+      "expected": [],
+      "mode": "structured",
+      "expected_bare": [
+        {
+          "unit": "pascal"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Напряжение измеряется в вольтах.",
+      "expected": [],
+      "mode": "structured",
+      "expected_bare": [
+        {
+          "unit": "volt"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "День 5 эксперимента.",
+      "expected": [],
+      "mode": "structured",
+      "expected_preceding": [
+        {
+          "unit": "day",
+          "index": 5.0
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "50 электрических автомобилей на трассе.",
+      "expected": [],
+      "mode": "structured",
+      "expected_counted": [
+        {
+          "value": 50.0,
+          "noun": "электрических автомобилей"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Коробка 16 на 18 сантиметров.",
+      "expected": [],
+      "mode": "structured",
+      "expected_geometric": [
+        [
+          {
+            "value": 16.0,
+            "unit": "centimetre"
+          },
+          {
+            "value": 18.0,
+            "unit": "centimetre"
+          }
+        ]
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "Сотни километров пути.",
+      "expected": [],
+      "mode": "structured",
+      "expected_vague": [
+        {
+          "unit": "kilometre"
+        }
+      ]
+    },
+    {
+      "category": "structured",
+      "text": "1-й этаж здания.",
+      "expected": []
+    },
+    {
+      "category": "structured",
+      "text": "два часа тридцать минут",
+      "expected": [
+        {
+          "value": 2.5,
+          "unit": "hour",
+          "surface": "два часа тридцать минут",
+          "span": [
+            0,
+            23
+          ]
+        }
+      ],
+      "aggregate_compounds": true
+    },
+    {
+      "category": "structured",
+      "text": "2 килограмма 500 граммов",
+      "expected": [
+        {
+          "value": 2.5,
+          "unit": "kilogram",
+          "surface": "2 килограмма 500 граммов",
+          "span": [
+            0,
+            24
+          ]
+        }
+      ],
+      "aggregate_compounds": true
+    },
+    {
+      "category": "negative_prose",
+      "text": "В доме и на улице тихо.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Книга лежит на столе.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Здесь нет никаких измерений.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "От рассвета до заката.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "А и Б сидели на трубе.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "На небе ни облачка.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Поезд прибыл вовремя.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Работа идёт по плану.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Без числовых значений.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Хорошая погода сегодня.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "До свидания друзья.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Спасибо за внимание.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Проект готов к проверке.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Вода в реке прозрачная.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Кофе без сахара.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Утро началось спокойно.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Вечер был тёплым.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "Письмо отправлено вчера.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "🚀 Тест юникода.",
+      "expected": []
+    },
+    {
+      "category": "negative_prose",
+      "text": "",
+      "expected": []
+    }
+  ]
+}
