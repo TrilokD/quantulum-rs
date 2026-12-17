@@ -1,0 +1,178 @@
+[
+  {
+    "text": "The oven temperature reached 350 F before baking.",
+    "surface": "F",
+    "span": [29, 34],
+    "label": "degree fahrenheit",
+    "candidates": ["degree fahrenheit", "farad"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "Summer weather in the desert often exceeds 105 F at noon.",
+    "surface": "F",
+    "span": [43, 48],
+    "label": "degree fahrenheit",
+    "candidates": ["degree fahrenheit", "farad"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "Keep the refrigerator chilled near 38 F for food safety.",
+    "surface": "F",
+    "span": [35, 39],
+    "label": "degree fahrenheit",
+    "candidates": ["degree fahrenheit", "farad"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "The thermostat is set to 72 F in the living room.",
+    "surface": "F",
+    "span": [25, 29],
+    "label": "degree fahrenheit",
+    "candidates": ["degree fahrenheit", "farad"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "The capacitor bank is rated at 12.5 F for pulse storage.",
+    "surface": "F",
+    "span": [31, 37],
+    "label": "farad",
+    "candidates": ["degree fahrenheit", "farad"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "Engineers measured a supercapacitor capacitance of 5 F across terminals.",
+    "surface": "F",
+    "span": [51, 54],
+    "label": "farad",
+    "candidates": ["degree fahrenheit", "farad"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "A 2.2 F backup capacitor powers the memory circuit.",
+    "surface": "F",
+    "span": [2, 7],
+    "label": "farad",
+    "candidates": ["degree fahrenheit", "farad"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "The high-voltage capacitor has a nominal value of 10 F.",
+    "surface": "F",
+    "span": [50, 54],
+    "label": "farad",
+    "candidates": ["degree fahrenheit", "farad"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "The electric motor draws 15 A of current under full load.",
+    "surface": "A",
+    "span": [25, 29],
+    "label": "ampere",
+    "candidates": ["ampere", "angstrom"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "Circuit breaker trips if current exceeds 20 A on the main line.",
+    "surface": "A",
+    "span": [41, 45],
+    "label": "ampere",
+    "candidates": ["ampere", "angstrom"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "Battery charger supplies a steady current of 3.5 A.",
+    "surface": "A",
+    "span": [45, 50],
+    "label": "ampere",
+    "candidates": ["ampere", "angstrom"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "Power supply output is regulated at 10 A continuously.",
+    "surface": "A",
+    "span": [36, 40],
+    "label": "ampere",
+    "candidates": ["ampere", "angstrom"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "The crystal lattice spacing is 5.43 A in silicon.",
+    "surface": "A",
+    "span": [31, 37],
+    "label": "angstrom",
+    "candidates": ["ampere", "angstrom"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "Atomic bond length was measured at 1.54 A by X-ray diffraction.",
+    "surface": "A",
+    "span": [35, 41],
+    "label": "angstrom",
+    "candidates": ["ampere", "angstrom"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "The wavelength of the X-ray beam is 1.2 A.",
+    "surface": "A",
+    "span": [36, 41],
+    "label": "angstrom",
+    "candidates": ["ampere", "angstrom"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  },
+  {
+    "text": "Molecular diameter in the pore is approximately 4 A.",
+    "surface": "A",
+    "span": [48, 51],
+    "label": "angstrom",
+    "candidates": ["ampere", "angstrom"],
+    "lang": "en_US",
+    "kind": "unit",
+    "provenance": "clean-room-synthetic",
+    "license": "MIT"
+  }
+]

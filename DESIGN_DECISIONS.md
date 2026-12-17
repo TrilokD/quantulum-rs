@@ -287,3 +287,11 @@
   - Russian paucal/plural/case morphology (`1 метр`, `2 метра`, `5 метров`, `11 метров`, `21 метр`) cannot be modeled by English `-s` suffixing; explicit surface tables plus prefix propagation keep the registry deterministic and auditable.
   - Separating Cyrillic (`м`, `с`, `В`, `А`, `К`) from Latin (`m`, `c`, `B`, `A`, `K`) by exact codepoint and blocking lowercase Russian prepositions/lookalikes (`в`, `а`, `к`, `н`, `ф`, `и`, `на`, `за`, `от`, `до`) prevents prose false positives while preserving uppercase symbols (`220 В`, `5 А`).
   - `PotionDisambiguator` remains gated to `"en_US"`, and comprehensive Russian POS/NER remains out of scope.
+
+## ADR-040: Isolated Offline ONNX Neural Training Toolchain (Stage 28.4)
+
+- **Decision**: Implement neural classifier training, dataset validation, deterministic splitting, ONNX export, bundle contract validation, and evaluation as an isolated optional Python package in `tools/training/` (`quantulum-training` / `quantulum-train` CLI) rather than inside `quantulum-rs` or the default `quantulum_rs` wheel.
+- **Rationale**:
+  - Preserves `quantulum-rs`'s 5 direct runtime dependencies, MSRV `1.85.0`, `#![forbid(unsafe_code)]`, and lightweight default Python wheels without PyTorch, ONNX, or ONNX Runtime bloat.
+  - Matches `crates/quantulum-potion/src/lib.rs`'s exact `ids`/`flags`/`rel`/`case` -> `logits` contract (opset-17 ONNX, `MAX_REL=48`, `MAX_SPAN=16`, `MAX_CHARS=1500`) without automatic network downloads, building an offline `WordLevel` `tokenizer.json` deterministically when `--tokenizer` is not supplied.
+  - Keeps `PotionDisambiguator` and training validation gated to `en_US`, while enforcing provenance, license, duplicate, conflict, and cross-split leakage checks at dataset ingestion time.

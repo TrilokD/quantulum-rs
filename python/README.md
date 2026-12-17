@@ -64,7 +64,7 @@ if POTION_AVAILABLE:
     print(parser.parse("The oven operates at 350 F.")[0].unit.name)  # -> "degree fahrenheit"
 ```
 
-Note: Neural model training and dataset preparation remain outside the scope of `quantulum-rs` / `quantulum_rs`; only deterministic heuristic disambiguation and ONNX Potion inference are provided.
+Note: Default `quantulum_rs` wheels only provide deterministic heuristic disambiguation (and optional ONNX `PotionBackend` inference with `--features potion`). Optional, isolated offline ONNX training and dataset preparation tooling is available separately in [`tools/training/`](../tools/training/) (see [`TRAINING.md`](../TRAINING.md)).
 
 
 ## Unit Conversion (Stage 27.2)
