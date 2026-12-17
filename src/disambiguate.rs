@@ -402,15 +402,32 @@ impl DocumentTokens {
                 (0, hi, 0, hi)
             }
         };
+        let mut next_clause_start: Option<usize> = None;
+        for idx in first_after..hi {
+            let w = self.tokens[idx].1.as_str();
+            if matches!(
+                w,
+                "at" | "near" | "with" | "beside" | "versus" | "vs" | "around"
+            ) && ((idx + 1)..hi).any(|j| self.tokens[j].1.chars().any(|c| c.is_ascii_digit()))
+            {
+                next_clause_start = Some(idx);
+                break;
+            }
+        }
         (lo..hi)
             .map(|idx| {
-                let dist = if idx < first_in {
+                let mut dist = if idx < first_in {
                     first_in - idx
                 } else if idx >= first_after {
                     idx - first_after + 1
                 } else {
                     0
                 };
+                if let Some(boundary) = next_clause_start {
+                    if idx >= boundary {
+                        dist = dist.max(LOCAL_RADIUS_TOKENS + 1);
+                    }
+                }
                 (self.tokens[idx].1.as_str(), dist)
             })
             .collect()
@@ -544,6 +561,19 @@ pub(crate) fn domain_cues_for_entity(entity_name: &str) -> &'static [&'static st
             "elevation",
             "perimeter",
             "wavelength",
+            "board",
+            "plank",
+            "lumber",
+        ],
+        "radiation absorbed dose" => &[
+            "radiation",
+            "absorbed",
+            "dose",
+            "gray",
+            "sievert",
+            "dosimetry",
+            "radiotherapy",
+            "ionizing",
         ],
         "angle" => &[
             "angle",
@@ -1541,6 +1571,7 @@ impl HeuristicDisambiguator {
         let mut best_count = 0usize;
         let mut best_lex = f64::NEG_INFINITY;
         let mut best_pref: Option<(u8, usize)> = None;
+        let mut best_known = false;
         let mut best_name = "";
 
         for (idx, cand) in candidates.iter().enumerate() {
@@ -1551,6 +1582,7 @@ impl HeuristicDisambiguator {
             };
             let lex = self.score_unit_lexical_weighted(cand, surface, window, None);
             let pref = prefs.and_then(|p| p.rank_for(surface, &cand.name));
+            let is_known = cand.entity.name != "unknown";
 
             let is_better = if idx == 0 {
                 true
@@ -1561,11 +1593,25 @@ impl HeuristicDisambiguator {
                     || (rel == best_rel
                         && count == best_count
                         && lex == best_lex
-                        && pref_is_better(pref, best_pref, cand.name.as_str(), best_name))
+                        && unit_tie_is_better(
+                            pref,
+                            best_pref,
+                            is_known,
+                            best_known,
+                            cand.name.as_str(),
+                            best_name,
+                        ))
             } else {
                 (lex > best_lex)
                     || (lex == best_lex
-                        && pref_is_better(pref, best_pref, cand.name.as_str(), best_name))
+                        && unit_tie_is_better(
+                            pref,
+                            best_pref,
+                            is_known,
+                            best_known,
+                            cand.name.as_str(),
+                            best_name,
+                        ))
             };
 
             if is_better {
@@ -1574,6 +1620,7 @@ impl HeuristicDisambiguator {
                 best_count = count;
                 best_lex = lex;
                 best_pref = pref;
+                best_known = is_known;
                 best_name = cand.name.as_str();
             }
         }
@@ -1611,16 +1658,16 @@ impl HeuristicDisambiguator {
             };
             let lex = self.score_entity_lexical_weighted(cand, window, None);
 
+            let tie_better = (cand.name == "unknown" && best_name == "radiation absorbed dose")
+                || (!(cand.name == "radiation absorbed dose" && best_name == "unknown")
+                    && cand.name.as_str() < best_name);
             let is_better = if has_dataset {
                 rel > best_rel
                     || (rel == best_rel && count > best_count)
                     || (rel == best_rel && count == best_count && lex > best_lex)
-                    || (rel == best_rel
-                        && count == best_count
-                        && lex == best_lex
-                        && cand.name.as_str() < best_name)
+                    || (rel == best_rel && count == best_count && lex == best_lex && tie_better)
             } else {
-                lex > best_lex || (lex == best_lex && cand.name.as_str() < best_name)
+                lex > best_lex || (lex == best_lex && tie_better)
             };
 
             if idx == 0 || is_better {
@@ -1752,6 +1799,29 @@ impl HeuristicDisambiguator {
         });
         let ranked = scores.into_iter().map(|(_, s)| s).collect();
         (chosen_idx, evidence, ranked)
+    }
+}
+
+fn unit_tie_is_better(
+    cand_pref: Option<(u8, usize)>,
+    best_pref: Option<(u8, usize)>,
+    cand_known: bool,
+    best_known: bool,
+    cand_name: &str,
+    best_name: &str,
+) -> bool {
+    match (cand_pref, best_pref) {
+        (Some(cp), Some(bp)) => {
+            cp < bp
+                || (cp == bp
+                    && ((cand_known && !best_known)
+                        || (cand_known == best_known && cand_name < best_name)))
+        }
+        (Some(_), None) => true,
+        (None, Some(_)) => false,
+        (None, None) => {
+            (cand_known && !best_known) || (cand_known == best_known && cand_name < best_name)
+        }
     }
 }
 

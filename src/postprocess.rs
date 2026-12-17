@@ -766,7 +766,7 @@ fn postprocess_measurements_with_index_and_lang(
                     sync_truncated_unit_span(&mut m, char_idx);
                     dimension_change = true;
                     pruned = true;
-                } else if !common_words.is_empty() && dims.len() >= 2 {
+                } else if dims.len() >= 2 {
                     'cw: for start in 0..dims.len() {
                         for end in (start + 2..=dims.len()).rev() {
                             if !dims[start..end].iter().all(|d| d.power == 1) {
@@ -776,9 +776,36 @@ fn postprocess_measurements_with_index_and_lang(
                                 .iter()
                                 .filter_map(|d| d.surface.as_deref())
                                 .collect();
+                            let is_builtin_en_word = !is_es
+                                && !is_ru
+                                && matches!(
+                                    comb.as_str(),
+                                    "try"
+                                        | "the"
+                                        | "for"
+                                        | "and"
+                                        | "not"
+                                        | "but"
+                                        | "can"
+                                        | "had"
+                                        | "has"
+                                        | "was"
+                                        | "are"
+                                        | "use"
+                                        | "may"
+                                        | "say"
+                                        | "set"
+                                        | "put"
+                                        | "run"
+                                        | "get"
+                                        | "let"
+                                        | "see"
+                                        | "pay"
+                                );
                             if comb.is_empty()
                                 || !m.surface.contains(&comb)
-                                || !common_words.contains(&comb)
+                                || (!is_builtin_en_word
+                                    && (common_words.is_empty() || !common_words.contains(&comb)))
                             {
                                 continue;
                             }
@@ -918,6 +945,20 @@ fn postprocess_measurements_with_index_and_lang(
                     })
         } else {
             is_english_ordinal_surface(&m.surface)
+                || (is_dimensionless(&m)
+                    && char_idx
+                        .slice((m.span.0, (m.span.1 + 2).min(char_idx.char_len())))
+                        .ok()
+                        .is_some_and(|ext| {
+                            let tail_start = (m.span.1 + 2).min(char_idx.char_len());
+                            let tail_end = (m.span.1 + 3).min(char_idx.char_len());
+                            let next_is_word = char_idx
+                                .slice((tail_start, tail_end))
+                                .ok()
+                                .and_then(|s| s.chars().next())
+                                .is_some_and(|c| c.is_alphanumeric() || c == '_');
+                            !next_is_word && is_english_ordinal_surface(ext)
+                        }))
         };
         let is_es_article =
             is_es && is_dimensionless(&m) && matches!(lower_surf.as_str(), "un" | "una");

@@ -1246,3 +1246,53 @@ def test_stage28_3_russian_support():
     speed = parse("Скорость 90 км/ч.", lang="ru_RU")[0]
     out = convert_quantity(speed, "metre per second")
     assert abs(out.value - 25.0) < 1e-9
+
+
+def test_stage29_1_correctness_and_neural_proof():
+    import os
+    from pathlib import Path
+    from quantulum_rs import (
+        POTION_AVAILABLE,
+        PotionBackend,
+        QuantulumParser,
+        parse,
+        parse_structured,
+        parse_with_diagnostics,
+    )
+
+    # CD-01: Ordinary volumetric flow across EN/ES/RU + preserved SLM
+    assert parse("20 litres/minute")[0].unit.name == "litre per minute"
+    assert parse("20 litros/minuto", lang="es_ES")[0].unit.name == "litre per minute"
+    assert parse("20 литров/мин", lang="ru_RU")[0].unit.name == "litre per minute"
+    assert parse("20 SLM")[0].unit.name == "standard litre per minute"
+
+    # CD-02: Specific energy vs radiation absorbed dose
+    assert parse("4.184 J/g")[0].unit.entity.name == "unknown"
+    assert parse("Specific energy of 4.184 J/g")[0].unit.entity.name == "unknown"
+    assert parse("Radiation absorbed dose of 4.184 J/g")[0].unit.entity.name == "radiation absorbed dose"
+
+    # CD-04: "100 try" not decomposed into ton of refrigeration year
+    q_try = parse("100 try")
+    assert len(q_try) == 1 and q_try[0].unit.name == "dimensionless"
+
+    # CD-05: Clause-local disambiguation
+    qs, diags = parse_with_diagnostics('Board width is 18" at compass bearing 15" north.')
+    assert [q.unit.name for q in qs] == ["inch", "second of arc"]
+    assert all(d.backend == "heuristic" and not d.used_fallback for d in diags)
+
+    # CD-06 & CD-07: Short heading bare symbols & Russian prepositional plurals
+    assert parse_structured("Length (m) of the bridge.").bare_units[0].unit.name == "metre"
+    assert parse_structured("Longitud (m) del puente.", lang="es_ES").bare_units[0].unit.name == "metre"
+    assert parse_structured("Длина (м) моста.", lang="ru_RU").bare_units[0].unit.name == "metre"
+    assert parse_structured("Давление измеряется в паскалях.", lang="ru_RU").bare_units[0].unit.name == "pascal"
+
+    # Neural inference proof (live ONNX Potion backend reports backend='potion' and used_fallback=False)
+    model_dir = os.environ.get("QUANTULUM_POTION_DIR")
+    if POTION_AVAILABLE and model_dir and Path(model_dir).is_dir():
+        backend = PotionBackend(model_dir, ort_dylib_path=os.environ.get("ORT_DYLIB_PATH"))
+        p_pot = QuantulumParser(potion_backend=backend)
+        pot_qs, pot_diags = p_pot.parse_with_diagnostics("The oven operates at 350 F.")
+        assert len(pot_qs) == 1
+        assert pot_qs[0].unit.name == "degree fahrenheit"
+        assert pot_diags[0].backend == "potion"
+        assert pot_diags[0].used_fallback is False

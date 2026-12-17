@@ -295,3 +295,8 @@
   - Preserves `quantulum-rs`'s 5 direct runtime dependencies, MSRV `1.85.0`, `#![forbid(unsafe_code)]`, and lightweight default Python wheels without PyTorch, ONNX, or ONNX Runtime bloat.
   - Matches `crates/quantulum-potion/src/lib.rs`'s exact `ids`/`flags`/`rel`/`case` -> `logits` contract (opset-17 ONNX, `MAX_REL=48`, `MAX_SPAN=16`, `MAX_CHARS=1500`) without automatic network downloads, building an offline `WordLevel` `tokenizer.json` deterministically when `--tokenizer` is not supplied.
   - Keeps `PotionDisambiguator` and training validation gated to `en_US`, while enforcing provenance, license, duplicate, conflict, and cross-split leakage checks at dataset ingestion time.
+
+## ADR-041: Semantic Reconciliation & Clause-Boundary Hardening (Stage 29.1)
+
+- **Decision**: Separate physical dimensional equality from semantic unit/entity identity (`reconcile_unit_from_dimensions` skips STP-referenced `"standard ..."` volumetric flow units unless explicitly written, and `get_entity_candidates_from_dimensions` keeps generic `energy^1 * mass^-1` as `"unknown"` unless radiation context is present); guard `resolve_unit_spec` against custom canonical dimension overrides; add clause-boundary attenuation in `DocumentTokens::window_words_with_distances`; and permit 1-char bare symbols strictly inside validated measurement headings (`extract_bare_units_for_lang`).
+- **Rationale**: Prevents silent semantic drift (`L/min` -> `standard litre per minute`, `J/g` -> `radiation absorbed dose`) and custom-registry factor leakage without inventing unverified physical entities or breaking `parse()` backward compatibility.

@@ -280,6 +280,17 @@ pub fn get_entity_candidates_from_dimensions(
         }
     }
 
+    if candidates.len() == 1 && candidates[0].name == "radiation absorbed dose" {
+        let unknown_dims: Vec<Dimension> = key
+            .iter()
+            .map(|(base, power)| Dimension::new(base.clone(), *power))
+            .collect();
+        return vec![
+            Arc::new(Entity::new("unknown", unknown_dims, None)),
+            Arc::clone(&candidates[0]),
+        ];
+    }
+
     if !candidates.is_empty() {
         return candidates.to_vec();
     }
@@ -376,6 +387,7 @@ pub fn reconcile_unit_from_dimensions(
         .units
         .lookup_derived(&orig_key)
         .or_else(|| registry.units.lookup_derived(&canon_key))
+        .filter(|u| !(u.entity.name == "volumetric flow" && u.name.starts_with("standard ")))
     {
         let mut u = (**existing).clone();
         u.original_dimensions = Some(original_dimensions.to_vec());

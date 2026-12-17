@@ -589,12 +589,12 @@ fn overlaps_bare_quantities(span: (usize, usize), quantities: &[AnnotatedQuantit
     })
 }
 
-fn is_bare_ambiguous_short_surface(surface: &str) -> bool {
+fn is_bare_ambiguous_short_surface(surface: &str, allow_short_heading_symbol: bool) -> bool {
     let trimmed = surface.trim();
     if trimmed.is_empty() {
         return true;
     }
-    if trimmed.chars().count() == 1 && trimmed.is_ascii() {
+    if trimmed.chars().count() == 1 && trimmed.is_ascii() && !allow_short_heading_symbol {
         return true;
     }
     matches!(
@@ -631,6 +631,7 @@ struct BareScanCtx<'a> {
     disambiguator: &'a dyn Disambiguator,
     doc_tokens: Option<&'a DocumentTokens>,
     strict_compound_delimiters: bool,
+    allow_short_heading_symbol: bool,
 }
 
 fn resolve_bare_unit_at(
@@ -685,7 +686,9 @@ fn resolve_bare_unit_at(
 
     let surface = full_text[unit_start_b..end_b].trim_end_matches('.');
     let adj_end_b = unit_start_b + surface.len();
-    if surface.is_empty() || is_bare_ambiguous_short_surface(surface) {
+    if surface.is_empty()
+        || is_bare_ambiguous_short_surface(surface, ctx.allow_short_heading_symbol)
+    {
         return Ok(None);
     }
 
@@ -783,6 +786,7 @@ pub(crate) fn extract_bare_units_for_lang(
             disambiguator,
             doc_tokens: dt.as_ref(),
             strict_compound_delimiters,
+            allow_short_heading_symbol: false,
         };
         if let Some(bu) = resolve_bare_unit_at(text, sub, unit_start_b, &ctx)? {
             if !overlaps_bare_quantities(bu.span, quantities)
@@ -821,6 +825,7 @@ pub(crate) fn extract_bare_units_for_lang(
             disambiguator,
             doc_tokens: dt.as_ref(),
             strict_compound_delimiters,
+            allow_short_heading_symbol: false,
         };
         if let Some(bu) = resolve_bare_unit_at(text, inner_str, unit_start_b, &ctx)? {
             if bu.surface.len() == inner_str.len()
@@ -849,6 +854,7 @@ pub(crate) fn extract_bare_units_for_lang(
             disambiguator,
             doc_tokens: dt.as_ref(),
             strict_compound_delimiters,
+            allow_short_heading_symbol: true,
         };
         if let Some(bu) = resolve_bare_unit_at(text, inner_str, unit_start_b, &ctx)? {
             if bu.surface.len() == inner_str.len()

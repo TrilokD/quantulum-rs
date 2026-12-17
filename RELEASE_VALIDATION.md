@@ -1,0 +1,23 @@
+# RELEASE_VALIDATION.md — Correctness & Release Readiness Tracker (Stages 29.1–29.6)
+
+Baseline commit at Stage 29.1 entry: `0a13abe` (`feat(training): add optional Potion classifier training and ONNX export tooling`, Stage 28.4).
+
+Frozen evaluation corpus hashes (baseline):
+- `tests/fixtures/es_eval_corpus.json`: `43FBCA73E97F4125C6B64E05ED42047A251AE0AF13B03E7A34D475C9FA1BAEEE`
+- `tests/fixtures/ru_eval_corpus.json`: `E53D6B993B9A69C9503947B98AEAB628FF5A35573F318FDC4692FDE8598A8FF1`
+
+## 1. Stage 29.1 Correctness Debt Inventory
+
+| ID | Description | Classification | Severity | Components | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **CD-01** | `20 litres/minute` reconciles `"minute"` to `"minute of arc"` (`litre per minute of arc`, `unknown`) and `20 litros/minuto` / `20 литров/мин` reconcile `litre^1 * minute^-1` to `"standard litre per minute"` | Confirmed correctness defect | High | `src/measurement.rs`, `src/disambiguate.rs` | **Fixed (Stage 29.1)** |
+| **CD-02** | `4.184 J/g` and `"Specific energy of 4.184 J/g"` resolve to entity `"radiation absorbed dose"` unconditionally because `entities.json` maps `energy^1 * mass^-1` solely to `radiation absorbed dose` | Confirmed correctness defect | High | `src/measurement.rs`, `src/disambiguate.rs` | **Fixed (Stage 29.1)** |
+| **CD-03** | Custom units overriding canonical built-in unit names with custom `dimensions` (same `entity`) can inherit built-in `resolve_prefixed_builtin` / `unit_family_factor` factors | Confirmed correctness defect | High | `src/convert.rs` | **Fixed (Stage 29.1)** |
+| **CD-04** | `"100 try"` parses as `100.0 ton of refrigeration year` (`energy`) under default non-strict compound scanning because `"try"` decomposes into `tr` + `y` | Confirmed correctness defect | High | `src/postprocess.rs` | **Fixed (Stage 29.1)** |
+| **CD-05** | `"Board width is 18\" at compass bearing 15\" north."` resolves both `18"` and `15"` to `second of arc` (`angle`) instead of `18"` -> `inch` and `15"` -> `second of arc` | Confirmed correctness defect | Medium | `src/disambiguate.rs` | **Fixed (Stage 29.1)** |
+| **CD-06** | Parenthesized short bare units in headings (`"Length (m) of the bridge."`, `"Longitud (m) del puente."`, Russian equivalents) are rejected by `extract_bare_units_for_lang` | Confirmed correctness defect | Medium | `src/structured.rs` | **Fixed (Stage 29.1)** |
+| **CD-07** | Russian prepositional plural forms (e.g. `"паскалях"` in `"Давление измеряется в паскалях."`) missing from `src/data/ru_RU_units.json` | Confirmed correctness defect | Medium | `src/data/ru_RU_units.json` | **Fixed (Stage 29.1)** |
+| **CD-08** | `250 ml` -> `"cubic centimetre"`, `mmHg` -> `"millimeter of mercury"`, `tons` -> `"short ton"`, `mAh` -> `"milliampere-hour"`, `17.0 A` -> `"current"` vs `"electric current"`, `"between X and Y"` span | Canonical representation difference | Low | `src/data/units.json`, `src/data/entities.json`, `src/postprocess.rs` | Documented (preserve compatibility) |
+| **CD-09** | Unanchored prose bare units (`GH #226` remainder), general arbitrary/capitalized noun tagging (`GH #25` remainder), comprehensive Russian morphology, and non-English `Potion` neural models | Unsupported linguistic capability | Low | `src/structured.rs`, `crates/quantulum-potion`, `tools/training/` | Out of scope for v0.3.x |
+| **CD-10** | `test_differential_against_quantulum3_0_11_0_and_defect_fixes` skipped in Python `pytest` when `quantulum3==0.11.0` is absent from the test environment | Evaluation limitation / Verification debt | Low | Python test environment | Tracked for Stages 29.2–29.6 |
+| **CD-11** | Full-scale fuzzing & mutation testing across Stage 26.3/28.2/28.3/29.1 changes (`extract_spellout_values_ru`, `split_spellout_sequence_ru`, `expand_russian_ot_do_ranges`) | Verification debt | Medium | `fuzz/`, `cargo-mutants` | Scheduled for dedicated Stages 29.2–29.6 |

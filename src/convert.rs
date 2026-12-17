@@ -576,13 +576,31 @@ fn resolve_unit_spec(
     }
 
     if let Some((expected_ent, sig, scale)) = resolve_prefixed_builtin(&unit.name) {
-        // Guard against custom units that reuse a canonical name with incompatible semantics.
+        // Guard against custom units that reuse a canonical name with incompatible semantics
+        // or overridden dimensions.
         if unit.entity.name != expected_ent && unit.entity.name != "unknown" {
             return Err(ConversionError::IncompatibleCustomUnit {
                 name: unit.name.clone(),
             });
         }
-        return Ok(ResolvedUnitKind::Linear { sig, scale });
+        let overridden_dims = Registry::shared_en_us()
+            .ok()
+            .and_then(|r| {
+                r.units
+                    .get(&unit.name)
+                    .map(|builtin| builtin.dimensions != unit.dimensions)
+            })
+            .unwrap_or(false);
+        if !overridden_dims {
+            return Ok(ResolvedUnitKind::Linear { sig, scale });
+        }
+        if unit.dimensions.is_empty()
+            || (unit.dimensions.len() == 1 && unit.dimensions[0].base == unit.name)
+        {
+            return Err(ConversionError::IncompatibleCustomUnit {
+                name: unit.name.clone(),
+            });
+        }
     }
 
     // Derived / compound unit resolution via `unit.dimensions`
@@ -975,6 +993,31 @@ pub fn convert_quantity(quantity: &Quantity, to_unit: &str) -> Result<Quantity, 
 
 /// Audits built-in registry unit coverage against conversion rules.
 #[must_use]
+#[allow(dead_code)]
+pub(crate) fn unit_family_factor_for_unit(
+    unit: &Unit,
+    registry: &Registry,
+) -> Option<(UnitFamily, f64)> {
+    let mut visiting = None;
+    let ResolvedUnitKind::Linear { sig, scale } =
+        resolve_unit_spec(unit, registry, 0, &mut visiting).ok()?
+    else {
+        return None;
+    };
+    let (base, pow) = sig.single_non_zero()?;
+    if pow != 1 {
+        return None;
+    }
+    match base {
+        SemanticBase::Length => Some((UnitFamily::Length, scale)),
+        SemanticBase::Duration => Some((UnitFamily::Duration, scale)),
+        SemanticBase::Calendar => Some((UnitFamily::Calendar, scale)),
+        // Preserve Stage 26.1 gram-based mass scale (`gram = 1.0`, `kilogram = 1000.0`)
+        SemanticBase::Mass => Some((UnitFamily::Mass, scale * 1000.0)),
+        _ => None,
+    }
+}
+
 pub(crate) fn unit_family_factor(unit_name: &str) -> Option<(UnitFamily, f64)> {
     let (_, sig, scale) = resolve_prefixed_builtin(unit_name)?;
     let (base, pow) = sig.single_non_zero()?;
