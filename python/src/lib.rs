@@ -156,7 +156,9 @@ fn py_obj_to_rational_power(obj: &Bound<'_, PyAny>) -> PyResult<RustRationalPowe
                 return Ok(rp);
             }
         }
-        return Err(PyValueError::new_err(format!("invalid dimension power: {f}")));
+        return Err(PyValueError::new_err(format!(
+            "invalid dimension power: {f}"
+        )));
     }
     Err(PyTypeError::new_err(
         "power must be int, float, str, or fractions.Fraction",
@@ -205,7 +207,11 @@ impl From<&PyDimension> for RustDimension {
 impl PyDimension {
     #[new]
     #[pyo3(signature = (base, power=None, surface=None))]
-    fn new(base: String, power: Option<&Bound<'_, PyAny>>, surface: Option<String>) -> PyResult<Self> {
+    fn new(
+        base: String,
+        power: Option<&Bound<'_, PyAny>>,
+        surface: Option<String>,
+    ) -> PyResult<Self> {
         let power_rational = match power {
             Some(obj) => py_obj_to_rational_power(obj)?,
             None => RustRationalPower::ONE,
@@ -222,7 +228,12 @@ impl PyDimension {
         if let Some(i) = self.power_rational.as_i64() {
             Ok(i.into_pyobject(py)?.into_any().unbind())
         } else {
-            Ok(self.power_rational.to_f64().into_pyobject(py)?.into_any().unbind())
+            Ok(self
+                .power_rational
+                .to_f64()
+                .into_pyobject(py)?
+                .into_any()
+                .unbind())
         }
     }
 
@@ -1205,9 +1216,7 @@ impl PyUnitPreferenceLimits {
 #[cfg(feature = "potion")]
 fn map_potion_err(err: RustPotionError) -> PyErr {
     match &err {
-        RustPotionError::Io { source, .. }
-            if source.kind() == std::io::ErrorKind::NotFound =>
-        {
+        RustPotionError::Io { source, .. } if source.kind() == std::io::ErrorKind::NotFound => {
             PyFileNotFoundError::new_err(err.to_string())
         }
         RustPotionError::Io { .. } => PyOSError::new_err(err.to_string()),
@@ -2122,12 +2131,7 @@ impl PyGeometricDimension {
 }
 
 /// A unit recognized without an explicit numerical value in measurement context (`GH #226`).
-#[pyclass(
-    name = "BareUnit",
-    frozen,
-    from_py_object,
-    module = "quantulum_rs"
-)]
+#[pyclass(name = "BareUnit", frozen, from_py_object, module = "quantulum_rs")]
 #[derive(Debug, Clone)]
 pub struct PyBareUnit {
     #[pyo3(get)]
@@ -2337,7 +2341,11 @@ fn parse_structured(py: Python<'_>, text: &str, lang: &str) -> PyResult<PyStruct
 }
 
 /// Ranked candidate entry in `DisambiguationDiagnostic`.
-#[pyclass(name = "DisambiguationCandidateScore", module = "quantulum_rs._native", from_py_object)]
+#[pyclass(
+    name = "DisambiguationCandidateScore",
+    module = "quantulum_rs._native",
+    from_py_object
+)]
 #[derive(Clone)]
 struct PyDisambiguationCandidateScore {
     #[pyo3(get)]
@@ -2372,7 +2380,11 @@ impl PyDisambiguationCandidateScore {
 }
 
 /// Opt-in diagnostic trace for a single disambiguated `Quantity`.
-#[pyclass(name = "DisambiguationDiagnostic", module = "quantulum_rs._native", from_py_object)]
+#[pyclass(
+    name = "DisambiguationDiagnostic",
+    module = "quantulum_rs._native",
+    from_py_object
+)]
 #[derive(Clone)]
 struct PyDisambiguationDiagnostic {
     #[pyo3(get)]

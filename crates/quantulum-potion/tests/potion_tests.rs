@@ -206,9 +206,8 @@ fn controlled_bundle_overrides_heuristic_and_featurizes_identically_if_present()
         return;
     }
 
-    let potion = Arc::new(
-        PotionDisambiguator::from_dir(ctrl_path).expect("controlled potion bundle loads"),
-    );
+    let potion =
+        Arc::new(PotionDisambiguator::from_dir(ctrl_path).expect("controlled potion bundle loads"));
     let neural_parser = QuantulumParser::builder()
         .disambiguator(Arc::clone(&potion) as Arc<dyn quantulum_rs::Disambiguator>)
         .build()
