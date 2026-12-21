@@ -7,9 +7,9 @@
 
 Unofficial, compatibility-first native Rust port of Python [`quantulum3`](https://github.com/nielstron/quantulum3) (`0.11.0`, commit `b43222f`).
 
-> **Status: `v0.4.0` Release Preparation (Latest Published: `v0.3.0` on [crates.io](https://crates.io/crates/quantulum-rs) · [`quantulum-potion`](https://crates.io/crates/quantulum-potion) · [PyPI](https://pypi.org/project/quantulum-rs/))**
+> **Latest Release: `v0.4.0` on [crates.io](https://crates.io/crates/quantulum-rs) · [`quantulum-potion`](https://crates.io/crates/quantulum-potion) · [PyPI](https://pypi.org/project/quantulum-rs/)**
 > Provides deterministic offline `quantulum_rs::parse()`, opt-in `parse_with_metadata()` / `AnnotatedQuantity`, opt-in `parse_structured()` (`EquivalentRange`, `VagueQuantity`, `GeometricDimension`, `BareUnit`, `PrecedingUnit`, `CountedEntity`), opt-in `aggregate_compounds`, opt-in `parse_with_diagnostics()`, native `UnitConverter` (`convert_value`, `convert_quantity`), bounded `RationalPower` dimensional algebra (`m^(1/2)`), multilingual `en_US` / `es_ES` / `ru_RU` parsing (`LanguagePack`, `LocaleFormat`), `155` active ISO 4217 currencies, `24` SI + `10` IEC prefixes, isolated ONNX neural crate [`crates/quantulum-potion`](crates/quantulum-potion/Cargo.toml) (`0.4.0`), isolated PyO3/Maturin Python bindings [`python/`](python/Cargo.toml) (`abi3-py310`, `0.4.0`), and isolated training tooling [`tools/training/`](tools/training/).
-> Install the latest published release in Rust (`cargo add quantulum-rs`) or Python (`pip install quantulum-rs`), or build `0.4.0` from source (`cargo build --release`). See [RELEASE.md](RELEASE.md), [RELEASE_VALIDATION.md](RELEASE_VALIDATION.md), [RELEASE_NOTES_V0.4.0.md](RELEASE_NOTES_V0.4.0.md), and [CONTRIBUTING.md](CONTRIBUTING.md).
+> Install `v0.4.0` in Rust (`cargo add quantulum-rs`) or Python (`pip install quantulum-rs`), or build from source (`cargo build --release`). See [RELEASE.md](RELEASE.md), [RELEASE_VALIDATION.md](RELEASE_VALIDATION.md), [RELEASE_NOTES_V0.4.0.md](RELEASE_NOTES_V0.4.0.md), and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Quick Examples
 

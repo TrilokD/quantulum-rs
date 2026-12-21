@@ -35,6 +35,17 @@ Frozen evaluation corpus hashes (baseline):
 ## 3. Stage 29.6 Final Packaging, API Compatibility & Release Readiness
 
 - **Stage 30.1 (`v0.4.0` Release Preparation — PASS)**: Synchronized `0.4.0` across `Cargo.toml`, `crates/quantulum-potion/Cargo.toml`, `python/Cargo.toml`, `python/pyproject.toml`, and all three `Cargo.lock` files (preserving `ort = "=2.0.0-rc.10"`, Edition `2024`, MSRV `1.85.0`, `abi3-py310`, and all third-party pins); finalized `CHANGELOG.md` (`[0.4.0] - 2026-12-21`), `README.md`, `python/README.md`, and `RELEASE_NOTES_V0.4.0.md`; verified `cargo package --locked --allow-dirty` (`153` files, `447.2 KiB` compressed), `maturin sdist` (`quantulum_rs-0.4.0.tar.gz`) + default/`--features potion` `0.4.0` wheels (`twine check --strict` PASSED), `188` core Rust tests (debug/release/MSRV `1.85.0`), `5` `quantulum-potion` live ORT `1.22.0` tests, and `26 passed, 1 skipped` on both `0.4.0` Python wheels. (`tools/training` `7/7` pytest verified in Stage 29.6; `pip-audit` not installed locally.)
+
+## 4. Stage 30.6 Post-Release Verification & Closure (`v0.4.0`)
+
+- **Published PyPI Multilingual Smoke Tests (`quantulum-rs==0.4.0`)**:
+  - Installed `quantulum-rs==0.4.0` directly from public PyPI in an isolated temporary venv (`Requires-Dist: None`, `POTION_AVAILABLE == False`, `supported_languages() == ['en_US', 'es_ES', 'ru_RU']`).
+  - Verified `en_US`, `es_ES`, and `ru_RU` extraction (`parse`, `parse_structured`, `convert_value`) including decimal separators, grouping separators, spelled-out numbers, compound units, ranges, Unicode scalar spans (`text[start:end] == surface`), bare units, geometric dimensions, and counted entities (`en_US OK`, `es_ES OK`, `ru_RU OK`).
+- **Optional Training Dependency Security Audit (`pip-audit 2.10.1`)**:
+  - Audited `tools/training[torch]` in an isolated temporary venv (`numpy==2.5.5`, `tokenizers==0.23.3`, `onnx==1.24.0`, `onnxruntime==1.32.0`, `torch==2.16.0+cpu`, plus transitives): **0 known vulnerabilities** in all PyPI-auditable training packages and transitives.
+  - Skipped by `pip-audit` (not on PyPI): `quantulum-training==0.1.0` (local) and `torch==2.16.0+cpu` (PyTorch CPU index local tag).
+  - Environment tool advisory: `pip==26.1.2` (venv installer, not a `quantulum-training` or `quantulum-rs` dependency) flagged `PYSEC-2026-3721` (fixed in `pip 26.2`).
+  - Published `quantulum-rs==0.4.0` wheel ships **zero** Python runtime or ML/training dependencies (`Requires-Dist: None`).
 - **Public API Audit vs `v0.3.0`**: Documented `Dimension::power` (`i64` -> `RationalPower`), `DimensionKey` (`Vec<(String, RationalPower)>`), and `QuantulumError` (`InvalidLocaleFormat`, `InvalidLanguageConfig`) breaking Rust changes and migration examples in [COMPATIBILITY.md](COMPATIBILITY.md).
 - **Licensing, Provenance & Package Contents**:
   - `cargo deny --locked check`: `advisories ok, bans ok, licenses ok, sources ok` across core (`Cargo.toml`), `crates/quantulum-potion`, and `python/`.
