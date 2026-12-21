@@ -225,3 +225,17 @@ Measured directly against `quantulum3` `0.11.0` in the isolated environment:
   - Resolved `CD-01` (`20 litres/minute` / `20 litros/minuto` / `20 литров/мин` -> `"litre per minute"` instead of `"standard litre per minute"` or `"litre per minute of arc"`), `CD-02` (`4.184 J/g` -> `"unknown"` entity without radiation context), `CD-03` (custom canonical unit dimension overrides in `src/convert.rs`), `CD-04` (`"100 try"` -> `100.0 dimensionless`), `CD-05` (`"Board width is 18\" at compass bearing 15\" north."` -> `inch`, `second of arc`), `CD-06` (`"Length (m) of the bridge."` / `"Longitud (m) del puente."` / `"Длина (м) моста."`), and `CD-07` (Russian prepositional plurals such as `"паскалях"`). See [RELEASE_VALIDATION.md](RELEASE_VALIDATION.md).
 - **Stage 29.2–29.3 — Evaluation, Mutation Hardening & `CD-12` Resolution**:
   - Restored isolated `Quantulum3 v0.11.0` differential environment (`27/27` Python `pytest` passing, `0` skipped), evaluated all `9` existing corpora plus the `300`-case release corpus (`tests/fixtures/release_eval/`), resolved `CD-12` (`"a unit"`/`"13 units"` no longer decompose into `u` + `nit`), verified direct Rust `quantulum-potion` controlled override & featurization parity (`5/5`), ran `3` bounded mutation batches (`83` mutants), and measured `cargo-llvm-cov` (`88.44%` lines, `89.08%` functions, `87.23%` regions). See [RELEASE_EVALUATION.md](RELEASE_EVALUATION.md) and [RELEASE_VALIDATION.md](RELEASE_VALIDATION.md).
+
+- **Stage 29.6 — `v0.3.0` -> `v0.4.0` Public API Compatibility & Migration**:
+  - **Breaking Rust API Changes**:
+    1. `Dimension::power` changed from `i64` to `RationalPower` (`src/dimension.rs`), and `DimensionKey` changed from `Vec<(String, i64)>` to `Vec<(String, RationalPower)>`. `Dimension::new`, `Dimension::with_surface`, `From<i64>`, and `PartialEq<i64>` keep integer literals source-compatible (`Dimension::new("metre", 2)` and `dim.power == 2`), while code reading `dim.power` as `i64` directly must migrate:
+       ```rust
+       // Before (v0.3.0):
+       let p: i64 = dim.power;
+       // After (v0.4.0):
+       let p: Option<i64> = dim.power.as_i64();
+       let (num, den) = (dim.power.numerator(), dim.power.denominator());
+       ```
+    2. `QuantulumError` (`src/error.rs`, exhaustive enum) added `InvalidLocaleFormat { reason: &'static str }` and `InvalidLanguageConfig { reason: &'static str }`; downstream exhaustive `match` expressions must handle both variants.
+  - **Python API Notes**: `Dimension.power` returns `int` for integer powers and `float` for fractional powers (`to_fraction() -> Fraction`, `numerator`, `denominator`, `is_integer`), and `Dimension.__init__` accepts `int | float | str | Fraction`.
+  - **Additive APIs**: `UnitConverter` / `ConversionError` / `convert_*`, `LanguagePack` / `LocaleFormat` / `supported_languages`, `StructuredExtraction` / `parse_structured*`, `parse_with_diagnostics*`, `PotionBackend` / `POTION_AVAILABLE` / `is_potion_available`, `PotionDisambiguator::from_paths`, and `init_ort_from_path`.

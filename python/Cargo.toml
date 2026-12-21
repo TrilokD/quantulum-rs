@@ -1,6 +1,6 @@
 [package]
 name = "quantulum-rs-py"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.85.0"
 license = "MIT"
@@ -18,6 +18,6 @@ potion = ["dep:quantulum-potion"]
 
 [dependencies]
 pyo3 = { version = "0.30.1", features = ["abi3-py310", "extension-module"] }
-quantulum-rs = { version = "0.3.0", path = ".." }
-quantulum-potion = { version = "0.3.0", path = "../crates/quantulum-potion", optional = true }
+quantulum-rs = { version = "0.4.0", path = ".." }
+quantulum-potion = { version = "0.4.0", path = "../crates/quantulum-potion", optional = true }
 serde_json = "1"

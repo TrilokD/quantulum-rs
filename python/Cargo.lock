@@ -585,7 +585,7 @@ dependencies = [
 
 [[package]]
 name = "quantulum-potion"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "ort",
  "quantulum-rs",
@@ -597,7 +597,7 @@ dependencies = [
 
 [[package]]
 name = "quantulum-rs"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "indexmap",
  "regex",
@@ -608,7 +608,7 @@ dependencies = [
 
 [[package]]
 name = "quantulum-rs-py"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "pyo3",
  "quantulum-potion",

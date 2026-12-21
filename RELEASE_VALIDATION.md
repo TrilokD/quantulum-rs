@@ -31,3 +31,23 @@ Frozen evaluation corpus hashes (baseline):
 - **Rust vs `v0.3.0` (`899d045`)**: Registry init (`+52.06%`) and parser construction (`+102.06%`) reflect expanded ISO 4217 currencies (`29` -> `155`), `24` SI prefixes, `GH #183` prefixed surfaces, and multilingual/`UnitConverter` initialization; matched steady-state `batch_parse/100_texts` is `-1.09%` (`3.3082 ms` vs `3.2720 ms`) and `allocation_probe` confirms `Quantity = 360 B`, `SourceMetadata = 200 B`, `AnnotatedQuantity = 560 B`.
 - **Python vs `Quantulum3 0.11.0`**: **`51.9x` to `389.4x`** faster across single-text/batch workloads (`16.895 ms` vs `2,344.084 ms` cold init, `138.7x`); cold Python subprocess peak working set `21.410 MiB` (`en_US`) vs `55.633 MiB` (`Quantulum3 0.11.0`).
 - **Full Measurements**: Recorded in [BENCHMARKS.md](BENCHMARKS.md) Section 10 via `tools/bench/release_bench.py`.
+
+## 3. Stage 29.6 Final Packaging, API Compatibility & Release Readiness
+
+- **Stage 30.1 (`v0.4.0` Release Preparation — PASS)**: Synchronized `0.4.0` across `Cargo.toml`, `crates/quantulum-potion/Cargo.toml`, `python/Cargo.toml`, `python/pyproject.toml`, and all three `Cargo.lock` files (preserving `ort = "=2.0.0-rc.10"`, Edition `2024`, MSRV `1.85.0`, `abi3-py310`, and all third-party pins); finalized `CHANGELOG.md` (`[0.4.0] - 2026-12-21`), `README.md`, `python/README.md`, and `RELEASE_NOTES_V0.4.0.md`; verified `cargo package --locked --allow-dirty` (`153` files, `447.2 KiB` compressed), `maturin sdist` (`quantulum_rs-0.4.0.tar.gz`) + default/`--features potion` `0.4.0` wheels (`twine check --strict` PASSED), `188` core Rust tests (debug/release/MSRV `1.85.0`), `5` `quantulum-potion` live ORT `1.22.0` tests, and `26 passed, 1 skipped` on both `0.4.0` Python wheels. (`tools/training` `7/7` pytest verified in Stage 29.6; `pip-audit` not installed locally.)
+- **Public API Audit vs `v0.3.0`**: Documented `Dimension::power` (`i64` -> `RationalPower`), `DimensionKey` (`Vec<(String, RationalPower)>`), and `QuantulumError` (`InvalidLocaleFormat`, `InvalidLanguageConfig`) breaking Rust changes and migration examples in [COMPATIBILITY.md](COMPATIBILITY.md).
+- **Licensing, Provenance & Package Contents**:
+  - `cargo deny --locked check`: `advisories ok, bans ok, licenses ok, sources ok` across core (`Cargo.toml`), `crates/quantulum-potion`, and `python/`.
+  - `cargo audit`: `0` vulnerabilities across core (`50` deps) and `quantulum-potion` (`108` deps); `python/` (`116` deps) has only the allowed `RUSTSEC-2024-0436` (`paste` unmaintained via `ort-sys` when `potion` feature is in `Cargo.lock`).
+  - `cargo package --locked --list`: zero restricted datasets (`wiki.json`, `usage.json`, `common-words.txt`, `*.onnx`); frozen corpus SHA-256 hashes verified intact (`es_eval_corpus.json`: `43FBCA73...`, `ru_eval_corpus.json`: `E53D6B99...`).
+- **Packaging & Clean-Venv Verification**:
+  - `maturin build --release --locked` (default wheel & `--features potion` wheel) and `maturin sdist` all passed `twine check --strict`.
+  - `tools/training/pyproject.toml`: pinned `"tokenizers>=0.15,<1.0"` after clean-venv testing caught `tokenizers 1.0.0` ("not for release yet") breaking `BertPreTokenizer.pre_tokenize_str`.
+- **Final Verification Suite Results**:
+  - Core Rust (`cargo fmt --all -- --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo doc --locked --no-deps`): **PASS**.
+  - Core Rust Tests (`cargo test --locked` debug, `cargo test --locked --release`, `cargo +1.85.0 test --locked` MSRV): **188 passed, 0 failed** (40 test suites including 1 doctest) on all three profiles/toolchains.
+  - `crates/quantulum-potion` (`clippy` + `cargo test --locked` with live ORT `1.22.0`): **5 passed, 0 failed**.
+  - Python `pytest` (clean default wheel venv): **26 passed, 1 skipped** (differential test skipped without `quantulum3`).
+  - Python `pytest` (clean `--features potion` wheel venv with ORT `1.22.0`): **26 passed, 1 skipped**.
+  - Python `pytest` (`quantulum3-diff-venv` with `quantulum3==0.11.0` + ORT `1.22.0`): **27 passed, 0 skipped**.
+  - `tools/training` `pytest` (clean venv with CPU `torch` + `tokenizers<1.0`): **7 passed, 0 failed**.

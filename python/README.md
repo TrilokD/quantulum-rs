@@ -1,8 +1,8 @@
 # quantulum-rs (Python Bindings)
 
-Fast, deterministic native Rust port of [`quantulum3`](https://github.com/nielstron/quantulum3) (`0.11.0`) for extracting quantities, units, and uncertainties from English (`en_US`) text.
+Fast, deterministic native Rust port of [`quantulum3`](https://github.com/nielstron/quantulum3) (`0.11.0`) for extracting quantities, units, conversions, and uncertainties (`en_US`, `es_ES`, `ru_RU`), with optional ONNX `PotionBackend` support.
 
-> **Installation**: Latest published release (`v0.2.0`) is available via `pip install quantulum-rs` ([PyPI](https://pypi.org/project/quantulum-rs/)). To build the `0.3.0` release candidate from source locally, run `maturin build --release --manifest-path python/Cargo.toml`.
+> **Installation**: Latest published release (`v0.3.0`) is available via `pip install quantulum-rs` ([PyPI](https://pypi.org/project/quantulum-rs/)). To build `0.4.0` from source locally, run `maturin build --release --manifest-path python/Cargo.toml` (or add `--features potion` for optional ONNX `PotionBackend` support).
 
 ## Quick Start
 
