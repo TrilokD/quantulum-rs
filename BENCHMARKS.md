@@ -233,3 +233,87 @@ Dedicated Stage 19–21 workloads on `3b931d6`:
 
 - **Anomaly Resolution**: Stage 19's reported `+3.5%` long-document delta (`09_long_document_4_5kb`), Stage 20's mislabeled `bd9eeae` baseline (actual pre-Stage-20 was `40ad9c9`), and Stage 21's single-run `45%` registry init / `4.9%` parser construction spikes were all thermal/startup variance; matched `a4d0348` vs `3b931d6` confirms `<2.1%` delta on all ordinary parsing/init/batch workloads.
 - **`scripts/benchmark_compare.py` (`3b931d6` vs `quantulum3 0.11.0`)**: **`3.41x` to `181.89x`** faster (`04_simple_unambiguous`: `3.95 µs` vs `412.65 µs`, `104.47x`; `09_long_document_4_5kb`: `834.94 µs` vs `42,012.93 µs`, `50.32x`; `13_spoken_expansion`: `0.45 µs` vs `81.85 µs`, `181.89x`; 8-thread scaling: `233,778.0 texts/s`; cold init: `3.528 ms` vs `1,156.298 ms`).
+
+---
+
+## 10. Stage 29.5 Release Performance, Memory & Allocation Benchmarks (`d52abed` vs `v0.3.0` `899d045` & `quantulum3 0.11.0`)
+
+### 10.1 Environment
+- **CPU**: AMD Ryzen AI 9 HX 370 w/ Radeon 890M (`12` cores / `24` logical processors, `2000 MHz` base)
+- **RAM**: `33,413,771,264` bytes (~`31.12 GiB`)
+- **Power Plan**: `Turbo` (`6fecc5ae-f350-48a5-b669-b472cb895ccf`, AC `100%`)
+- **Rust**: `rustc 1.100.0 (0ef1bc386 2026-11-09)` (`release` / `bench`, `opt-level = 3`)
+- **Python**: `3.11.0` (`quantulum3 0.11.0` at `b43222fe450512346d443696a4dcdfec7817c292`)
+- **ONNX Runtime**: `1.22.0` (`onnxruntime.dll`) with local `quantulum3-potion-0.11.0` artifacts
+- **Harness**: `tools/bench/release_bench.py`, `benches/parser_bench.rs` (`criterion 0.7.0`), `examples/allocation_probe.rs`, `examples/bench_scale.rs`
+
+### 10.2 Rust Criterion & Matched Baseline Observations (`899d045` vs `d52abed`)
+
+In the initial Criterion comparison (`01..14a` prior to sustained-load CPU boost throttling):
+
+| Workload | `d52abed` Mean | Change vs `v030` | Root Cause / Notes |
+| :--- | :---: | :---: | :--- |
+| `01_default_registry_init` | `404.60 µs` | `+52.06%` | Expanded ISO 4217 currencies (`29` -> `155`), `24` SI prefixes, `GH #183` prefixed surfaces (Stages 25.2–25.3) |
+| `02_shared_registry_get` | `8.5082 ns` | `-0.11%` | Within noise threshold |
+| `03_parser_construction` | `887.39 µs` | `+102.06%` | Larger unit trie + `LanguagePack` / `UnitConverter` / structured initialization (Stages 25–28) |
+| `04_simple_unambiguous` | `4.0786 µs` | `+6.28%` | Larger scanner/trie & postprocessing checks |
+| `05_spelled_out` | `16.047 µs` | `-1.34%` | Improved |
+| `06_compound_units` | `25.067 µs` | `+2.73%` | Minor overhead |
+| `07_ranges_and_uncertainties` | `19.942 µs` | `+5.31%` | Range/magnitude propagation & postprocessing checks |
+| `08_ambiguous_contextual` | `8.4052 µs` | `+4.82%` | 3-tier distance-weighted disambiguation (Stage 27.3) |
+| `09_long_document_4_5kb` | `765.35 µs` | `+3.98%` | Larger scanner trie |
+| `10_multi_quantity_25x` | `102.32 µs` | `+5.54%` | Larger scanner trie & disambiguation |
+| `11_unicode_heavy` | `38.101 µs` | `+6.08%` | Unicode normalization & scanner |
+| `12_custom_registry_parse` | `4.3420 µs` | `+5.98%` | Larger scanner/postprocessing |
+| `13_spoken_expansion` | `420.19 ns` | `-1.24%` | Within noise threshold |
+| `14a_inline_parse` | `10.763 µs` | `+3.88%` | Minor overhead |
+
+> **Thermal Drift Verification**: Sustained single-core Criterion execution (`~10 min`) caused Windows/AMD CPU boost to drop from full boost to `~2.0–2.3 GHz` (`113–117%` of `2000 MHz` base), inflating later raw Criterion numbers (`14b`–`28_3_*`). Matched back-to-back runs in the same thermal state confirmed steady-state parity: `batch_parse/100_texts` was `3.3082 ms` (`v0.3.0`) vs `3.2720 ms` (`d52abed`, `-1.09%`), and `15b_serialize_json_simplified` was `190.90 ns` (`v0.3.0`) vs `176.40 ns` (`d52abed`).
+
+### 10.3 Rust Allocation, Scalability & Concurrency (`d52abed`)
+- **`allocation_probe` (`examples/allocation_probe.rs`)**:
+  - `size_of::<Quantity>() = 360 B`, `size_of::<SourceMetadata>() = 200 B`, `size_of::<AnnotatedQuantity>() = 560 B`
+  - `simple`: `plain = (116 allocs, 8301 B)` vs `meta = (119 allocs, 9112 B)`
+  - `range`: `plain = (176 allocs, 15453 B)` vs `meta = (186 allocs, 16375 B)`
+- **`bench_scale` (`examples/bench_scale.rs`)**:
+  - `BATCH_SCALING`: `texts=100` (`40.24 us/text`, `24,849.7 texts/s`) -> `texts=100,000` (`31.04 us/text`, `32,214.6 texts/s`) -> `texts=1,000,000` (`31.81 us/text`, `31,437.1 texts/s`, `2,300,000` quantities in `31.8095 s`).
+  - `DOC_LEN_SCALING`: `bytes=31` (`0.029 ms`, `1.01 MiB/s`) -> `bytes=31,000` (`48.262 ms`, `0.61 MiB/s`).
+  - `THREAD_SCALING` (`40,000` texts): `1` thread `30,872.7 texts/s` -> `2` threads `56,843.8 texts/s` (`1.84x`) -> `4` threads `83,275.2 texts/s` (`2.70x`) -> `8` threads `155,294.2 texts/s` (`5.03x`).
+
+### 10.4 Python Bindings, Multilingual, Neural & `Quantulum3 0.11.0` Comparison (`tools/bench/release_bench.py`)
+
+All Python measurements were run sequentially in isolated virtual environments (`v0.3.0` wheel, `d52abed` default wheel, `d52abed --features potion` wheel, and `quantulum3 0.11.0`):
+
+- **Wheel Sizes & SHA-256**:
+  - `v0.3.0` (`899d045`, default): `1,219,608 B` (`1.163 MiB`), `sha256: 74655451f320ce9de8d955f6984403a62481103d6a2a6be8a12230bcb8e567ff`
+  - Candidate (`d52abed`, default): `1,487,684 B` (`1.419 MiB`), `sha256: d20d7981214a455cae3f6ed4a5fcae49ef126906058caeb225ab2c945c7ec4a0`
+  - Candidate (`d52abed`, `--features potion`): `2,295,761 B` (`2.189 MiB`), `sha256: 31c7bbd3b329470beee4a049ff936159f74c5eb1c990a00871b1c499ee73d8cd`
+
+| Workload (Python) | `v0.3.0` (`899d045`) | Candidate (`d52abed`) | `Quantulum3 0.11.0` | Speedup vs `0.11.0` |
+| :--- | :---: | :---: | :---: | :---: |
+| Cold init + first `parse` (`en_US`) | `14.174 ms` | `16.895 ms` | `2,344.084 ms` | **138.7x** |
+| `simple` (median / mean) | `7.8 µs` / `9.161 µs` | `8.3 µs` / `9.350 µs` | `810.0 µs` / `965.870 µs` | **97.6x** (median) |
+| `compound` (median / mean) | `24.3 µs` / `28.462 µs` | `22.7 µs` / `25.978 µs` | `1,287.3 µs` / `1,259.965 µs` | **56.7x** (median) |
+| `ranges` (median / mean) | `25.4 µs` / `28.583 µs` | `27.7 µs` / `30.925 µs` | `5,248.25 µs` / `5,205.573 µs` | **189.5x** (median) |
+| `ambiguous` (median / mean) | `17.7 µs` / `19.998 µs` | `19.1 µs` / `21.354 µs` | `7,438.4 µs` / `7,172.658 µs` | **389.4x** (median) |
+| `long_doc_4_5kb` (median / mean) | `2,762.75 µs` / `2,767.384 µs` | `2,732.35 µs` / `2,781.460 µs` | `141,694.6 µs` / `152,915.593 µs` | **51.9x** (median) |
+| `batch_100` | `1.062 ms` (`94,161.2/s`) | `1.141 ms` (`87,673.3/s`) | `122.989 ms` (`813.1/s`) | **107.8x** |
+| `structured` (median / mean) | — | `43.6 µs` / `49.262 µs` | — | — |
+
+- **Multilingual Python (`d52abed`)**:
+  - `es_ES`: cold init `10.251 ms`, warm `simple` median `28.2 µs` (`31,111.9 ops/s`)
+  - `ru_RU`: cold init `17.173 ms`, warm `simple` median `31.4 µs` (`27,821.9 ops/s`)
+- **Python Batch, Large-Doc & GIL-Released Concurrency (`d52abed` default)**:
+  - Batch scaling: `1` (`8.074 µs/text`), `10` (`11.895 µs/text`), `100` (`11.406 µs/text`), `1,000` (`14.585 µs/text`), `10,000` (`15.148 µs/text`, `66,013.6 texts/s`).
+  - Large-doc scaling: `1 KiB` (`0.525 ms`, `1.859 MiB/s`), `10 KiB` (`6.565 ms`, `1.487 MiB/s`), `100 KiB` (`93.525 ms`, `1.044 MiB/s`), `1 MiB` (`1,003.154 ms`, `0.997 MiB/s`, `59,918` quantities).
+  - Concurrency (`2,000` texts, deterministic across all thread counts): `1` thread `67,457.0 texts/s` (`29.648 ms`) -> `2` threads `103,826.5 texts/s` (`19.263 ms`) -> `4` threads `142,551.7 texts/s` (`14.030 ms`) -> `8` threads `153,876.9 texts/s` (`12.997 ms`, `2.28x` speedup).
+- **Optional Python `PotionBackend` (`d52abed --features potion`, ORT `1.22.0`)**:
+  - Cold model + ORT load: `177.051 ms`; first inference: `2.770 ms`.
+  - Warm unambiguous (`simple`): median `11.7 µs` (`82,795.2 ops/s`); warm ambiguous: median `1,514.1 µs` (`665.5 ops/s`).
+  - Batch `100` texts: `12.169 ms` (`8,217.8 texts/s`); diagnostics check: `7` items, `0` fallbacks.
+- **Cold Subprocess Peak Memory Footprint (Windows `GetProcessMemoryInfo`)**:
+  - Rust `bench_scale.exe`: `registry` `8.586 MiB` WS / `4.918 MiB` Private; `parser` `8.598 MiB` WS / `4.918 MiB` Private; `workload` `10.621 MiB` WS / `6.043 MiB` Private.
+  - Python `quantulum_rs` `v0.3.0` (`en_US`): `19.934 MiB` WS / `11.543 MiB` Private.
+  - Python `quantulum_rs` `d52abed`: `en_US` `21.410 MiB` WS / `12.789 MiB` Private; `es_ES` `22.020 MiB` WS / `13.812 MiB` Private; `ru_RU` `21.477 MiB` WS / `13.012 MiB` Private.
+  - Python `quantulum_rs` + `PotionBackend` (ORT `1.22.0`): `72.887 MiB` WS / `60.688 MiB` Private.
+  - Python `Quantulum3 0.11.0`: `55.633 MiB` WS / `48.402 MiB` Private (`2,189.847 ms` cold).

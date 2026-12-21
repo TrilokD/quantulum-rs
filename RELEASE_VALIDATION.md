@@ -25,3 +25,9 @@ Frozen evaluation corpus hashes (baseline):
 | **CD-13** | `"Sample size was 3.5k."` parses `"3.5k"` as `3.5 kelvin` due to lowercase `k` matching `kelvin` | Evaluation ambiguity / known limitation | Low | `src/unit_scanner.rs`, `src/disambiguate.rs` | Triaged (Stage 29.2); non-blocking |
 | **CD-14** | Spanish indefinite `"Un día tranquilo en la ciudad."` parses `"Un día"` as `1.0 day` (`un` = `1`) | Non-blocking linguistic limitation | Low | `src/numbers.rs`, `src/postprocess.rs` | Triaged (Stage 29.2); non-blocking |
 | **CD-15** | Spanish `"50 coches eléctricos nuevos."` captures trailing adjective in `counted_entities` (`"coches eléctricos nuevos"`) | Non-blocking linguistic limitation | Low | `src/structured.rs` | Triaged (Stage 29.2); non-blocking |
+
+## 2. Stage 29.5 Performance, Memory & Allocation Summary
+
+- **Rust vs `v0.3.0` (`899d045`)**: Registry init (`+52.06%`) and parser construction (`+102.06%`) reflect expanded ISO 4217 currencies (`29` -> `155`), `24` SI prefixes, `GH #183` prefixed surfaces, and multilingual/`UnitConverter` initialization; matched steady-state `batch_parse/100_texts` is `-1.09%` (`3.3082 ms` vs `3.2720 ms`) and `allocation_probe` confirms `Quantity = 360 B`, `SourceMetadata = 200 B`, `AnnotatedQuantity = 560 B`.
+- **Python vs `Quantulum3 0.11.0`**: **`51.9x` to `389.4x`** faster across single-text/batch workloads (`16.895 ms` vs `2,344.084 ms` cold init, `138.7x`); cold Python subprocess peak working set `21.410 MiB` (`en_US`) vs `55.633 MiB` (`Quantulum3 0.11.0`).
+- **Full Measurements**: Recorded in [BENCHMARKS.md](BENCHMARKS.md) Section 10 via `tools/bench/release_bench.py`.
